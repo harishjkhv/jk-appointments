@@ -212,6 +212,11 @@ dl.rev dd{margin:0;font-weight:600;text-align:right}
 .demo{font-size:12.5px;background:#FFF7EA;border:1px dashed var(--amber);border-radius:10px;padding:8px 12px;margin-top:14px;color:#6b4a12}
 .spin{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+.modal{position:fixed;inset:0;background:rgba(11,61,58,.5);display:grid;place-items:end center;z-index:20;padding:16px}
+.modal[hidden]{display:none}
+.mbox{background:var(--paper);border-radius:22px;padding:22px;width:min(520px,100%);display:grid;gap:10px;animation:rise .25s both}
+.mbox h3{font-family:var(--display);font-size:22px;margin:0}
+.mbox p{margin:0 0 6px;color:var(--slate)}
 .toast{position:fixed;left:50%;bottom:96px;width:min(92vw,420px);text-align:center;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
 .toast.on{opacity:1;transform:translateX(-50%)}
 footer.ft{font-size:12.5px;color:var(--slate);text-align:center;margin-top:28px}
@@ -327,6 +332,7 @@ footer.ft{font-size:12.5px;color:var(--slate);text-align:center;margin-top:28px}
       <button class="btn pri" type="button" id="bSave"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-t="save">Save ticket as image</span></button>
       <button class="btn wa" type="button" id="bShare"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.6-.1 1.2z"/></svg><span data-t="share">Share on WhatsApp</span></button>
       <a class="btn ghost" id="bDesk" target="_blank" rel="noopener" hidden><span data-t="desk">Send booking to JK Institute on WhatsApp</span></a>
+      <button class="btn ghost" type="button" id="bChange" data-t="change" style="color:var(--danger);box-shadow:inset 0 0 0 1.5px #F1C9C1">Change or cancel this appointment</button>
       <button class="btn ghost" type="button" id="bAgain" data-t="again">Book for another patient</button>
     </div>
   </section>
@@ -343,6 +349,15 @@ footer.ft{font-size:12.5px;color:var(--slate);text-align:center;margin-top:28px}
 
 <div class="dock" id="dock"><div class="in"><button class="btn pri" type="button" id="next" disabled><span data-t="cont">Continue</span></button></div></div>
 <div class="toast" id="toast" role="status"></div>
+<div class="modal" id="chg" hidden role="dialog" aria-modal="true" aria-labelledby="chgH">
+  <div class="mbox">
+    <h3 id="chgH" data-t="chgT">Change or cancel?</h3>
+    <p data-t="chgP">Your slot will be given to another patient. This cannot be undone.</p>
+    <button class="btn pri" type="button" id="chgRe" data-t="chgRe">Pick another day / time</button>
+    <button class="btn ghost" type="button" id="chgCancel" data-t="chgCancel" style="color:var(--danger)">Cancel my appointment</button>
+    <button class="btn ghost" type="button" id="chgBack" data-t="chgBack">Keep my appointment</button>
+  </div>
+</div>
 <canvas id="cv" hidden></canvas>
 
 <script>
@@ -417,6 +432,8 @@ const T = {
   demo:'Preview mode: bookings are saved only on this phone until the clinic connects the booking sheet.',
   failNet:'Could not reach the clinic. Check your internet and tap again.',
   gone:'That session just filled up. Pick another.',
+  change:'Change or cancel this appointment',chgT:'Change or cancel?',chgP:'Your slot will be given to another patient. This cannot be undone.',chgRe:'Pick another day / time',chgCancel:'Cancel my appointment',chgBack:'Keep my appointment',
+  cancelled:'Appointment cancelled. Your slot is free for others.',cancelFail:'Could not cancel. Check the internet, or call the clinic.',cancelLate:'This appointment can no longer be changed online. Please call the clinic.',
   mine:'My bookings',mineHint:'Saved on this phone for 15 days. Tap one to show it at the desk.',mineEmpty:'No bookings saved on this phone yet.',
   view:'View profile',hide:'Close profile',bookWith:'Book with',reqWith:'Request appointment with',pDeg:'Qualifications',pHrs:'OPD timings',pAbout:'About',
   waitT:'Not sent yet',waitP:'Your booking has NOT reached JK Institute yet, so there is no token. Keep this page open (or come back to it) — it sends automatically as soon as internet is back.',
@@ -452,6 +469,8 @@ const T = {
   demo:'முன்னோட்ட நிலை: பதிவுகள் இந்த கைபேசியில் மட்டுமே சேமிக்கப்படும்.',
   failNet:'இணைப்பு இல்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயலவும்.',
   gone:'அந்த நேரம் நிரம்பிவிட்டது. வேறொன்றைத் தேர்ந்தெடுக்கவும்.',
+  change:'முன்பதிவை மாற்ற / ரத்து செய்ய',chgT:'மாற்றவா அல்லது ரத்து செய்யவா?',chgP:'உங்கள் இடம் வேறு நோயாளிக்கு வழங்கப்படும். இதைத் திரும்பப் பெற முடியாது.',chgRe:'வேறு நாள் / நேரம் தேர்வு செய்',chgCancel:'முன்பதிவை ரத்து செய்',chgBack:'முன்பதிவை வைத்துக்கொள்',
+  cancelled:'முன்பதிவு ரத்து செய்யப்பட்டது. உங்கள் இடம் மற்றவர்களுக்குத் திறக்கப்பட்டது.',cancelFail:'ரத்து செய்ய முடியவில்லை. இணையத்தைச் சரிபார்க்கவும் அல்லது மருத்துவமனையை அழைக்கவும்.',cancelLate:'இந்த முன்பதிவை இணையத்தில் மாற்ற முடியாது. மருத்துவமனையை அழைக்கவும்.',
   mine:'என் முன்பதிவுகள்',mineHint:'இந்த கைபேசியில் 15 நாட்கள் சேமிக்கப்படும். வரவேற்பில் காட்ட ஒன்றைத் தொடவும்.',mineEmpty:'இன்னும் முன்பதிவு எதுவும் இல்லை.',
   view:'விவரம் காண',hide:'மூடு',bookWith:'முன்பதிவு:',reqWith:'முன்பதிவு கோரிக்கை:',pDeg:'தகுதிகள்',pHrs:'OPD நேரம்',pAbout:'பற்றி',
   waitT:'இன்னும் அனுப்பப்படவில்லை',waitP:'உங்கள் முன்பதிவு இன்னும் JK மருத்துவமனையை அடையவில்லை; டோக்கன் இல்லை. இந்தப் பக்கத்தைத் திறந்தே வைத்திருங்கள் — இணையம் வந்தவுடன் தானாக அனுப்பப்படும்.',
@@ -704,6 +723,7 @@ function renderReview(){
 function renderTicket(){
   const p=S.result.p,r=S.result;
   $('#bSave').hidden=$('#bShare').hidden=isCall();
+  $('#bChange').hidden=isCall()||!S.result.token;
   if(isCall()){
     $('#ticket').className='req';
     $('#ticket').innerHTML=`<h3>${t('reqT')}</h3><p>${t('reqP')}</p>
@@ -818,6 +838,44 @@ function applyLang(){
 }
 $$('[data-lang]').forEach(b=>b.onclick=()=>{L=b.dataset.lang;try{localStorage.setItem('jkLang',L)}catch(e){}applyLang()});
 try{L=localStorage.getItem('jkLang')||'en'}catch(e){}
+/* ---------- patient cancels / changes from the ticket ---------- */
+async function cancelOnline(docId,result){
+  const p=result.p;
+  if(CONFIG.apiUrl){
+    if(navigator.onLine===false) throw new Error('offline');
+    return api({action:'patientCancel'},{action:'patientCancel',token:result.token,phone:p.phone});
+  }
+  const day=store.day(docId,p.date),b=day.bookings.find(x=>x.token===result.token&&x.phone===p.phone);
+  if(!b) return {ok:false,error:'notfound'};
+  b.status='cancelled';store.put(docId,p.date,day);return {ok:true};
+}
+function forgetTicket(token){LS.set('jkTickets',LS.get('jkTickets',[]).filter(x=>x.result.token!==token));updateMine()}
+async function doCancel(then){
+  const r0=S.result,docId=S.doc.id;
+  $('#chgCancel').disabled=$('#chgRe').disabled=true;
+  try{
+    const r=await cancelOnline(docId,r0);
+    if(!r.ok){toast(r.error==='status'?t('cancelLate'):t('cancelFail'));return false}
+    forgetTicket(r0.token);toast(t('cancelled'));return true;
+  }catch(e){toast(t('cancelFail'));return false}
+  finally{$('#chg').hidden=true;$('#chgCancel').disabled=$('#chgRe').disabled=false}
+}
+$('#bChange').onclick=()=>{$('#chg').hidden=false};
+$('#chgBack').onclick=()=>{$('#chg').hidden=true};
+$('#chg').onclick=e=>{if(e.target.id==='chg')$('#chg').hidden=true};
+$('#chgCancel').onclick=async()=>{if(await doCancel()){S.result=null;S.waiting=false;show(0)}};
+$('#chgRe').onclick=async()=>{
+  const p=S.result.p;
+  if(!(await doCancel()))return;
+  // same patient, same doctor: go straight to picking a new day
+  $('#f-name').value=p.name;$('#f-age').value=p.age;$('#f-phone').value=p.phone;$('#f-phone2').value=p.phone;
+  $('#f-hosp').value=p.hosp||'';$('#f-last').value=p.last||'';$('#f-place').value=p.place||'';$('#f-addr').value=p.addr||'';
+  S.type=p.type;S.sex=p.sex;$$('#f-sex button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===p.sex));
+  $$('[data-type]').forEach(x=>x.setAttribute('aria-checked',x.dataset.type===p.type));
+  $$('.old-only').forEach(x=>x.style.display=p.type==='old'?'block':'none');
+  S.result=null;S.waiting=false;S.date=null;S.sess=null;show(3);renderDates();
+};
+
 /* ---------- bookings kept on this phone + bookings waiting for internet ---------- */
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function saveTicket(docId,result){
@@ -835,7 +893,7 @@ $('#mineBtn').onclick=()=>{renderMine();show(6)};
 $('#mineBack').onclick=()=>show(0);
 const getPending=()=>LS.get('jkPending',null), setPending=v=>LS.set('jkPending',v), clearPending=()=>{try{localStorage.removeItem('jkPending')}catch(e){}};
 function renderWait(){
-  $('#bSave').hidden=$('#bShare').hidden=$('#bDesk').hidden=true;
+  $('#bSave').hidden=$('#bShare').hidden=$('#bDesk').hidden=$('#bChange').hidden=true;
   $('#ticket').className='';
   $('#ticket').innerHTML=`<div class="wait" role="alert"><div class="dot" aria-hidden="true"></div><h3>${t('waitT')}</h3><p>${t('waitP')}</p>
     <p style="font-weight:700">${esc(S.result.p.name)} · ${S.doc?S.doc.name:''} · ${niceDate(S.result.p.date)}</p>
@@ -865,7 +923,8 @@ window.addEventListener('online',()=>flushPending());
 setInterval(()=>flushPending(),15000);
 
 applyLang();
-loadConfig().then(()=>{renderDocs();
+/* the booking-sheet address lives in config.json next to this page, so it can change without touching the page */
+fetch('config.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(c=>{if(c&&c.apiUrl)CONFIG.apiUrl=c.apiUrl}).then(loadConfig).then(()=>{renderDocs();
   const pd=getPending();
   if(pd){S.doc=CONFIG.consultants.find(c=>c.id===pd.docId);S.result={p:pd.p};S.waiting=true;renderWait();show(5);flushPending()}
 });
