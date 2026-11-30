@@ -1,0 +1,24 @@
+{
+ "name": "JK Front Desk",
+ "short_name": "JK Desk",
+ "start_url": "./desk.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#EAF4F2",
+ "theme_color": "#0B3D3A",
+ "description": "JK Institute front-desk appointments",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
