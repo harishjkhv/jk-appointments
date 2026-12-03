@@ -86,6 +86,16 @@ a.ph:hover{color:var(--teal)}
 .scroll{overflow-x:auto}
 @media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:10px 4px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td.acts-td{grid-column:1/-1}}
 /* dialogs */
+.hosp{display:flex;align-items:stretch}.hosp>b{display:grid;place-items:center;padding:0 10px;background:var(--ink);color:#fff;font-family:var(--mono);border-radius:10px 0 0 10px;letter-spacing:.06em}
+.hosp input{border-radius:0 10px 10px 0!important;font-family:var(--mono);font-size:17px;letter-spacing:.1em;flex:1}
+.docpick{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+.docpick button{background:#F6FAF9;border:2px solid transparent;border-radius:14px;padding:8px 4px;cursor:pointer;display:grid;justify-items:center;gap:4px;font-weight:700;font-size:12px;font-family:inherit;color:var(--ink)}
+.docpick img{width:54px;height:54px;border-radius:50%;object-fit:cover}
+.docpick button[aria-pressed=true]{border-color:var(--teal);background:#E9F7F5}
+.lvr{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0}
+.testbar{background:#B3261E;color:#fff;text-align:center;font-weight:800;letter-spacing:.08em;padding:6px}
+.ver{font-family:var(--mono);font-size:11px;opacity:.75}
+.choice{display:grid;gap:8px;margin-top:10px}
 .dlg{position:fixed;inset:0;background:rgba(11,61,58,.45);display:grid;place-items:center;z-index:20;padding:16px}
 .dlg .box{background:var(--paper);border-radius:18px;padding:20px;width:min(520px,100%);max-height:92vh;overflow:auto}
 .dlg h3{margin:0 0 12px;font-size:19px}
@@ -137,8 +147,12 @@ a.ph:hover{color:var(--teal)}
   <label class="pause"><input type="checkbox" id="pauseAll"> Pause online booking</label>
   <button class="btn b-ghost b-sm" id="timingsBtn" type="button">Doctor timings</button>
   <button class="btn b-ghost b-sm" id="refresh" type="button">Refresh</button>
+  <button class="btn b-ghost b-sm" id="aheadBtn" type="button">+ Book a later day</button>
   <button class="btn b-amb" id="walkBtn" type="button">+ Walk-in token</button>
+  <label class="pause" title="Trial mode: practise with separate TEST tabs; real bookings untouched"><input type="checkbox" id="trial"> Trial</label>
+  <span class="ver" id="ver"></span><button class="btn b-ghost b-sm" id="updBtn" type="button">Update</button>
 </header>
+<div class="testbar" id="testBar" hidden>TRIAL MODE — practice only. Real bookings are not touched.</div>
 <div class="banner" id="pausedBanner" hidden>Online booking is paused. Patients see "please call the clinic".</div>
 <div class="banner" id="offBar" hidden style="background:#FBE3DF;color:var(--red)"></div>
 <div class="demo" id="demoBar" hidden>Preview with sample patients. Once the booking sheet is connected, this shows the real bookings.</div>
@@ -153,7 +167,7 @@ a.ph:hover{color:var(--teal)}
         <span style="width:8px"></span>
         <label>Doctor unavailable <input type="time" id="bFrom" value="12:30"> to <input type="time" id="bTo" value="14:00"></label>
         <button class="btn b-grey b-sm" id="addBlock" type="button">Block hours</button>
-        <button class="btn b-red b-sm" id="leave" type="button">Doctor on leave today</button>
+        <button class="btn b-red b-sm" id="leave" type="button">Doctor leave…</button>
       </div>
       <div class="nowdoc" id="nowDoc" hidden></div>
       <div class="ctrl" style="margin-bottom:6px"><button class="btn b-ok b-sm" type="button" id="waAll">WhatsApp everyone in a session…</button></div>
@@ -172,6 +186,11 @@ a.ph:hover{color:var(--teal)}
       <h3>Patients to inform <span class="n" id="informN">0</span></h3>
       <p class="hint">Their slot was cancelled by the clinic. Call or WhatsApp each one, then tap Informed.</p>
       <div id="inform"></div>
+    </div>
+    <div class="card" id="vfCard">
+      <h3>Verify far bookings <span class="n" id="vfN" style="background:var(--teal)">0</span></h3>
+      <p class="hint">Booked more than 3 months ahead. Their day is within a month: call to confirm, then tap Verified.</p>
+      <div id="verify"></div>
     </div>
     <div class="card">
       <h3>Call-back requests <span class="n" id="reqN" style="background:var(--amber);color:var(--ink)">0</span></h3>
@@ -203,7 +222,7 @@ a.ph:hover{color:var(--teal)}
         <label>Age<input id="wAge" inputmode="numeric" maxlength="3"></label>
         <label>Sex<select id="wSex"><option value="M">Male</option><option value="F">Female</option></select></label>
         <label>Mobile<input id="wPhone" inputmode="numeric" maxlength="10"></label>
-        <label id="wHospL">Hospital no. (registration software)<input id="wHosp" maxlength="20" autocapitalize="characters"></label>
+        <label id="wHospL">Hospital no. (digits only)<span class="hosp"><b>JKION</b><input id="wHosp" inputmode="numeric" maxlength="5" placeholder="8417"></span></label>
         <label class="full">Where in the queue<select id="wWhere"></select></label>
         <label class="full">Coming from<input id="wPlace" maxlength="40"></label>
       </div>
@@ -244,7 +263,7 @@ a.ph:hover{color:var(--teal)}
 <!-- arrival -->
 <div class="dlg" id="arDlg" hidden role="dialog" aria-modal="true" aria-labelledby="arH">
   <div class="box"><h3 id="arH">Arrived</h3><p class="sub" id="arP"></p>
-    <div class="fg"><label class="full">Hospital number (from the registration software)<input id="arHosp" maxlength="20" autocapitalize="characters" placeholder="JKION…"></label></div>
+    <div class="fg"><label class="full">Hospital number — type only the digits<span class="hosp"><b>JKION</b><input id="arHosp" inputmode="numeric" maxlength="5" placeholder="8417"></span></label></div>
     <div class="err" id="arErr"></div>
     <div class="foot"><button class="btn b-grey" type="button" data-close>Cancel</button><button class="btn b-ok" type="button" id="arGo">Confirm arrival</button></div></div>
 </div>
@@ -254,6 +273,40 @@ a.ph:hover{color:var(--teal)}
     <div class="foot"><button class="btn b-grey" type="button" data-close>Cancel</button></div></div>
 </div>
 
+<!-- doctor leave: date range + undo -->
+<div class="dlg" id="lvDlg" hidden role="dialog" aria-modal="true" aria-labelledby="lvH">
+  <div class="box" style="width:min(640px,100%)"><h3 id="lvH">Doctor leave</h3>
+    <div class="docpick" id="lvDocs"></div>
+    <div class="fg"><label>From<input type="date" id="lvFrom"></label><label>To<input type="date" id="lvTo"></label></div>
+    <p class="sub" id="lvInfo" style="margin:8px 0 0"></p>
+    <div class="err" id="lvErr"></div>
+    <div class="foot"><button class="btn b-grey" type="button" data-close>Close</button><button class="btn b-red" type="button" id="lvGo">Mark leave</button></div>
+    <h3 style="margin-top:14px;font-size:16px">Upcoming leave <span class="sub">(tap Undo if marked by mistake)</span></h3>
+    <div id="lvList"></div></div>
+</div>
+<!-- book a later day (up to 1 year) -->
+<div class="dlg" id="ahDlg" hidden role="dialog" aria-modal="true" aria-labelledby="ahH">
+  <div class="box"><div id="ahForm"><h3 id="ahH">Book a later day</h3>
+    <div class="fg">
+      <label class="full">Doctor<select id="aDoc"></select></label>
+      <label>Date<input type="date" id="aDate"></label>
+      <label>Session<select id="aSess"></select></label>
+      <div class="full"><div class="seg" id="aType"><button type="button" data-v="new" aria-pressed="true">New patient</button><button type="button" data-v="old" aria-pressed="false">Returning patient</button></div></div>
+      <label class="full">Name<input id="aName" maxlength="60"></label>
+      <label>Age<input id="aAge" inputmode="numeric" maxlength="3"></label>
+      <label>Sex<select id="aSex"><option value="M">Male</option><option value="F">Female</option></select></label>
+      <label>Mobile<input id="aPhone" inputmode="numeric" maxlength="10"></label>
+      <label>Hospital no. (if known)<span class="hosp"><b>JKION</b><input id="aHosp" inputmode="numeric" maxlength="5"></span></label>
+      <label class="full">Coming from<input id="aPlace" maxlength="40"></label>
+    </div>
+    <p class="sub" id="aNote"></p>
+    <div class="choice" id="aFull" hidden></div>
+    <div class="err" id="aErr"></div>
+    <div class="foot"><button class="btn b-grey" type="button" data-close>Cancel</button><button class="btn b-pri" type="button" id="aGo">Book</button></div></div>
+    <div id="ahDone" hidden><div class="bigtok"><span class="sub">Token</span><b id="aTok"></b><span id="aInfo"></span></div>
+      <div class="foot"><a class="btn b-ok" id="aWa" target="_blank" rel="noopener">Send on WhatsApp</a><button class="btn b-grey" type="button" data-close>Done</button></div></div>
+  </div>
+</div>
 <!-- leave confirm -->
 <div class="dlg" id="confirmDlg" hidden role="dialog" aria-modal="true" aria-labelledby="cfH">
   <div class="box"><h3 id="cfH">Are you sure?</h3><p id="cfP"></p>
@@ -292,6 +345,11 @@ const wdOf=date=>{const[y,m,d]=date.split('-').map(Number);return new Date(y,m-1
 const niceDate=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})};
 const sessFor=(doc,date)=>(doc.sessions&&doc.sessions[wdOf(date)])||[];
 const sessName=(i,date)=>wdOf(date)===0?'Sunday OPD':i===0?'Afternoon':'Evening';
+/* names: drop a leading Mr / Mrs, capital first letters — same rule as the booking page and the sheet */
+const cleanName=v=>String(v||'').replace(/\s+/g,' ').trim().replace(/^(mrs|mr)(\.\s*|\s+)/i,'').toLowerCase().replace(/(^|[\s.'-])(\S)/g,(m,a,c)=>a+c.toUpperCase());
+/* hospital no.: staff type the digits, JKION is fixed. No leading 0 (stops STD codes like 0452); 3–5 digits */
+const hospOk=v=>/^[1-9]\d{2,4}$/.test(v);
+const hospFull=v=>v?'JKION'+v:'';
 const toast=m=>{const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3000)};
 let PIN='';try{PIN=localStorage.getItem('jkDeskPin')||''}catch(e){}
 
@@ -313,9 +371,11 @@ function makeDemo(){
   const requests=[{row:row++,date:today,cid:'RS',name:'Meena J',age:41,sex:'F',phone:'9790012345',place:'Madurai',status:'request',type:'new'},{row:row++,date:today,cid:'VK',name:'Prakash N',age:58,sex:'M',phone:'9443012345',place:'Theni',status:'request',type:'old'}];
   return {bookings:rows,toInform,requests,settings:{},paused:false,blockedPhones:[],nextRow:row,caseNext:5120};
 }
+let TRIAL=false;try{TRIAL=localStorage.getItem('jkDeskTrial')==='1'||/[?&]test=1/.test(location.search)}catch(e){}
 async function api(params,body){
+  if(TRIAL)params={...params,test:'1'};
   const url=CONFIG.apiUrl+'?'+new URLSearchParams(params);
-  const r=await fetch(url,body?{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,pin:PIN})}:{});
+  const r=await fetch(url,body?{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,pin:PIN,test:TRIAL})}:{});
   if(!r.ok) throw new Error('net');return r.json();
 }
 /* ---- offline: actions wait in an outbox and upload by themselves; the last list is kept ---- */
@@ -351,7 +411,7 @@ function applyLocal(body){
   if(['confirmed','cancel'].includes(body.action)&&S.data)S.data.requests=(S.data.requests||[]).filter(x=>x.row!==body.row);
 }
 async function load(date){
-  if(DEMO){if(!demo)demo=makeDemo();return {ok:true,date,bookings:demo.bookings.filter(b=>b.date===date),toInform:demo.toInform.filter(b=>b.status==='inform'),requests:demo.requests.filter(b=>b.status==='request'),settings:demo.settings[date]||{},paused:demo.paused,blockedPhones:demo.blockedPhones}}
+  if(DEMO){if(!demo)demo=makeDemo();return {ok:true,date,bookings:demo.bookings.filter(b=>b.date===date),toInform:demo.toInform.filter(b=>b.status==='inform'),requests:demo.requests.filter(b=>b.status==='request'),settings:demo.settings[date]||{},paused:demo.paused,blockedPhones:demo.blockedPhones,leaves:demo.leaves||{},toVerify:[]}}
   const r=await api({action:'day',date,pin:PIN});
   if(r.ok) r.settings=r.settings||{};
   return r;
@@ -360,7 +420,7 @@ async function act(body){
   if(!DEMO){
     try{if(navigator.onLine===false)throw 0;return await api({action:body.action},body)}
     catch(e){
-      if(['block','leave','setDoctors','vip','move'].includes(body.action)) throw e;   // need the sheet's answer
+      if(['block','leave','leaveRange','deskbook','shiftSess','setDoctors','vip','move'].includes(body.action)) throw e;   // need the sheet's answer
       LS.set('jkDeskOutbox',[...outbox(),{...body,at:Date.now()}]);applyLocal(body);showOutbox();
       return {ok:true,queued:true};
     }
@@ -372,6 +432,13 @@ async function act(body){
     case 'cancel': b.status='cancelled';break; case 'noshow': b.status='no-show';break; case 'seen': b.status='seen';break;
     case 'undo': b.status='booked';break; case 'informed': b.status='informed';break; case 'confirmed': b.status='confirmed';break;
     case 'caseno': b.caseNo=body.caseNo;break;
+    case 'verified': break;
+    case 'leaveRange': {demo.leaves=demo.leaves||{};const L2=new Set(demo.leaves[body.consultant]||[]);for(let d=body.from;d<=body.to;d=addDays(d,1)){if(body.leave)L2.add(d);else L2.delete(d)}demo.leaves[body.consultant]=[...L2].sort();return {ok:true,days:Math.round((new Date(body.to)-new Date(body.from))/864e5)+1,toInform:[],callAgain:[]}}
+    case 'shiftSess': {const doc=DOCS.find(d=>d.id===b.cid),ss=sessFor(doc,b.date)[body.toSession],mine=demo.bookings.filter(x=>x.date===b.date&&x.cid===b.cid&&x.s===body.toSession);b.s=body.toSession;b.start=Math.max(toMin(ss[0]),...mine.map(x=>x.start+x.dur));return {ok:true,start:b.start}}
+    case 'deskbook': {const doc=DOCS.find(d=>d.id===body.consultant),s=+body.session,mine=demo.bookings.filter(x=>x.date===body.date&&x.cid===doc.id&&x.s===s);
+      if(!body.force&&mine.length>=((doc.sessCap||{})[s]||99))return {ok:false,status:'full'};
+      const start=Math.max(toMin(sessFor(doc,body.date)[s][0]),...mine.map(x=>x.start+x.dur)),token=rndTok();
+      demo.bookings.push({row:demo.nextRow++,date:body.date,cid:doc.id,s,n:mine.length+1,token,start,dur:body.type==='new'?15:7.5,type:body.type,name:body.name,age:body.age,sex:body.sex,phone:body.phone,hosp:body.hosp,place:body.place,status:'booked',source:'desk'});return {ok:true,token,start}}
     case 'pause': demo.paused=body.paused;break;
     case 'setDoctors': return {ok:true,doctors:body.doctors};
     case 'blockPhone': if(body.blocked) demo.blockedPhones.push(body.phone); else demo.blockedPhones=demo.blockedPhones.filter(p=>p!==body.phone);break;
@@ -418,7 +485,7 @@ async function refresh(quiet){
     else if(!quiet)toast('Could not reach the booking sheet. Check the internet and tap Refresh.');
   }
 }
-function mergeDocs(src){DOCS.forEach(d=>{const n=src[d.id];if(!n)return;['mode','sessions','dayCap','newMin','oldMin','vipEvery','vipMin'].forEach(k=>{if(n[k]!==undefined)d[k]=n[k]})})}
+function mergeDocs(src){DOCS.forEach(d=>{const n=src[d.id];if(!n)return;['mode','sessions','dayCap','sessCap','newCap','newMin','oldMin','vipEvery','vipMin'].forEach(k=>{if(n[k]!==undefined)d[k]=n[k]})})}
 function render(){
   const D=S.data;
   $('#pauseAll').checked=!!D.paused;$('#pausedBanner').hidden=!D.paused;
@@ -429,7 +496,7 @@ function render(){
   if(!tokenDocs().some(d=>d.id===S.doc))S.doc=(tokenDocs()[0]||DOCS[0]).id;
   const doc=DOCS.find(d=>d.id===S.doc),set=(D.settings&&D.settings[doc.id])||{};
   $('#stopAt').value=set.stopAt||'';
-  $('#leave').textContent=set.leave?'Doctor on leave (set)':'Doctor on leave today';$('#leave').disabled=!!set.leave;
+  $('#leave').textContent=set.leave?'On leave this day · change…':'Doctor leave…';
   const list=D.bookings.filter(b=>b.cid===doc.id);
   const active=list.filter(b=>!['cancelled','no-show','inform','informed'].includes(b.status));
   const c=k=>list.filter(b=>b.status===k).length;
@@ -459,6 +526,10 @@ function render(){
   $('#inform').innerHTML=inf.length?inf.map(b=>{const d=DOCS.find(x=>x.id===b.cid);const msg=`Dear ${b.name}, your appointment (token ${b.token}) with ${d?d.name:''} on ${niceDate(b.date)} has been cancelled because the doctor is unavailable. Please call ${CONFIG.clinicPhone} to rebook. Sorry for the trouble. — ${CONFIG.clinicName}\n\nவணக்கம் ${b.name}, ${niceDate(b.date)} அன்று உங்கள் முன்பதிவு (டோக்கன் ${b.token}) மருத்துவர் இல்லாததால் ரத்து செய்யப்பட்டது. மீண்டும் பதிவு செய்ய ${CONFIG.clinicPhone} அழைக்கவும்.`;
     return `<div class="item"><div class="row"><span><span class="nm">${esc(b.name)}</span> <span class="sub">${esc(b.token)} · ${d?d.short:''} · ${niceDate(b.date)}</span></span><a class="ph" href="tel:+91${esc(b.phone)}">${esc(b.phone)}</a></div>
       <div class="acts" style="justify-content:flex-start"><a class="btn b-ok b-sm" target="_blank" rel="noopener" href="https://wa.me/91${esc(b.phone)}?text=${encodeURIComponent(msg)}">WhatsApp</a><button class="btn b-grey b-sm" type="button" data-act="informed" data-row="${b.row}">Informed</button></div></div>`}).join(''):`<p class="empty">Nobody to inform.</p>`;
+  // far bookings to verify
+  const vf=D.toVerify||[];$('#vfN').textContent=vf.length;$('#vfCard').hidden=!vf.length;
+  $('#verify').innerHTML=vf.map(b=>{const d=DOCS.find(x=>x.id===b.cid);return `<div class="item"><div class="row"><span><span class="nm">${esc(b.name)}</span> <span class="sub">${esc(b.token)} · ${d?d.short:''} · ${niceDate(b.date)} · ${fmtMin(b.start)}</span></span><a class="ph" href="tel:+91${esc(b.phone)}">${esc(b.phone)}</a></div>
+    <div class="acts" style="justify-content:flex-start"><a class="btn b-ok b-sm" target="_blank" rel="noopener" href="https://wa.me/91${esc(b.phone)}?text=${encodeURIComponent(`Dear ${b.name}, this is ${CONFIG.clinicName}. Your appointment with ${d?d.name:''} is on ${niceDate(b.date)} at about ${fmtMin(b.start)} (token ${b.token}). Please reply YES to confirm, or call ${CONFIG.clinicPhone} to change it.`)}">WhatsApp</a><button class="btn b-grey b-sm" type="button" data-act="verified" data-row="${b.row}">Verified</button><button class="btn b-red b-sm" type="button" data-act="cancel" data-row="${b.row}">Cancel</button></div></div>`}).join('');
   // requests
   const req=D.requests||[];$('#reqN').textContent=req.length;
   $('#requests').innerHTML=req.length?req.map(b=>{const d=DOCS.find(x=>x.id===b.cid);return `<div class="item"><div class="row"><span><span class="nm">${esc(b.name)}</span> <span class="sub">${esc(b.age)}/${esc(b.sex)} · ${d?d.short:''} · wants ${niceDate(b.date)}</span></span><a class="ph" href="tel:+91${esc(b.phone)}">${esc(b.phone)}</a></div>
@@ -470,7 +541,9 @@ function gapHtml(g,s){return `<tr class="gap"><td>＋</td><td colspan="5"><b>Ope
   <td class="acts-td"><div class="acts"><button class="btn b-amb b-sm" type="button" data-vip="${s}|${g.from}">Add patient here</button></div></td></tr>`}
 function rowHtml(b,k){
   const st=b.status,isNew=b.type==='new';
-  const acts=st==='booked'?`<button class="btn b-ok b-sm" data-act="arrive" data-row="${b.row}" type="button">Arrived</button><button class="btn b-grey b-sm" data-act="noshow" data-row="${b.row}" type="button">No-show</button><button class="btn b-red b-sm" data-act="cancel" data-row="${b.row}" type="button">Cancel</button>`
+  const nS=sessFor(DOCS.find(d=>d.id===b.cid),b.date||S.date).length;
+  const shift=st==='booked'&&nS>1?`<button class="btn b-grey b-sm" data-shift="${b.row}" type="button">${b.s===0?'→ Evening':'→ Afternoon'}</button>`:'';
+  const acts=st==='booked'?`${shift}<button class="btn b-ok b-sm" data-act="arrive" data-row="${b.row}" type="button">Arrived</button><button class="btn b-grey b-sm" data-act="noshow" data-row="${b.row}" type="button">No-show</button><button class="btn b-red b-sm" data-act="cancel" data-row="${b.row}" type="button">Cancel</button>`
     :(st==='arrived'||st==='with doctor')?`<button class="btn b-grey b-sm" data-act="seen" data-row="${b.row}" type="button">Seen</button><button class="btn b-grey b-sm" data-move="${b.row}" type="button">Move up</button><button class="btn b-grey b-sm" data-act="undo" data-row="${b.row}" type="button">Undo</button>`
     :['no-show','cancelled'].includes(st)?`<button class="btn b-grey b-sm" data-act="undo" data-row="${b.row}" type="button">Undo</button>`:'';
   const caseCell=b.hosp?`<span class="case">${esc(b.hosp)}</span>`:`<span class="sub">at arrival</span>`;
@@ -483,6 +556,11 @@ function bindRows(){
   $$('#queue [data-act]').forEach(b=>b.onclick=()=>b.dataset.act==='arrive'?arriveDlg(+b.dataset.row):doAct(b.dataset.act,+b.dataset.row));
   $$('[data-vip]').forEach(b=>b.onclick=()=>{const[s,f]=b.dataset.vip.split('|');openWalk({session:s,start:+f})});
   $$('[data-move]').forEach(b=>b.onclick=()=>moveDlg(+b.dataset.move));
+  $$('[data-shift]').forEach(b=>b.onclick=()=>{const x=S.data.bookings.find(y=>y.row===+b.dataset.shift);if(!x)return;const to=x.s===0?1:0;
+    confirmBox(`Move ${x.name} to the ${sessName(to,S.date).toLowerCase()} session (end of that queue)? Tell the patient the new time.`,async()=>{
+      try{const r=await act({action:'shiftSess',row:x.row,toSession:to});if(!r.ok)throw 0;toast(`${x.name} moved · about ${fmtMin(r.start)}`);
+        window.open(`https://wa.me/91${x.phone}?text=${encodeURIComponent(`Dear ${x.name}, your appointment at ${CONFIG.clinicName} on ${niceDate(S.date)} is moved to about ${fmtMin(r.start)}. Token ${x.token} stays the same. Sorry for the change.`)}`,'_blank');refresh(true)}
+      catch(e){toast('Could not move. Check the internet and try again.')}})});
   $$('[data-case]').forEach(i=>i.onchange=async()=>{await act({action:'caseno',row:+i.dataset.case,caseNo:i.value.trim()});toast('Case sheet number saved');refresh(true)});
 }
 async function doAct(action,row){
@@ -497,8 +575,8 @@ function arriveDlg(row){
   const b=S.data.bookings.find(x=>x.row===row);if(!b)return;
   $('#arH').textContent=`${b.name} has arrived`;
   $('#arP').textContent=b.type==='new'?'New patient: register them in the registration software, then type the hospital number it gives.':'Check the hospital number with the registration software.';
-  $('#arHosp').value=b.hosp||'';$('#arErr').textContent='';$('#arDlg').hidden=false;setTimeout(()=>$('#arHosp').focus(),50);
-  $('#arGo').onclick=async()=>{const h=$('#arHosp').value.trim().toUpperCase();if(h.length<3){$('#arErr').textContent='Type the hospital number to confirm arrival.';return}
+  $('#arHosp').value=String(b.hosp||'').replace(/^JKION/i,'');$('#arErr').textContent='';$('#arDlg').hidden=false;setTimeout(()=>$('#arHosp').focus(),50);
+  $('#arGo').onclick=async()=>{const v=$('#arHosp').value.trim();if(!hospOk(v)){$('#arErr').textContent='Type the 3–5 digits after JKION (not a phone number).';return}const h=hospFull(v);
     $('#arDlg').hidden=true;const r=await act({action:'arrive',row,hosp:h});if(r&&r.ok===false){toast('Could not save. Tap Refresh and try again.');return}
     b.status='arrived';b.hosp=h;render();toast(`${b.name} arrived · ${h} · now in the doctor's queue`);refresh(true)};
 }
@@ -519,7 +597,34 @@ $('#saveStop').onclick=async()=>{await act({action:'stopAt',date:S.date,consulta
 function confirmBox(text,go){$('#cfP').textContent=text;$('#confirmDlg').hidden=false;$('#cfGo').onclick=async()=>{$('#confirmDlg').hidden=true;await go()}}
 $('#addBlock').onclick=()=>{const f=$('#bFrom').value,t=$('#bTo').value;if(!f||!t||f>=t){toast('Pick a start time before the end time');return}
   const d=DOCS.find(x=>x.id===S.doc);confirmBox(`Block ${d.name} from ${fmtMin(toMin(f))} to ${fmtMin(toMin(t))} on ${niceDate(S.date)}? Patients booked in that time move to "Patients to inform".`,async()=>{const r=await act({action:'block',date:S.date,consultant:S.doc,from:f,to:t});toast(r.toInform&&r.toInform.length?r.toInform.length+' patients to inform':'Hours blocked');refresh(true)})};
-$('#leave').onclick=()=>{const d=DOCS.find(x=>x.id===S.doc);confirmBox(`Mark ${d.name} on leave for ${niceDate(S.date)}? Online booking closes for that day and every booked patient moves to "Patients to inform".`,async()=>{await act({action:'leave',date:S.date,consultant:S.doc,leave:true});toast('Leave marked');refresh(true)})};
+/* ========== doctor leave: pick doctor → from–to → mark; Undo for mistakes ========== */
+const LV={doc:null};
+const addDays=(d,n)=>{const[y,m,dd]=d.split('-').map(Number);return iso(new Date(y,m-1,dd+n))};
+function leaveRanges(dates){const out=[];(dates||[]).slice().sort().forEach(d=>{const l=out[out.length-1];if(l&&addDays(l.to,1)===d)l.to=d;else out.push({from:d,to:d})});return out}
+function openLeave(){LV.doc=S.doc;const t=iso(new Date());['lvFrom','lvTo'].forEach(i=>{$('#'+i).min=t;$('#'+i).max=addDays(t,365)});$('#lvFrom').value=$('#lvTo').value=S.date;$('#lvErr').textContent='';drawLeave();$('#lvDlg').hidden=false}
+function drawLeave(){
+  $('#lvDocs').innerHTML=DOCS.map(d=>`<button type="button" data-lvd="${d.id}" aria-pressed="${d.id===LV.doc}"><img src="${d.photo}" alt="">${d.short}</button>`).join('');
+  $$('[data-lvd]').forEach(b=>b.onclick=()=>{LV.doc=b.dataset.lvd;drawLeave()});
+  const f=$('#lvFrom').value,t=$('#lvTo').value,n=f&&t&&t>=f?Math.round((new Date(t)-new Date(f))/864e5)+1:0;
+  $('#lvInfo').textContent=n?`${n} day${n>1?'s':''}: ${niceDate(f)}${n>1?' to '+niceDate(t):''}. Online booking closes on these days; booked patients move to "Patients to inform".`:'';
+  const d=DOCS.find(x=>x.id===LV.doc),rs=leaveRanges(((S.data&&S.data.leaves)||{})[LV.doc]);
+  $('#lvH').textContent='Leave · '+d.name;
+  $('#lvList').innerHTML=rs.length?rs.map(r=>`<div class="lvr"><span><b>${niceDate(r.from)}${r.to!==r.from?' – '+niceDate(r.to):''}</b> <span class="sub">${Math.round((new Date(r.to)-new Date(r.from))/864e5)+1} day(s)</span></span><button class="btn b-grey b-sm" type="button" data-unlv="${r.from}|${r.to}">Undo</button></div>`).join(''):'<p class="empty">No leave marked.</p>';
+  $$('[data-unlv]').forEach(b=>b.onclick=()=>{const[f2,t2]=b.dataset.unlv.split('|');confirmBox(`Undo leave for ${d.name}, ${niceDate(f2)}${t2!==f2?' – '+niceDate(t2):''}? Online booking opens again and patients not yet informed get their slots back.`,async()=>{
+    try{const r=await act({action:'leaveRange',consultant:LV.doc,from:f2,to:t2,leave:false});if(!r.ok)throw 0;
+      const ca=r.callAgain||[];toast(ca.length?`Leave undone. ${ca.length} patient(s) were already told — call them back.`:'Leave undone — doctor available again');
+      if(ca.length)setTimeout(()=>confirmBox('Already informed, call back to say the doctor IS available: '+ca.map(x=>`${x.name} ${x.phone} (${niceDate(x.date)})`).join(', '),async()=>{}),400);
+      await refresh(true);drawLeave()}catch(e){toast('Could not undo. Check the internet and try again.')}})});
+}
+['lvFrom','lvTo'].forEach(i=>$('#'+i).onchange=()=>{if($('#lvTo').value<$('#lvFrom').value)$('#lvTo').value=$('#lvFrom').value;drawLeave()});
+$('#lvGo').onclick=async()=>{const f=$('#lvFrom').value,t=$('#lvTo').value,d=DOCS.find(x=>x.id===LV.doc);
+  if(!f||!t||t<f){$('#lvErr').textContent='Pick the first and last day of leave.';return}
+  $('#lvGo').disabled=true;
+  try{const r=await act({action:'leaveRange',consultant:LV.doc,from:f,to:t,leave:true});if(!r.ok)throw 0;
+    toast(`${d.short}: leave marked for ${r.days} day(s)`+(r.toInform&&r.toInform.length?` · ${r.toInform.length} patients to inform`:''));await refresh(true);drawLeave()}
+  catch(e){$('#lvErr').textContent='Could not save. Check the internet and try again.'}
+  $('#lvGo').disabled=false};
+$('#leave').onclick=openLeave;
 $('#pauseAll').onchange=async e=>{await act({action:'pause',paused:e.target.checked});toast(e.target.checked?'Online booking paused':'Online booking open again');refresh(true)};
 $('#blkBtn').onclick=async()=>{const p=$('#blkPhone').value.trim();if(!/^[6-9]\d{9}$/.test(p)){toast('Enter a 10-digit mobile number');return}
   confirmBox(`Block ${p}? Their online bookings are cancelled and they can't book online.`,async()=>{await act({action:'blockPhone',phone:p,blocked:true});$('#blkPhone').value='';toast('Number blocked');refresh(true)})};
@@ -609,10 +714,11 @@ $$('#wType button').forEach(b=>b.onclick=()=>{W.type=b.dataset.v;$$('#wType butt
 $('#wGo').onclick=async()=>{
   const where=$('#wWhere').value;
   const p={action:where==='end'?'walkin':'vip',start:where==='end'?undefined:+where,consultant:$('#wDoc').value,session:$('#wSess').value,date:S.date,type:W.type,name:$('#wName').value.trim(),age:$('#wAge').value.trim(),sex:$('#wSex').value,phone:$('#wPhone').value.trim(),hosp:$('#wHosp').value.trim(),place:$('#wPlace').value.trim()};
+  p.name=cleanName(p.name);$('#wName').value=p.name;
   if(p.session===''){$('#wErr').textContent='This doctor has no OPD on this day.';return}
   if(p.name.length<2||!p.age||!/^[6-9]\d{9}$/.test(p.phone)){$('#wErr').textContent='Name, age and a 10-digit mobile number are needed.';return}
-  if(p.hosp.length<3){$('#wErr').textContent='Enter the hospital number from the registration software.';return}
-  p.hosp=p.hosp.toUpperCase();
+  if(!hospOk(p.hosp)){$('#wErr').textContent='Type the 3–5 digits after JKION from the registration software (not a phone number).';return}
+  p.hosp=hospFull(p.hosp);
   $('#wGo').disabled=true;
   try{const r=await act(p);if(!r.ok)throw 0;
     if(r.queued){$('#wTok').textContent='—';$('#wInfo').innerHTML=`${esc(p.name)} saved.<br>No internet: the token number comes as soon as internet is back.`;$('#wWa').hidden=true;$('#walkForm').hidden=true;$('#walkDone').hidden=false;$('#wGo').disabled=false;render();return}
@@ -624,7 +730,51 @@ $('#wGo').onclick=async()=>{
   }catch(e){$('#wErr').textContent='Could not create the token. Check the internet and try again.'}
   $('#wGo').disabled=false;
 };
-$('#walkBtn').onclick=openWalk;
+$('#walkBtn').onclick=()=>openWalk();
+['wHosp','arHosp','aHosp','wAge','aAge','wPhone','aPhone'].forEach(i=>$('#'+i).addEventListener('input',e=>e.target.value=e.target.value.replace(/\D/g,'')));
+['wName','aName'].forEach(i=>$('#'+i).addEventListener('blur',e=>e.target.value=cleanName(e.target.value)));
+
+/* ========== book a later day: up to 1 year; over the cap → ask the doctor, or the other session ========== */
+const AH={type:'new'};
+function openAhead(){const t=iso(new Date());$('#aDate').min=t;$('#aDate').max=addDays(t,365);$('#aDate').value=S.date>t?S.date:addDays(t,1);
+  $('#aDoc').innerHTML=tokenDocs().map(d=>`<option value="${d.id}" ${d.id===S.doc?'selected':''}>${d.name}</option>`).join('');
+  ['aName','aAge','aPhone','aHosp','aPlace'].forEach(i=>$('#'+i).value='');$('#aErr').textContent='';$('#aFull').hidden=true;$('#ahForm').hidden=false;$('#ahDone').hidden=true;aSess();$('#ahDlg').hidden=false;$('#aName').focus()}
+function aSess(){const d=DOCS.find(x=>x.id===$('#aDoc').value),date=$('#aDate').value,ss=date?sessFor(d,date):[];
+  $('#aSess').innerHTML=ss.map((s,i)=>`<option value="${i}">${sessName(i,date)} (${fmtMin(toMin(s[0]))}–${fmtMin(toMin(s[1]))})</option>`).join('')||'<option value="">No OPD</option>';
+  const far=date&&Math.round((new Date(date)-new Date(iso(new Date())))/864e5)>=92,lv=(((S.data&&S.data.leaves)||{})[d.id]||[]).includes(date);
+  $('#aNote').innerHTML=(lv?'<b style="color:var(--red)">Doctor is on leave this day.</b> ':'')+(far?'More than 3 months ahead: it will appear in "Verify far bookings" a month before.':'');$('#aFull').hidden=true}
+$('#aDoc').onchange=aSess;$('#aDate').onchange=aSess;$('#aSess').onchange=()=>$('#aFull').hidden=true;
+$$('#aType button').forEach(b=>b.onclick=()=>{AH.type=b.dataset.v;$$('#aType button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+async function aheadBook(extra){
+  const p={action:'deskbook',consultant:$('#aDoc').value,date:$('#aDate').value,session:$('#aSess').value,type:AH.type,name:cleanName($('#aName').value),age:$('#aAge').value.trim(),sex:$('#aSex').value,phone:$('#aPhone').value.trim(),hosp:$('#aHosp').value.trim(),place:$('#aPlace').value.trim(),...(extra||{})};
+  $('#aName').value=p.name;
+  if(!p.date||p.session===''){$('#aErr').textContent='This doctor has no OPD on that day.';return}
+  if(p.name.length<2||!p.age||!/^[6-9]\d{9}$/.test(p.phone)){$('#aErr').textContent='Name, age and a 10-digit mobile number are needed.';return}
+  if(p.hosp&&!hospOk(p.hosp)){$('#aErr').textContent='Hospital no.: only the 3–5 digits after JKION.';return}
+  p.hosp=hospFull(p.hosp);$('#aErr').textContent='';$('#aGo').disabled=true;
+  try{const r=await act(p);
+    if(r.ok===false&&['full','stopped'].includes(r.status)){
+      const d=DOCS.find(x=>x.id===p.consultant),ss=sessFor(d,p.date),other=+p.session===0?1:0;
+      $('#aFull').innerHTML=`<p class="sub" style="margin:0"><b>${sessName(+p.session,p.date)} is full</b> (online limit reached). Ask ${d.short}:</p>
+        <button class="btn b-amb" type="button" id="aForce">Doctor agreed — add anyway</button>${ss[other]?`<button class="btn b-grey" type="button" id="aOther">Put in the ${sessName(other,p.date).toLowerCase()} session</button>`:''}`;
+      $('#aFull').hidden=false;$('#aForce').onclick=()=>aheadBook({force:true});if($('#aOther'))$('#aOther').onclick=()=>{$('#aSess').value=String(other);aheadBook()};
+    } else if(r.ok===false){$('#aErr').textContent=r.status==='leave'?'Doctor is on leave that day.':r.error==='range'?'Pick a day within the next year.':r.status==='closed'?'No OPD in that session.':'Could not book ('+(r.error||r.status)+').'}
+    else{const d=DOCS.find(x=>x.id===p.consultant);$('#aTok').textContent=r.token;$('#aInfo').innerHTML=`${esc(p.name)} · ${d.name}<br>${niceDate(p.date)}, about ${fmtMin(r.start)}`;
+      $('#aWa').href=`https://wa.me/91${p.phone}?text=${encodeURIComponent(`${CONFIG.clinicName}\nToken ${r.token} · ${d.name}\n${niceDate(p.date)}, expected about ${fmtMin(r.start)}\nPlease come 15 minutes early. Patients are seen in token order.`)}`;
+      $('#ahForm').hidden=true;$('#ahDone').hidden=false;refresh(true)}
+  }catch(e){$('#aErr').textContent='Could not book. Check the internet and try again.'}
+  $('#aGo').disabled=false}
+$('#aGo').onclick=()=>aheadBook();$('#aheadBtn').onclick=openAhead;
+
+/* ========== trial mode + one-click update ========== */
+$('#trial').checked=TRIAL;$('#testBar').hidden=!TRIAL;
+$('#trial').onchange=e=>{TRIAL=e.target.checked;try{localStorage.setItem('jkDeskTrial',TRIAL?'1':'0')}catch(_){}$('#testBar').hidden=!TRIAL;toast(TRIAL?'Trial mode: practice bookings go to TEST tabs':'Back to real bookings');refresh()};
+fetch('version.txt',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{if(v)$('#ver').textContent='v'+v.trim()}).catch(()=>{});
+$('#updBtn').onclick=async()=>{$('#updBtn').textContent='Updating…';
+  try{const v=(await (await fetch('version.txt',{cache:'no-store'})).text()).trim();const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg)await reg.update();
+    if(window.caches)for(const k of await caches.keys())await caches.delete(k);
+    toast(('v'+v)===$('#ver').textContent?'Already the latest version':'Updating to v'+v);}catch(e){}
+  setTimeout(()=>location.reload(),700)};
 $$('[data-close]').forEach(b=>b.onclick=()=>b.closest('.dlg').hidden=true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('.dlg').forEach(d=>d.hidden=true)});
 
