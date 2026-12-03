@@ -1,0 +1,310 @@
+/* JK Institute - "My schedule" for the doctor's phone app (Patient Search phone page on Netlify).
+ * Loaded by the phone page from GitHub Pages, so it updates over the air like the booking site.
+ * Same rules as Patient Search on the PC (schedule_dialog.py) and the same booking sheet:
+ *   leave from-to (leaveRange, Undo), cancel afternoon / evening (block / unblock), finish early (block), limit (stopAt),
+ *   calendar: leave red, cancelled afternoon = top half, evening = bottom half, Sundays rose, public holidays yellow.
+ *   Today: the day's appointments with red N / green R and a one-tap "Seen".
+ */
+(function () {
+  'use strict';
+  const CFG_URL = 'https://harishjkhv.github.io/jk-appointments/config.json';
+  const LS = {
+    get: (k, d) => { try { const v = localStorage.getItem('jks_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: (k, v) => { try { localStorage.setItem('jks_' + k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const C = { LEAVE: '#E2725B', OFF: '#EFA08C', SUN: '#F4D9D3', HOL: '#F9E08B', OPD: '#E7F0E8', NO: '#EFE9DC' };
+  const st = { api: LS.get('api', ''), pin: LS.get('pin', ''), doc: LS.get('doc', 'HJ'), data: null, month: null, day: null, tab: 'today', busy: false };
+  const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const fromIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const addD = (s, n) => { const d = fromIso(s); d.setDate(d.getDate() + n); return iso(d); };
+  const tm = s => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; };
+  const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const fmt = m => { m = Math.round(m); let h = Math.floor(m / 60), mi = m % 60; const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${String(mi).padStart(2, '0')} ${ap}`; };
+  const nice = s => fromIso(s).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+  const today = () => iso(new Date());
+
+  /* ---------------- styles ---------------- */
+  const css = `
+  #jks{position:fixed;inset:0;background:var(--bg,#F6F1E6);z-index:30;transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);overflow-y:auto;overscroll-behavior:contain}
+  #jks.open{transform:none}
+  .jks-h{position:sticky;top:0;z-index:3;background:var(--bg,#F6F1E6);padding:calc(8px + env(safe-area-inset-top)) 10px 6px;display:flex;align-items:center;gap:8px}
+  .jks-h h2{margin:0;font-size:20px;flex:1;color:var(--green-d,#1F5C42)}
+  .jks-h select{height:38px;border-radius:12px;border:1px solid #E2D6BC;background:#fff;padding:0 8px;font:inherit;font-size:14px;max-width:46vw}
+  .jks-x{width:40px;height:40px;border-radius:50%;border:0;background:var(--beige,#EDE4D0);font-size:20px}
+  .jks-tabs{display:flex;gap:6px;padding:0 12px 8px}
+  .jks-tabs button{flex:1;height:40px;border-radius:999px;border:0;background:var(--beige,#EDE4D0);font:inherit;font-weight:700;color:#4a473f}
+  .jks-tabs button.on{background:var(--green,#2F7D5B);color:#fff}
+  .jks-b{padding:2px 12px calc(40px + env(safe-area-inset-bottom))}
+  .jks-card{background:#fff;border-radius:18px;box-shadow:0 1px 2px rgba(60,50,20,.08),0 4px 14px rgba(60,50,20,.08);padding:12px;margin-bottom:12px}
+  .jks-card h3{margin:0 0 6px;font-size:16px;color:var(--green-d,#1F5C42)}
+  .jks-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .jks-in{height:42px;border-radius:12px;border:1px solid #E2D6BC;padding:0 10px;font:inherit;font-size:15px;background:#fff;flex:1;min-width:0}
+  .jks-btn{height:40px;border-radius:999px;border:0;padding:0 14px;font:inherit;font-weight:700;font-size:14px;background:var(--beige,#EDE4D0);color:#26241F}
+  .jks-btn.p{background:var(--green,#2F7D5B);color:#fff}.jks-btn.w{background:#FBE3DC;color:#8A2A1C}.jks-btn.s{height:32px;font-size:13px;padding:0 11px}
+  .jks-btn:disabled{opacity:.5}
+  .jks-mut{color:var(--muted,#6F695C);font-size:12.5px}
+  .jks-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .jks-wd{text-align:center;font-size:11px;font-weight:700;color:var(--muted,#6F695C)}.jks-wd.sun{color:#B5523F}
+  .jks-c{position:relative;aspect-ratio:1/1.05;border-radius:10px;overflow:hidden;border:0;padding:0;font:inherit;text-align:left}
+  .jks-c i{position:absolute;left:0;right:0;font-style:normal}
+  .jks-c b{position:absolute;left:5px;top:3px;font-size:14px}
+  .jks-c small{position:absolute;right:3px;bottom:2px;font-size:8.5px;font-weight:700;max-width:95%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .jks-c.out{visibility:hidden}.jks-c.sel{outline:3px solid var(--green,#2F7D5B);outline-offset:-3px}.jks-c.tod{box-shadow:inset 0 0 0 2px #9FC7AE}
+  .jks-c.lv{box-shadow:0 2px 0 #C9A49A}
+  .jks-leg{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font-size:11px;color:var(--muted,#6F695C)}
+  .jks-leg span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px;background:var(--c)}
+  .jks-sess{border-radius:14px;padding:10px;margin-top:8px;border:1px solid #DCCFB5}
+  .jks-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .jks-chips button{height:30px;border-radius:999px;border:1px solid #CFC2A6;background:#fff;font:inherit;font-size:12.5px;font-weight:700;padding:0 9px}
+  .jks-lv{display:flex;justify-content:space-between;align-items:center;background:#FFF4F1;border-radius:12px;padding:8px 10px;margin-top:6px;font-weight:700;font-size:14px}
+  .jks-pt{display:flex;gap:10px;align-items:center;padding:9px 2px;border-top:1px solid #EFE7D6}
+  .jks-pt:first-child{border-top:0}
+  .jks-nr{flex:none;width:26px;height:26px;border-radius:50%;color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;box-shadow:inset 0 -2px 0 rgba(0,0,0,.2)}
+  .jks-pt .nm{font-weight:700;font-size:15px}.jks-pt .mt{font-size:12px;color:var(--muted,#6F695C)}
+  .jks-pt.wd{background:#E7F0E8;border-radius:12px;padding:9px 8px}
+  .jks-pt.done{opacity:.55}
+  .jks-badge{display:inline-block;border-radius:999px;color:#fff;font-weight:800;font-size:12px;padding:2px 8px;margin-left:4px}
+  .jks-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1F4A36;color:#fff;padding:10px 16px;border-radius:14px;z-index:40;font-size:14px;max-width:90vw}
+  `;
+
+  function toast(t) { const d = document.createElement('div'); d.className = 'jks-toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
+
+  /* ---------------- data ---------------- */
+  async function api(params, body) {
+    if (!st.api) {
+      try { st.api = (await (await fetch(CFG_URL, { cache: 'no-store' })).json()).apiUrl || ''; LS.set('api', st.api); } catch (e) {}
+    }
+    if (!st.api) throw new Error('Booking sheet address not found');
+    const url = st.api + '?' + new URLSearchParams(params);
+    const r = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, pin: st.pin }) } : {});
+    return r.json();
+  }
+  async function load(quiet) {
+    if (!st.pin) return askPin();
+    if (!quiet) setBody('<p class="jks-mut" style="padding:20px">Loading…</p>');
+    try {
+      const r = await api({ action: 'day', pin: st.pin, date: st.tab === 'today' ? (st.viewDate || today()) : today() });
+      if (!r.ok) { if (r.error === 'pin') { st.pin = ''; LS.set('pin', ''); return askPin('Wrong PIN.'); } throw new Error(r.error); }
+      st.data = r; LS.set('cache', r);
+      draw();
+    } catch (e) {
+      const c = LS.get('cache', null);
+      if (c && !st.data) { st.data = c; draw(); toast('Offline - showing the last saved schedule'); }
+      else if (!st.data) setBody(`<p class="jks-mut" style="padding:20px">Couldn't reach the booking sheet (${esc(e.message)}). Check the internet.</p>`);
+    }
+  }
+  async function post(msg, body) {
+    if (st.busy) return; st.busy = true;
+    try {
+      const r = await api({}, body);
+      if (!r.ok) throw new Error(r.error || r.status || 'not saved');
+      let extra = '';
+      if (r.toInform && r.toInform.length) extra = ` · ${r.toInform.length} patient(s) to inform at the desk`;
+      if (r.callAgain && r.callAgain.length) extra += ` · desk to call back ${r.callAgain.length}`;
+      toast(msg + extra);
+      await load(true);
+    } catch (e) { toast('Not saved: ' + e.message); }
+    st.busy = false;
+  }
+
+  /* ---------------- helpers (same rules as the PC) ---------------- */
+  const docs = () => Object.fromEntries(Object.entries((st.data && st.data.consultants) || {}).filter(([, v]) => v.mode === 'token'));
+  const leaves = () => (((st.data || {}).leaves || {})[st.doc] || []);
+  const daySet = d => ((((st.data || {}).daysets || {})[st.doc]) || {})[d] || {};
+  const hol = d => ((st.data || {}).holidays || {})[d];
+  function sessions(d) {
+    const doc = docs()[st.doc] || {}, ss = doc.sessions || {}, wd = fromIso(d).getDay();
+    return ss[wd] || ss[String(wd)] || [];
+  }
+  function sessState(d) {
+    const blocks = daySet(d).blocks || [];
+    return sessions(d).map((s, i) => {
+      const A = tm(s[0]), Z = tm(s[1]), name = i === 1 ? 'Evening' : A >= 720 ? 'Afternoon' : 'Morning';
+      const mine = blocks.filter(b => b.from < Z && b.to > A);
+      if (mine.some(b => b.from <= A && b.to >= Z)) return { name, A, Z, state: 'cancelled' };
+      if (mine.length) return { name, A, Z, state: 'early', cut: Math.min(...mine.map(b => b.from)) };
+      return { name, A, Z, state: 'open' };
+    });
+  }
+  function ranges(list) {
+    const out = [];
+    [...list].sort().forEach(d => { const l = out[out.length - 1]; if (l && addD(l[1], 1) === d) l[1] = d; else out.push([d, d]); });
+    return out;
+  }
+
+  /* ---------------- UI ---------------- */
+  function setBody(h) { $('#jksBody').innerHTML = h; $$('.jks-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === st.tab)); }
+  function open() {
+    $('#jks').classList.add('open'); history.pushState({ jks: 1 }, '');
+    if (!st.month) { const t = new Date(); st.month = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`; st.day = today(); }
+    load();
+  }
+  function close() { $('#jks').classList.remove('open'); }
+  function askPin(msg) {
+    setBody(`<div class="jks-card"><h3>Front-desk PIN</h3><p class="jks-mut">Asked once on this phone. It is the same PIN as the front-desk app.</p>
+      <div class="jks-row"><input class="jks-in" id="jksPin" type="password" inputmode="numeric" placeholder="PIN"><button class="jks-btn p" id="jksPinGo">Open</button></div>
+      <p style="color:#B3541E;font-weight:700">${esc(msg || '')}</p></div>`);
+    $('#jksPinGo').onclick = () => { st.pin = $('#jksPin').value.trim(); LS.set('pin', st.pin); load(); };
+  }
+  function draw() {
+    const ds = docs(), ids = Object.keys(ds);
+    if (!ids.includes(st.doc) && ids.length) st.doc = ids[0];
+    $('#jksDoc').innerHTML = ids.map(k => `<option value="${k}" ${k === st.doc ? 'selected' : ''}>${esc(ds[k].name)}</option>`).join('');
+    $$('.jks-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === st.tab));
+    st.tab === 'today' ? drawToday() : drawLeave();
+  }
+
+  /* ---- Today: appointments ---- */
+  function drawToday() {
+    const date = st.data.date, list = (st.data.bookings || []).filter(b => b.cid === st.doc).sort((a, b) => a.s - b.s || a.start - b.start);
+    const live = list.filter(b => ['booked', 'arrived', 'with doctor'].includes(b.status));
+    const nN = live.filter(b => b.type === 'new').length;
+    const rows = list.filter(b => !['cancelled', 'inform', 'informed'].includes(b.status)).map(b => {
+      const isN = b.type === 'new', done = b.status === 'seen' || b.status === 'no-show';
+      const stl = { 'with doctor': '▶ With you', arrived: 'Arrived', booked: 'Not here yet', seen: 'Seen', 'no-show': 'No-show' }[b.status] || b.status;
+      return `<div class="jks-pt ${b.status === 'with doctor' ? 'wd' : ''} ${done ? 'done' : ''}">
+        <span class="jks-nr" style="background:${isN ? '#C62828' : '#2E7D32'}">${isN ? 'N' : 'R'}</span>
+        <div style="flex:1;min-width:0"><div class="nm">${esc(b.name)} <span class="jks-mut">${esc(b.age)}/${esc(b.sex)}</span></div>
+          <div class="mt">${fmt(b.start)} · ${esc(b.token)} · ${esc(b.hosp || 'no hosp. no.')} · ${stl}</div></div>
+        ${['booked', 'arrived', 'with doctor'].includes(b.status) ? `<button class="jks-btn p s" data-seen="${b.row}">✓ Seen</button>`
+          : b.status === 'seen' ? `<button class="jks-btn s" data-undo="${b.row}">Undo</button>` : ''}</div>`;
+    }).join('');
+    setBody(`<div class="jks-card"><div class="jks-row" style="justify-content:space-between">
+        <button class="jks-btn s" id="jksPrev">◀</button><b>${nice(date)}</b><button class="jks-btn s" id="jksNext">▶</button></div>
+        <div style="margin-top:8px"><span class="jks-badge" style="background:#C62828">${nN}N</span><span class="jks-badge" style="background:#2E7D32">${live.length - nN}R</span>
+        <span class="jks-mut">still to be seen</span></div></div>
+      <div class="jks-card">${rows || '<p class="jks-mut">No appointments for this doctor on this day.</p>'}</div>`);
+    $('#jksPrev').onclick = () => { st.viewDate = addD(date, -1); load(); };
+    $('#jksNext').onclick = () => { st.viewDate = addD(date, 1); load(); };
+    $$('[data-seen]').forEach(b => b.onclick = () => post('Marked seen', { action: 'seen', row: +b.dataset.seen }));
+    $$('[data-undo]').forEach(b => b.onclick = () => post('Undone', { action: 'undo', row: +b.dataset.undo }));
+  }
+
+  /* ---- Leave & OPD ---- */
+  function drawLeave() {
+    const t = today(), lim = addD(t, 365), lv = new Set(leaves());
+    const [y, m] = st.month.split('-').map(Number), first = new Date(y, m - 1, 1), start = (first.getDay() + 6) % 7;
+    const days = new Date(y, m, 0).getDate();
+    let cells = '';
+    for (let i = 0; i < start; i++) cells += '<button class="jks-c out" disabled></button>';
+    for (let d = 1; d <= days; d++) {
+      const ds = iso(new Date(y, m - 1, d)), wd = new Date(y, m - 1, d).getDay(), h = hol(ds), ss = sessState(ds);
+      let bg = C.OPD, fg = '#1F5C42', lab = 'OPD';
+      if (lv.has(ds)) { bg = C.LEAVE; fg = '#fff'; lab = 'Leave'; }
+      else if (h) { bg = C.HOL; fg = '#6B5200'; lab = h; }
+      else if (wd === 0) { bg = C.SUN; fg = '#9C4A3B'; lab = 'Sunday'; }
+      else if (!ss.length) { bg = C.NO; fg = '#A39A87'; lab = 'No OPD'; }
+      let halves = '';
+      if (!lv.has(ds) && ss.length) {
+        ss.forEach((s, i) => {
+          if (s.state === 'open') return;
+          const two = ss.length > 1, top0 = two ? i * 50 : 0, h0 = two ? 50 : 100;
+          const cutFrac = s.state === 'early' ? (s.cut - s.A) / Math.max(s.Z - s.A, 1) : 0;
+          const topP = top0 + h0 * cutFrac, hP = h0 * (1 - cutFrac);
+          halves += `<i style="top:${topP}%;height:${hP}%;background:${C.OFF};${s.state === 'early' ? 'background-image:repeating-linear-gradient(45deg,transparent 0 3px,rgba(255,255,255,.55) 3px 6px)' : ''}"></i>`;
+          lab = s.state === 'cancelled' ? (s.name === 'Evening' ? 'Eve off' : 'Aft off') : '→' + fmt(s.cut).replace(':00', '').replace(' ', '');
+        });
+      }
+      const past = ds < t;
+      cells += `<button class="jks-c ${ds === st.day ? 'sel' : ''} ${ds === t ? 'tod' : ''} ${lv.has(ds) ? 'lv' : ''}" data-d="${ds}" style="background:${bg};color:${fg};${past ? 'opacity:.45' : ''}" ${past ? 'disabled' : ''}>${halves}<b>${d}</b><small>${esc(lab)}</small></button>`;
+    }
+    // summary by month
+    const byM = {}; leaves().forEach(d => (byM[d.slice(0, 7)] = byM[d.slice(0, 7)] || []).push(d));
+    const mKeys = Object.keys(byM).sort();
+    if (!st.lvMonth || !mKeys.includes(st.lvMonth)) st.lvMonth = mKeys[0] || '';
+    const sumRows = mKeys.map(k => `<div class="jks-row" style="margin:3px 0"><b style="width:74px">${fromIso(k + '-01').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</b>
+        <span class="jks-badge" style="background:#F6D9D0;color:#8A2A1C">${byM[k].length} day${byM[k].length > 1 ? 's' : ''}</span>
+        <span class="jks-mut">${ranges(byM[k]).map(([a, z]) => +a.slice(8) + (a === z ? '' : '–' + +z.slice(8))).join(', ')}</span></div>`).join('');
+    const mList = st.lvMonth ? ranges(byM[st.lvMonth]).map(([a, z]) => `<div class="jks-lv"><span>${nice(a)}${a === z ? '' : ' → ' + nice(z)}</span>
+        <button class="jks-btn w s" data-unlv="${a}|${z}">Cancel leave</button></div>`).join('') : '';
+    setBody(`
+      <div class="jks-card"><div class="jks-row" style="justify-content:space-between">
+        <button class="jks-btn s" data-mv="-1">◀</button><b style="font-size:17px;color:#1F5C42">${first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</b><button class="jks-btn s" data-mv="1">▶</button></div>
+        <div class="jks-cal" style="margin-top:8px">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w, i) => `<div class="jks-wd ${i === 6 ? 'sun' : ''}">${w}</div>`).join('')}${cells}</div>
+        <div class="jks-leg"><span style="--c:${C.LEAVE}">Leave</span><span style="--c:${C.OFF}">Session off (top = afternoon, bottom = evening)</span><span style="--c:${C.HOL}">Holiday</span><span style="--c:${C.SUN}">Sunday</span><span style="--c:${C.OPD}">OPD</span></div></div>
+      <div class="jks-card" id="jksDay"></div>
+      <div class="jks-card"><h3>Mark leave</h3>
+        <div class="jks-row"><input class="jks-in" type="date" id="jksF" min="${t}" max="${lim}" value="${st.day || t}"><span>to</span><input class="jks-in" type="date" id="jksT" min="${t}" max="${lim}" value="${st.day || t}"></div>
+        <div class="jks-row" style="margin-top:8px"><button class="jks-btn p" id="jksMark">Mark leave</button><span class="jks-mut">Booked patients go to the desk's "Patients to inform" list.</span></div></div>
+      <div class="jks-card"><h3>Leave summary</h3>${sumRows || '<p class="jks-mut">No leave marked in the next 12 months.</p>'}
+        ${mKeys.length ? `<div class="jks-row" style="margin-top:8px"><select class="jks-in" id="jksMon">${mKeys.map(k => `<option value="${k}" ${k === st.lvMonth ? 'selected' : ''}>${fromIso(k + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</option>`).join('')}</select>
+        <button class="jks-btn w" id="jksAll">Cancel all</button></div>${mList}` : ''}</div>`);
+    $$('[data-mv]').forEach(b => b.onclick = () => { const d = new Date(y, m - 1 + +b.dataset.mv, 1); st.month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; drawLeave(); });
+    $$('[data-d]').forEach(b => b.onclick = () => { st.day = b.dataset.d; drawLeave(); $('#jksDay').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+    $('#jksF').onchange = () => { if ($('#jksT').value < $('#jksF').value) $('#jksT').value = $('#jksF').value; };
+    $('#jksMark').onclick = () => {
+      const a = $('#jksF').value, z = $('#jksT').value; if (!a || !z || z < a) return toast('Pick the first and last day');
+      const n = Math.round((fromIso(z) - fromIso(a)) / 864e5) + 1;
+      if (confirm(`${docs()[st.doc].name}: leave ${nice(a)}${n > 1 ? ' to ' + nice(z) : ''} (${n} day${n > 1 ? 's' : ''})?`))
+        post(`Leave marked for ${n} day(s)`, { action: 'leaveRange', consultant: st.doc, from: a, to: z, leave: true });
+    };
+    const mon = $('#jksMon'); if (mon) mon.onchange = () => { st.lvMonth = mon.value; st.month = mon.value; drawLeave(); };
+    const all = $('#jksAll'); if (all) all.onclick = () => { const l = byM[st.lvMonth].sort(); undo(l[0], l[l.length - 1]); };
+    $$('[data-unlv]').forEach(b => b.onclick = () => { const [a, z] = b.dataset.unlv.split('|'); undo(a, z); });
+    drawDay();
+  }
+  function undo(a, z) {
+    if (confirm(`Cancel the leave ${nice(a)}${a === z ? '' : ' – ' + nice(z)}? Online booking opens again.`))
+      post('Leave cancelled', { action: 'leaveRange', consultant: st.doc, from: a, to: z, leave: false });
+  }
+  function drawDay() {
+    const d = st.day || today(), box = $('#jksDay'), h = hol(d);
+    let html = `<h3>${nice(d)}${h ? ` <span class="jks-badge" style="background:#F9E08B;color:#6B5200">${esc(h)}</span>` : ''}</h3>`;
+    if (leaves().includes(d)) {
+      box.innerHTML = html + `<div class="jks-lv"><span>On leave this day</span><button class="jks-btn w s" id="jksUn1">Cancel leave</button></div>`;
+      $('#jksUn1').onclick = () => undo(d, d); return;
+    }
+    const ss = sessState(d);
+    if (!ss.length) { box.innerHTML = html + '<p class="jks-mut">No OPD on this day.</p>'; return; }
+    ss.forEach((s, i) => {
+      const bg = { open: '#EEF5EF', cancelled: '#FBE3DC', early: '#FFF3DD' }[s.state];
+      html += `<div class="jks-sess" style="background:${bg}"><div class="jks-row" style="justify-content:space-between"><b>${s.name} ${fmt(s.A)} – ${fmt(s.Z)}</b>
+        ${s.state === 'open' ? `<button class="jks-btn w s" data-cx="${i}">✕ Cancel ${s.name.toLowerCase()}</button>` : `<button class="jks-btn p s" data-rs="${i}">↺ Restore</button>`}</div>
+        <div class="jks-mut" style="margin-top:3px">${s.state === 'open' ? '● Open' : s.state === 'cancelled' ? '● Cancelled' : '● Finishes at ' + fmt(s.cut)}</div>`;
+      if (s.state === 'open') {
+        let chips = ''; for (let t = (Math.floor(s.A / 30) + 2) * 30; t <= s.Z - 30; t += 30) chips += `<button data-fe="${i}|${t}">${fmt(t).replace(':00', '')}</button>`;
+        if (chips) html += `<div class="jks-mut" style="margin-top:6px">Finish early at:</div><div class="jks-chips">${chips}</div>`;
+      }
+      html += '</div>';
+    });
+    const cap = daySet(d).stopAt || 0;
+    html += `<div class="jks-row" style="margin-top:10px"><span>Limit online bookings</span><input class="jks-in" id="jksCap" type="number" min="0" max="99" value="${cap}" style="max-width:70px;flex:none"><button class="jks-btn s" id="jksCapGo">Save</button></div>`;
+    box.innerHTML = html;
+    $$('[data-cx]', box).forEach(b => b.onclick = () => { const s = ss[+b.dataset.cx];
+      if (confirm(`Cancel the ${s.name.toLowerCase()} OPD (${fmt(s.A)}–${fmt(s.Z)}) on ${nice(d)}?`))
+        post(`${s.name} OPD cancelled`, { action: 'block', date: d, consultant: st.doc, from: hm(s.A), to: hm(s.Z) }); });
+    $$('[data-rs]', box).forEach(b => b.onclick = () => { const s = ss[+b.dataset.rs];
+      post(`${s.name} OPD restored`, { action: 'unblock', date: d, consultant: st.doc, from: hm(s.A), to: hm(s.Z) }); });
+    $$('[data-fe]', box).forEach(b => b.onclick = () => { const [i, t] = b.dataset.fe.split('|').map(Number), s = ss[i];
+      if (confirm(`Finish at ${fmt(t)} on ${nice(d)} (instead of ${fmt(s.Z)})?`))
+        post(`Finishes at ${fmt(t)}`, { action: 'block', date: d, consultant: st.doc, from: hm(t), to: hm(s.Z) }); });
+    $('#jksCapGo').onclick = () => { const n = Math.max(0, +$('#jksCap').value || 0); post(n ? 'Limit saved' : 'Limit removed', { action: 'stopAt', date: d, consultant: st.doc, stopAt: n }); };
+  }
+
+  /* ---------------- mount ---------------- */
+  function mount() {
+    if ($('#jks')) return;
+    const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
+    const bar = document.querySelector('header .bar') || document.body;
+    const btn = document.createElement('button');
+    btn.className = 'iconbtn'; btn.id = 'jksBtn'; btn.setAttribute('aria-label', 'My schedule'); btn.title = 'My schedule';
+    btn.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+    const sync = document.getElementById('syncBtn');
+    sync ? bar.insertBefore(btn, sync) : bar.appendChild(btn);
+    btn.onclick = open;
+    const sec = document.createElement('section'); sec.id = 'jks';
+    sec.innerHTML = `<div class="jks-h"><button class="jks-x" id="jksClose" aria-label="Back">←</button><h2>My schedule</h2><select id="jksDoc"></select></div>
+      <div class="jks-tabs"><button data-t="today">Appointments</button><button data-t="leave">Leave &amp; OPD</button></div>
+      <div class="jks-b" id="jksBody"></div>`;
+    document.body.appendChild(sec);
+    $('#jksClose').onclick = () => history.back();
+    window.addEventListener('popstate', () => { if ($('#jks').classList.contains('open')) close(); });
+    $('#jksDoc').onchange = e => { st.doc = e.target.value; LS.set('doc', st.doc); draw(); };
+    $$('.jks-tabs button').forEach(b => b.onclick = () => { st.tab = b.dataset.t; if (st.data) draw(); load(true); });
+    setInterval(() => { if ($('#jks').classList.contains('open') && !document.hidden && !st.busy) load(true); }, 30000);
+    if (/[#&]schedule/.test(location.hash)) open();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
+})();
