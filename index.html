@@ -212,6 +212,17 @@ dl.rev dd{margin:0;font-weight:600;text-align:right}
 .demo{font-size:12.5px;background:#FFF7EA;border:1px dashed var(--amber);border-radius:10px;padding:8px 12px;margin-top:14px;color:#6b4a12}
 .spin{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+.hospwrap{display:flex;align-items:stretch;border-radius:12px;overflow:hidden}
+.hospwrap>span{display:grid;place-items:center;padding:0 12px;background:var(--teal);color:#fff;font-family:var(--mono);font-weight:700;letter-spacing:.06em}
+.hospwrap .in{border-top-left-radius:0;border-bottom-left-radius:0;font-family:var(--mono);font-size:18px;letter-spacing:.12em}
+.hwarn{color:var(--danger);font-size:12.5px;font-weight:600;margin-top:4px}
+.months{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto}
+.months button{flex:1 1 0;min-width:0;background:var(--paper);border:2px solid transparent;border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer;box-shadow:0 1px 0 var(--line)}
+.months button[aria-pressed=true]{border-color:var(--teal);background:#F4FBFA;color:var(--teal)}
+.pick2{display:grid;gap:8px}
+.lvlist{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:50vh;overflow:auto}
+.lvlist li{background:#FFF4F2;border-radius:10px;padding:8px 12px;font-weight:600}
+.testbar{position:sticky;top:0;z-index:30;background:#B3261E;color:#fff;text-align:center;font-weight:800;letter-spacing:.08em;padding:6px;font-size:13px}
 .modal{position:fixed;inset:0;background:rgba(11,61,58,.5);display:grid;place-items:end center;z-index:20;padding:16px}
 .modal[hidden]{display:none}
 .mbox{background:var(--paper);border-radius:22px;padding:22px;width:min(520px,100%);display:grid;gap:10px;animation:rise .25s both}
@@ -294,7 +305,7 @@ footer.ft{font-size:12.5px;color:var(--slate);text-align:center;margin-top:28px}
         <div class="err" data-t="ePhone2">The two numbers don't match.</div></div>
       <div class="old-only">
         <div class="field" data-f="hosp"><label class="l" for="f-hosp"><span data-t="fHosp">JK hospital number</span> <i>*</i></label>
-          <input class="in" id="f-hosp" maxlength="20" autocapitalize="characters"><div class="hint" data-t="hHosp">Printed on your old prescription or case sheet.</div><div class="err" data-t="eHosp">Enter your hospital number.</div></div>
+          <div class="hospwrap"><span>JKION</span><input class="in" id="f-hosp" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="8417"></div><div class="hint" data-t="hHosp">Printed on your old prescription or case sheet.</div><div class="hwarn" data-t="wHosp"></div><div class="err" data-t="eHosp">Enter your hospital number.</div></div>
         <div class="field" data-f="last"><label class="l" for="f-last"><span data-t="fLast">Date of last visit</span> <i>*</i></label>
           <input class="in" id="f-last" type="date"><div class="hint" data-t="hLast">Please look at your prescription and find the last seen date.</div><div class="err" data-t="eLast">Enter the date of your last visit.</div></div>
       </div>
@@ -309,6 +320,7 @@ footer.ft{font-size:12.5px;color:var(--slate);text-align:center;margin-top:28px}
   <section class="screen" id="s-date" aria-labelledby="h-date">
     <button class="back" type="button" data-back>&larr; <span data-t="back">Back</span></button>
     <div class="stephead"><h2 id="h-date">Pick a day</h2><small>4 / 5</small></div>
+    <div class="months" id="months" role="group"></div>
     <div class="dates" id="dates" role="radiogroup"></div>
     <div class="sess" id="sess" role="radiogroup"></div>
     <div class="est" id="est" aria-live="polite"><small data-t="estL">Your expected time</small><b id="estTime">—</b><small id="estNote"></small></div>
@@ -349,6 +361,14 @@ footer.ft{font-size:12.5px;color:var(--slate);text-align:center;margin-top:28px}
 
 <div class="dock" id="dock"><div class="in"><button class="btn pri" type="button" id="next" disabled><span data-t="cont">Continue</span></button></div></div>
 <div class="toast" id="toast" role="status"></div>
+<div class="modal" id="lv" hidden role="dialog" aria-modal="true" aria-labelledby="lvH">
+  <div class="mbox">
+    <h3 id="lvH"></h3>
+    <p data-t="lvP">Days the doctor is not available in the next 3 months.</p>
+    <ul class="lvlist" id="lvList"></ul>
+    <button class="btn ghost" type="button" id="lvClose" data-t="lvClose">Close</button>
+  </div>
+</div>
 <div class="modal" id="chg" hidden role="dialog" aria-modal="true" aria-labelledby="chgH">
   <div class="mbox">
     <h3 id="chgH" data-t="chgT">Change or cancel?</h3>
@@ -368,7 +388,7 @@ const CONFIG = {
   apiUrl: "",              // Google Apps Script web-app URL. Empty = preview mode (saves on this phone only)
   deskWhatsApp: "917418066554",        // front-desk WhatsApp number, e.g. "919xxxxxxxxx". Empty = button hidden
   clinicPhone: "+91 74180 66554",         // number patients can call, e.g. "0452 xxxxxxx". Empty = not shown
-  bookAheadDays: 15,
+  bookAheadDays: 92,          // patients: up to 3 months ahead (the desk can book up to 1 year)
   // mode "token": patient gets a token + time. mode "call": request only, the desk calls back to fix the time.
   // sessions: weekday (0 = Sun … 6 = Sat) -> list of sessions. dayCap: weekday -> max patients that day.
   consultants: [
@@ -414,7 +434,7 @@ const T = {
   fName:"Patient's full name",fAge:'Age (years)',fSex:'Sex',male:'Male',female:'Female',fPhone:'Mobile number',fPhone2:'Type the mobile number again',wPhone:'We will call this number for cancellations, emergency cancellations or rescheduling. Please type it correctly, and please pick up when we call.',hPhone:"We call this number if the doctor's time changes.",
   fHosp:'JK hospital number',hHosp:'Printed on your old prescription or case sheet.',
   fLast:'Date of last visit',fPlace:'Coming from (town / city)',fAddr:'Address',optional:'optional',
-  eName:"Enter the patient's name (letters only).",eAge:'Enter age 0–110.',eSex:'Choose one.',ePhone:'Enter a 10-digit mobile number.',ePhone2:"The two numbers don't match.",eHosp:'Enter your hospital number.',eLast:'Enter the date of your last visit.',hLast:'Please look at your prescription and find the last seen date.',ePlace:'Please write only the town name.',eAddr:'Enter your address.',
+  eName:"Enter the patient's name (letters only).",eAge:'Enter age 0–110.',eSex:'Choose one.',ePhone:'Enter a 10-digit mobile number.',ePhone2:"The two numbers don't match.",eHosp:'Type the 3–5 digits after JKION (not a phone number).',wHosp:'Only the number after JKION. Do not type the hospital phone number.',lvBtn:'Check doctor leaves',lvP:'Days the doctor is not available in the next 3 months.',lvNone:'No leave in the next 3 months.',lvClose:'Close',lvLoad:'Checking…',lvT:'Leave dates',eLast:'Enter the date of your last visit.',hLast:'Please look at your prescription and find the last seen date.',ePlace:'Please write only the town name.',eAddr:'Enter your address.',
   estL:'Your expected time',open:'Open',full:'Full',leave:'Doctor away',closed:'No OPD',stopped:'Bookings closed',pick:'Pick',
   sess0:'Afternoon',sess1:'Evening',sessSun:'Sunday OPD',
   estNote:'Arrive 15–20 minutes before this time.',
@@ -435,7 +455,7 @@ const T = {
   change:'Change or cancel this appointment',chgT:'Change or cancel?',chgP:'Your slot will be given to another patient. This cannot be undone.',chgRe:'Pick another day / time',chgCancel:'Cancel my appointment',chgBack:'Keep my appointment',
   cancelled:'Appointment cancelled. Your slot is free for others.',cancelFail:'Could not cancel. Check the internet, or call the clinic.',cancelLate:'This appointment can no longer be changed online. Please call the clinic.',
   mine:'My bookings',mineHint:'Saved on this phone for 15 days. Tap one to show it at the desk.',mineEmpty:'No bookings saved on this phone yet.',
-  view:'View profile',hide:'Close profile',bookWith:'Book with',reqWith:'Request appointment with',pDeg:'Qualifications',pHrs:'OPD timings',pAbout:'About',
+  view:'View profile',hide:'Close profile',bookWith:'Make an appointment with',reqWith:'Request appointment with',pDeg:'Qualifications',pHrs:'OPD timings',pAbout:'About',
   waitT:'Not sent yet',waitP:'Your booking has NOT reached JK Institute yet, so there is no token. Keep this page open (or come back to it) — it sends automatically as soon as internet is back.',
   waitTry:'Try again now',waitSent:'Booking reached JK Institute',waitNo:'No internet',
   days:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
@@ -451,7 +471,7 @@ const T = {
   fName:'நோயாளியின் முழுப் பெயர்',fAge:'வயது',fSex:'பாலினம்',male:'ஆண்',female:'பெண்',fPhone:'கைபேசி எண்',fPhone2:'கைபேசி எண்ணை மீண்டும் உள்ளிடவும்',wPhone:'ரத்து, அவசர ரத்து அல்லது நேர மாற்றம் இருந்தால் இந்த எண்ணுக்குத்தான் அழைப்போம். எண்ணைச் சரியாக உள்ளிடவும்; நாங்கள் அழைக்கும்போது தயவுசெய்து எடுத்துப் பேசவும்.',hPhone:'மருத்துவர் நேரம் மாறினால் இந்த எண்ணுக்கு அழைப்போம்.',
   fHosp:'JK மருத்துவமனை எண்',hHosp:'உங்கள் பழைய மருந்துச் சீட்டில் உள்ளது.',
   fLast:'கடைசி வருகை தேதி',fPlace:'எந்த ஊரிலிருந்து',fAddr:'முகவரி',optional:'விருப்பத்தேர்வு',
-  eName:'நோயாளியின் பெயரை உள்ளிடவும்.',eAge:'வயதை உள்ளிடவும்.',eSex:'ஒன்றைத் தேர்ந்தெடுக்கவும்.',ePhone:'10 இலக்க கைபேசி எண்ணை உள்ளிடவும்.',ePhone2:'இரண்டு எண்களும் பொருந்தவில்லை.',eHosp:'மருத்துவமனை எண்ணை உள்ளிடவும்.',eLast:'கடைசி வருகை தேதியை உள்ளிடவும்.',hLast:'உங்கள் மருந்துச் சீட்டைப் பார்த்து கடைசியாகப் பார்த்த தேதியைக் கண்டறியவும்.',ePlace:'ஊரின் பெயரை உள்ளிடவும்.',eAddr:'முகவரியை உள்ளிடவும்.',
+  eName:'நோயாளியின் பெயரை உள்ளிடவும்.',eAge:'வயதை உள்ளிடவும்.',eSex:'ஒன்றைத் தேர்ந்தெடுக்கவும்.',ePhone:'10 இலக்க கைபேசி எண்ணை உள்ளிடவும்.',ePhone2:'இரண்டு எண்களும் பொருந்தவில்லை.',eHosp:'JKION-க்குப் பின் உள்ள 3–5 இலக்கங்களை மட்டும் உள்ளிடவும் (தொலைபேசி எண் அல்ல).',wHosp:'JKION-க்குப் பின் உள்ள எண் மட்டும். மருத்துவமனை தொலைபேசி எண்ணை உள்ளிட வேண்டாம்.',lvBtn:'மருத்துவர் விடுப்பு நாட்கள்',lvP:'அடுத்த 3 மாதங்களில் மருத்துவர் இல்லாத நாட்கள்.',lvNone:'அடுத்த 3 மாதங்களில் விடுப்பு இல்லை.',lvClose:'மூடு',lvLoad:'சரிபார்க்கிறது…',lvT:'விடுப்பு நாட்கள்',eLast:'கடைசி வருகை தேதியை உள்ளிடவும்.',hLast:'உங்கள் மருந்துச் சீட்டைப் பார்த்து கடைசியாகப் பார்த்த தேதியைக் கண்டறியவும்.',ePlace:'ஊரின் பெயரை உள்ளிடவும்.',eAddr:'முகவரியை உள்ளிடவும்.',
   estL:'எதிர்பார்க்கும் நேரம்',open:'இடம் உள்ளது',full:'நிரம்பியது',leave:'மருத்துவர் இல்லை',closed:'OPD இல்லை',stopped:'பதிவு முடிந்தது',pick:'தேர்வு',
   sess0:'மதியம்',sess1:'மாலை',sessSun:'ஞாயிறு OPD',
   estNote:'இந்த நேரத்திற்கு 15–20 நிமிடம் முன்பே வரவும்.',
@@ -530,7 +550,11 @@ const store={
   day(cid,d){try{return JSON.parse(localStorage.getItem(this.key(cid,d)))||blank()}catch(e){return blank()}},
   put(cid,d,v){try{localStorage.setItem(this.key(cid,d),JSON.stringify(v))}catch(e){}}
 };
+/* Trial mode: open the page with ?test=1 — bookings go to separate TEST tabs */
+const TEST=/[?&]test=1/.test(location.search);
+if(TEST)document.addEventListener('DOMContentLoaded',()=>document.body.insertAdjacentHTML('afterbegin','<div class="testbar">TRIAL MODE · not a real booking</div>'));
 async function api(params,body){
+  if(TEST){params={...params,test:'1'};if(body)body={...body,test:true}}
   const url=CONFIG.apiUrl+'?'+new URLSearchParams(params);
   const r=await fetch(url,body?{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}:{});
   if(!r.ok) throw new Error('net');
@@ -631,11 +655,13 @@ function renderDocs(){
      ${c.about&&c.about.length?`<h4>${t('pAbout')}</h4><ul class="about">${c.about.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
      <h4>${t('pDeg')}</h4><ul>${splitDeg(c.degrees).map(d=>`<li>${d}</li>`).join('')}</ul>
      ${c.mode==='token'?`<h4>${t('pHrs')}</h4><table>${hoursRows(c)}</table>`:''}
-     <button class="btn pri" type="button" data-pick="${c.id}">${c.mode==='call'?t('reqWith'):t('bookWith')} ${c.name}</button>
+     <div class="pick2"><button class="btn pri" type="button" data-pick="${c.id}">${c.mode==='call'?t('reqWith'):t('bookWith')} ${c.name}</button>
+     <button class="btn ghost" type="button" data-lv="${c.id}">${t('lvBtn')}</button></div>
    </div></div></div></div>`).join('');
   $$('[data-doc]').forEach(b=>b.onclick=()=>{const id=b.dataset.doc;OPEN=OPEN===id?null:id;
     $$('.docw').forEach(w=>{const on=w.dataset.w===OPEN;w.classList.toggle('open',on);w.querySelector('.doc').setAttribute('aria-expanded',on);w.querySelector('.chev').firstChild.textContent=(on?t('hide'):t('view'))+' '});
     if(OPEN)setTimeout(()=>{const w=$(`[data-w="${OPEN}"]`);w&&w.scrollIntoView({behavior:'smooth',block:'nearest'})},250)});
+  $$('[data-lv]').forEach(b=>b.onclick=()=>showLeaves(CONFIG.consultants.find(c=>c.id===b.dataset.lv)));
   $$('[data-pick]').forEach(b=>b.onclick=()=>{S.doc=CONFIG.consultants.find(c=>c.id===b.dataset.pick);S.date=null;S.sess=null;show(1)});
 }
 $$('[data-type]').forEach(b=>b.onclick=()=>{
@@ -645,11 +671,22 @@ $$('[data-type]').forEach(b=>b.onclick=()=>{
   setTimeout(()=>show(2),180);
 });
 $$('#f-sex button').forEach(b=>b.onclick=()=>{S.sex=b.dataset.v;$$('#f-sex button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('[data-f=sex]').classList.remove('bad')});
-['#f-age','#f-phone','#f-phone2'].forEach(id=>$(id).addEventListener('input',e=>e.target.value=e.target.value.replace(/\D/g,'')));
+['#f-age','#f-phone','#f-phone2','#f-hosp'].forEach(id=>$(id).addEventListener('input',e=>e.target.value=e.target.value.replace(/\D/g,'')));
 $$('#form .in').forEach(i=>i.addEventListener('input',()=>i.closest('.field').classList.remove('bad')));
 $('#f-last').max=iso(new Date());
 
 const val=id=>$('#'+id).value.trim();
+/* drop a leading Mr / Mrs, capital first letters ("mr. r.k. kumar" -> "R.K. Kumar") — same rule as the desk and the sheet */
+function cleanName(v){return String(v||'').replace(/\s+/g,' ').trim().replace(/^(mrs|mr)(\.\s*|\s+)/i,'').toLowerCase().replace(/(^|[\s.'-])(\S)/g,(m,a,c)=>a+c.toUpperCase())}
+$('#f-name').addEventListener('blur',e=>{e.target.value=cleanName(e.target.value)});
+/* doctor leave dates (3 months) */
+async function showLeaves(doc){
+  $('#lvH').textContent=t('lvT')+' · '+doc.name;$('#lvList').innerHTML='<li style="background:none">'+t('lvLoad')+'</li>';$('#lv').hidden=false;
+  let ds=[];
+  try{ if(CONFIG.apiUrl){const r=await api({action:'leaves'});ds=(r.leaves||{})[doc.id]||[]} }catch(e){$('#lvList').innerHTML=`<li>${t('failNet')}</li>`;return}
+  $('#lvList').innerHTML=ds.length?ds.map(d=>`<li>${niceDate(d)}</li>`).join(''):`<li style="background:#EEF7F5">${t('lvNone')}</li>`;
+}
+$('#lvClose').onclick=()=>{$('#lv').hidden=true};$('#lv').onclick=e=>{if(e.target.id==='lv')$('#lv').hidden=true};
 const junk=v=>/https?:|www\.|\.com|<|>|@/i.test(v);
 const LOADED=Date.now();
 function validate(){
@@ -659,7 +696,8 @@ function validate(){
   if(!S.sex) bad.push('sex');
   if(!/^[6-9]\d{9}$/.test(val('f-phone'))) bad.push('phone');
   else if(val('f-phone2')!==val('f-phone')) bad.push('phone2');
-  if(old&&!val('f-hosp')) bad.push('hosp');
+  $('#f-name').value=cleanName(val('f-name'));
+  if(old&&!/^[1-9]\d{2,4}$/.test(val('f-hosp'))) bad.push('hosp');
   if(old&&!val('f-last')) bad.push('last');
   if(junk(val('f-place'))) bad.push('place');
   if(junk(val('f-addr'))) bad.push('addr');
@@ -669,13 +707,17 @@ function validate(){
 }
 
 const sessLabel=(s,date)=>wdOf(date)===0?t('sessSun'):t(s===0?'sess0':'sess1');
-async function renderDates(){
+async function renderDates(keep){
   const box=$('#dates');box.innerHTML='';$('#est').classList.remove('on');$('#sess').classList.remove('on');
   $('#demoNote').innerHTML=CONFIG.apiUrl?'':`<div class="demo">${t('demo')}</div>`;
-  try{S.avail=await getAvailability(S.doc,S.type)}catch(e){box.innerHTML=`<p class="err" style="display:block">${t('failNet')}</p>`;return}
+  try{if(!keep||!S.avail.length||S.availKey!==S.doc.id+S.type){S.avail=await getAvailability(S.doc,S.type);S.availKey=S.doc.id+S.type}}catch(e){box.innerHTML=`<p class="err" style="display:block">${t('failNet')}</p>`;return}
   const wd=L==='ta'?['ஞா','தி','செ','பு','வி','வெ','ச']:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   const mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  box.innerHTML=S.avail.map(a=>{
+  const mKeys=[...new Set(S.avail.map(a=>a.date.slice(0,7)))];
+  if(!S.month||!mKeys.includes(S.month))S.month=(S.date&&S.date.slice(0,7))||mKeys.find(k=>S.avail.some(a=>a.date.startsWith(k)&&a.status==='open'))||mKeys[0];
+  $('#months').innerHTML=mKeys.map(k=>{const[y,m]=k.split('-').map(Number);return `<button type="button" data-m="${k}" aria-pressed="${k===S.month}">${new Date(y,m-1,1).toLocaleDateString(L==='ta'?'ta-IN':'en-IN',{month:'short'})}</button>`}).join('');
+  $$('[data-m]').forEach(b=>b.onclick=()=>{S.month=b.dataset.m;S.date=null;S.sess=null;updateNext();renderDates(true)});
+  box.innerHTML=S.avail.filter(a=>a.date.startsWith(S.month)).map(a=>{
     const[y,m,d]=a.date.split('-').map(Number);const ok=a.status==='open';
     const first=(a.sessions||[]).find(x=>x.status==='open');
     const st=isCall()?t('pick'):ok?fmtMin(first.start):t(a.status);
@@ -704,7 +746,7 @@ function pickSess(i){
 }
 
 function niceDate(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(L==='ta'?'ta-IN':'en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
-function payload(){return{type:S.type,session:S.sess,name:val('f-name'),age:val('f-age'),sex:S.sex,phone:val('f-phone'),hosp:S.type==='old'?val('f-hosp'):'',last:S.type==='old'?val('f-last'):'',place:val('f-place'),addr:val('f-addr'),date:S.date,hp:val('f-web'),ms:Date.now()-LOADED}}
+function payload(){return{type:S.type,session:S.sess,name:val('f-name'),age:val('f-age'),sex:S.sex,phone:val('f-phone'),hosp:S.type==='old'&&val('f-hosp')?'JKION'+val('f-hosp'):'',last:S.type==='old'?val('f-last'):'',place:val('f-place'),addr:val('f-addr'),date:S.date,hp:val('f-web'),ms:Date.now()-LOADED}}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const disclaimers=()=>['d1','d2','d3','d4'].map(k=>`<p>${t(k)}</p>`).join('');
 const winText=start=>{const[w1,w2]=window30(start);return fmtMin(w1)+' – '+fmtMin(w2)};
@@ -869,7 +911,7 @@ $('#chgRe').onclick=async()=>{
   if(!(await doCancel()))return;
   // same patient, same doctor: go straight to picking a new day
   $('#f-name').value=p.name;$('#f-age').value=p.age;$('#f-phone').value=p.phone;$('#f-phone2').value=p.phone;
-  $('#f-hosp').value=p.hosp||'';$('#f-last').value=p.last||'';$('#f-place').value=p.place||'';$('#f-addr').value=p.addr||'';
+  $('#f-hosp').value=String(p.hosp||'').replace(/^JKION/i,'');$('#f-last').value=p.last||'';$('#f-place').value=p.place||'';$('#f-addr').value=p.addr||'';
   S.type=p.type;S.sex=p.sex;$$('#f-sex button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===p.sex));
   $$('[data-type]').forEach(x=>x.setAttribute('aria-checked',x.dataset.type===p.type));
   $$('.old-only').forEach(x=>x.style.display=p.type==='old'?'block':'none');
@@ -879,7 +921,7 @@ $('#chgRe').onclick=async()=>{
 /* ---------- bookings kept on this phone + bookings waiting for internet ---------- */
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function saveTicket(docId,result){
-  const today=iso(new Date()),list=LS.get('jkTickets',[]).filter(x=>x.result.p.date>=today&&Date.now()-x.at<15*864e5);
+  const today=iso(new Date()),list=LS.get('jkTickets',[]).filter(x=>x.result.p.date>=today&&Date.now()-x.at<370*864e5);
   list.unshift({docId,result,at:Date.now()});LS.set('jkTickets',list.slice(0,20));updateMine();
 }
 function updateMine(){const today=iso(new Date()),n=LS.get('jkTickets',[]).filter(x=>x.result.p.date>=today).length;$('#mineN').textContent=n;$('#mineBtn').hidden=!n}
