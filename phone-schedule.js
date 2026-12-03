@@ -65,6 +65,8 @@
   .jks-pt .nm{font-weight:700;font-size:15px}.jks-pt .mt{font-size:12px;color:var(--muted,#6F695C)}
   .jks-pt.wd{background:#E7F0E8;border-radius:12px;padding:9px 8px}
   .jks-pt.done{opacity:.55}
+  .jks-wa{white-space:pre-wrap;font:13.5px/1.45 system-ui,sans-serif;background:#E7F6E4;border-radius:12px;padding:10px 12px;margin:8px 0;max-height:320px;overflow:auto;border:1px solid #CFE6CA}
+  .jks-seg{display:inline-flex;background:#EDE4D0;border-radius:999px;padding:3px}.jks-seg button{border:0;background:none;border-radius:999px;height:30px;padding:0 12px;font:inherit;font-weight:700;font-size:13px}.jks-seg button[aria-pressed=true]{background:#fff;color:#1F5C42}
   .jks-badge{display:inline-block;border-radius:999px;color:#fff;font-weight:800;font-size:12px;padding:2px 8px;margin-left:4px}
   .jks-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1F4A36;color:#fff;padding:10px 16px;border-radius:14px;z-index:40;font-size:14px;max-width:90vw}
   `;
@@ -114,6 +116,12 @@
   const leaves = () => (((st.data || {}).leaves || {})[st.doc] || []);
   const daySet = d => ((((st.data || {}).daysets || {})[st.doc]) || {})[d] || {};
   const hol = d => ((st.data || {}).holidays || {})[d];
+  const sums = () => (((st.data || {}).summaries || {})[st.doc] || []);
+  async function copyText(t) {
+    try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+    const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); return ok;
+  }
   function sessions(d) {
     const doc = docs()[st.doc] || {}, ss = doc.sessions || {}, wd = fromIso(d).getDay();
     return ss[wd] || ss[String(wd)] || [];
@@ -185,7 +193,7 @@
   /* ---- Leave & OPD ---- */
   function drawLeave() {
     const t = today(), lim = addD(t, 365), lv = new Set(leaves());
-    const [y, m] = st.month.split('-').map(Number), first = new Date(y, m - 1, 1), start = (first.getDay() + 6) % 7;
+    const [y, m] = st.month.split('-').map(Number), first = new Date(y, m - 1, 1), start = first.getDay();   // weeks start on Sunday
     const days = new Date(y, m, 0).getDate();
     let cells = '';
     for (let i = 0; i < start; i++) cells += '<button class="jks-c out" disabled></button>';
@@ -194,7 +202,7 @@
       let bg = C.OPD, fg = '#1F5C42', lab = 'OPD';
       if (lv.has(ds)) { bg = C.LEAVE; fg = '#fff'; lab = 'Leave'; }
       else if (h) { bg = C.HOL; fg = '#6B5200'; lab = h; }
-      else if (wd === 0) { bg = C.SUN; fg = '#9C4A3B'; lab = 'Sunday'; }
+      else if (wd === 0) { bg = C.SUN; fg = '#9C4A3B'; lab = ss.length ? 'Sunday' : 'No OPD'; }
       else if (!ss.length) { bg = C.NO; fg = '#A39A87'; lab = 'No OPD'; }
       let halves = '';
       if (!lv.has(ds) && ss.length) {
@@ -222,15 +230,16 @@
     setBody(`
       <div class="jks-card"><div class="jks-row" style="justify-content:space-between">
         <button class="jks-btn s" data-mv="-1">◀</button><b style="font-size:17px;color:#1F5C42">${first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</b><button class="jks-btn s" data-mv="1">▶</button></div>
-        <div class="jks-cal" style="margin-top:8px">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w, i) => `<div class="jks-wd ${i === 6 ? 'sun' : ''}">${w}</div>`).join('')}${cells}</div>
-        <div class="jks-leg"><span style="--c:${C.LEAVE}">Leave</span><span style="--c:${C.OFF}">Session off (top = afternoon, bottom = evening)</span><span style="--c:${C.HOL}">Holiday</span><span style="--c:${C.SUN}">Sunday</span><span style="--c:${C.OPD}">OPD</span></div></div>
+        <div class="jks-cal" style="margin-top:8px">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((w, i) => `<div class="jks-wd ${i === 0 ? 'sun' : ''}">${w}</div>`).join('')}${cells}</div>
+        <div class="jks-leg"><span style="--c:${C.LEAVE}">Leave</span><span style="--c:${C.OFF}">Session off (top = afternoon, bottom = evening)</span><span style="--c:${C.HOL}">Holiday</span><span style="--c:${C.SUN}">Sunday – no OPD</span><span style="--c:${C.OPD}">OPD</span></div></div>
       <div class="jks-card" id="jksDay"></div>
       <div class="jks-card"><h3>Mark leave</h3>
         <div class="jks-row"><input class="jks-in" type="date" id="jksF" min="${t}" max="${lim}" value="${st.day || t}"><span>to</span><input class="jks-in" type="date" id="jksT" min="${t}" max="${lim}" value="${st.day || t}"></div>
         <div class="jks-row" style="margin-top:8px"><button class="jks-btn p" id="jksMark">Mark leave</button><span class="jks-mut">Booked patients go to the desk's "Patients to inform" list.</span></div></div>
       <div class="jks-card"><h3>Leave summary</h3>${sumRows || '<p class="jks-mut">No leave marked in the next 12 months.</p>'}
         ${mKeys.length ? `<div class="jks-row" style="margin-top:8px"><select class="jks-in" id="jksMon">${mKeys.map(k => `<option value="${k}" ${k === st.lvMonth ? 'selected' : ''}>${fromIso(k + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</option>`).join('')}</select>
-        <button class="jks-btn w" id="jksAll">Cancel all</button></div>${mList}` : ''}</div>`);
+        <button class="jks-btn w" id="jksAll">Cancel all</button></div>${mList}` : ''}</div>
+      ${waCard()}`);
     $$('[data-mv]').forEach(b => b.onclick = () => { const d = new Date(y, m - 1 + +b.dataset.mv, 1); st.month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; drawLeave(); });
     $$('[data-d]').forEach(b => b.onclick = () => { st.day = b.dataset.d; drawLeave(); $('#jksDay').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
     $('#jksF').onchange = () => { if ($('#jksT').value < $('#jksF').value) $('#jksT').value = $('#jksF').value; };
@@ -243,7 +252,28 @@
     const mon = $('#jksMon'); if (mon) mon.onchange = () => { st.lvMonth = mon.value; st.month = mon.value; drawLeave(); };
     const all = $('#jksAll'); if (all) all.onclick = () => { const l = byM[st.lvMonth].sort(); undo(l[0], l[l.length - 1]); };
     $$('[data-unlv]').forEach(b => b.onclick = () => { const [a, z] = b.dataset.unlv.split('|'); undo(a, z); });
+    wireWa();
     drawDay();
+  }
+  /* WhatsApp message: the same wording as the desk and Patient Search (written by the booking sheet) */
+  function waCard() {
+    const S = sums(); if (!S.length) return '<div class="jks-card"><h3>Message for WhatsApp</h3><p class="jks-mut">No leave or OPD changes in the coming months.</p></div>';
+    if (!st.waMonth || !S.some(x => x.month === st.waMonth)) st.waMonth = (S.find(x => x.month === st.month) || S[0]).month;
+    const lang = LS.get('walang') || 'en', cur = S.find(x => x.month === st.waMonth);
+    return `<div class="jks-card"><h3>Message for WhatsApp</h3>
+      <div class="jks-row"><select class="jks-in" id="jksWaM">${S.map(x => `<option value="${x.month}" ${x.month === st.waMonth ? 'selected' : ''}>${x.label}</option>`).join('')}</select>
+        <span class="jks-seg"><button data-wl="en" aria-pressed="${lang === 'en'}">English</button><button data-wl="ta" aria-pressed="${lang === 'ta'}">தமிழ்</button><button data-wl="both" aria-pressed="${lang === 'both'}">Both</button></span></div>
+      <div class="jks-wa" id="jksWaT">${esc(waText(cur, lang))}</div>
+      <div class="jks-row"><button class="jks-btn p" id="jksWaC">Copy message</button><button class="jks-btn" id="jksWaS">Open WhatsApp</button></div></div>`;
+  }
+  const waText = (x, l) => l === 'ta' ? x.ta : l === 'both' ? x.en + '\n\n' + x.ta : x.en;
+  function wireWa() {
+    const m = $('#jksWaM'); if (!m) return;
+    const cur = () => sums().find(x => x.month === st.waMonth), lang = () => LS.get('walang') || 'en';
+    m.onchange = () => { st.waMonth = m.value; $('#jksWaT').textContent = waText(cur(), lang()); };
+    $$('[data-wl]').forEach(b => b.onclick = () => { LS.set('walang', b.dataset.wl); $$('[data-wl]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#jksWaT').textContent = waText(cur(), lang()); });
+    $('#jksWaC').onclick = async () => toast(await copyText(waText(cur(), lang())) ? 'Copied – paste it in WhatsApp' : 'Could not copy – press and hold the message to copy');
+    $('#jksWaS').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(waText(cur(), lang())), '_blank');
   }
   function undo(a, z) {
     if (confirm(`Cancel the leave ${nice(a)}${a === z ? '' : ' – ' + nice(z)}? Online booking opens again.`))

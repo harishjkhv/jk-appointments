@@ -122,6 +122,8 @@ a.ph:hover{color:var(--teal)}
 .tm .off input{opacity:.35}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30}
 .toast.on{opacity:1}
+.wa-t{white-space:pre-wrap;font:14px/1.45 system-ui,sans-serif;background:#E7F6E4;border:1px solid #CFE6CA;border-radius:12px;padding:10px 12px;margin:8px 0;max-height:300px;overflow:auto}
+.wa-r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.wa-r select{height:38px;border-radius:10px;border:1px solid var(--line);padding:0 8px;font:inherit}
 .login{max-width:380px;margin:12vh auto;padding:0 16px}
 .login .card{padding:24px}
 .login h2{font-size:22px;margin:12px 0 4px;display:block}
@@ -287,7 +289,9 @@ a.ph:hover{color:var(--teal)}
     <div class="err" id="lvErr"></div>
     <div class="foot"><button class="btn b-grey" type="button" data-close>Close</button><button class="btn b-red" type="button" id="lvGo">Mark leave</button></div>
     <h3 style="margin-top:14px;font-size:16px">Upcoming leave <span class="sub">(tap Undo if marked by mistake)</span></h3>
-    <div id="lvList"></div></div>
+    <div id="lvList"></div>
+    <h3 style="margin-top:16px;font-size:16px">Message for WhatsApp <span class="sub">(leave, cancelled OPD, finishing early, and when OPD starts again)</span></h3>
+    <div id="lvWa"></div></div>
 </div>
 <!-- book a later day (up to 1 year) -->
 <div class="dlg" id="ahDlg" hidden role="dialog" aria-modal="true" aria-labelledby="ahH">
@@ -620,6 +624,25 @@ function drawLeave(){
       const ca=r.callAgain||[];toast(ca.length?`Leave undone. ${ca.length} patient(s) were already told — call them back.`:'Leave undone — doctor available again');
       if(ca.length)setTimeout(()=>confirmBox('Already informed, call back to say the doctor IS available: '+ca.map(x=>`${x.name} ${x.phone} (${niceDate(x.date)})`).join(', '),async()=>{}),400);
       await refresh(true);drawLeave()}catch(e){toast('Could not undo. Check the internet and try again.')}})});
+  drawWa();
+}
+/* WhatsApp message for patients / staff: same wording as Patient Search and the doctor's phone (written by the booking sheet) */
+const WA={m:null,l:LS.get('jkWaLang')||'en'};
+const waMsg=(x,l)=>l==='ta'?x.ta:l==='both'?x.en+'\n\n'+x.ta:x.en;
+function drawWa(){
+  const S2=((S.data&&S.data.summaries)||{})[LV.doc]||[];
+  if(!S2.length){$('#lvWa').innerHTML='<p class="empty">No leave or OPD changes in the coming months.</p>';return}
+  if(!WA.m||!S2.some(x=>x.month===WA.m))WA.m=S2[0].month;
+  const cur=S2.find(x=>x.month===WA.m);
+  $('#lvWa').innerHTML=`<div class="wa-r"><select id="waM">${S2.map(x=>`<option value="${x.month}" ${x.month===WA.m?'selected':''}>${x.label}</option>`).join('')}</select>
+    <div class="seg" style="display:inline-flex">${[['en','English'],['ta','தமிழ்'],['both','Both']].map(([k,n])=>`<button type="button" data-wl="${k}" aria-pressed="${WA.l===k}">${n}</button>`).join('')}</div></div>
+    <div class="wa-t" id="waT"></div>
+    <div class="wa-r"><button class="btn b-pri" type="button" id="waCopy">Copy message</button><button class="btn b-grey" type="button" id="waOpen">Open WhatsApp</button></div>`;
+  $('#waT').textContent=waMsg(cur,WA.l);
+  $('#waM').onchange=e=>{WA.m=e.target.value;drawWa()};
+  $$('[data-wl]').forEach(b=>b.onclick=()=>{WA.l=b.dataset.wl;LS.set('jkWaLang',WA.l);drawWa()});
+  $('#waCopy').onclick=async()=>{const t=waMsg(cur,WA.l);try{await navigator.clipboard.writeText(t);toast('Copied – paste it in WhatsApp')}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('Copied – paste it in WhatsApp')}};
+  $('#waOpen').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(waMsg(cur,WA.l)),'_blank');
 }
 ['lvFrom','lvTo'].forEach(i=>$('#'+i).onchange=()=>{if($('#lvTo').value<$('#lvFrom').value)$('#lvTo').value=$('#lvFrom').value;drawLeave()});
 $('#lvGo').onclick=async()=>{const f=$('#lvFrom').value,t=$('#lvTo').value,d=DOCS.find(x=>x.id===LV.doc);
