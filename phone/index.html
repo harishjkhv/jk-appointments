@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2F7D5B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Patient Search">
+<title>Patient Search</title>
+<style>
+:root{--bg:#F6F1E6;--surface:#FFFFFF;--green:#2F7D5B;--green-h:#3A936B;--green-d:#1F5C42;--tonal:#DCEBDD;--beige:#EDE4D0;--beige2:#E2D6BC;--text:#26241F;--muted:#6F695C;--warn:#B3541E;--amber:#FFF1CF;--shadow:0 1px 2px rgba(60,50,20,.08),0 4px 14px rgba(60,50,20,.08)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Google Sans","Segoe UI Variable Text","Segoe UI",Roboto,system-ui,-apple-system,sans-serif;font-size:16px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#app{max-width:760px;margin:0 auto;min-height:100%;padding-bottom:env(safe-area-inset-bottom)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 14px 8px}
+.bar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.logo{width:46px;height:46px;border-radius:11px;object-fit:contain;display:block}
+.bar h1{font-size:21px;margin:0;flex:1;color:var(--green-d);letter-spacing:-.2px}
+.iconbtn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:var(--green-d);transition:background .15s,transform .15s}
+.iconbtn:active{background:var(--beige);transform:scale(.92)}
+.iconbtn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.spin svg{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.search{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:28px;height:54px;padding:0 16px;box-shadow:var(--shadow);border:2px solid transparent;transition:border-color .15s}
+.search:focus-within{border-color:var(--green)}
+.search svg{width:22px;height:22px;stroke:var(--green);fill:none;stroke-width:2.2;stroke-linecap:round}
+.search input{flex:1;border:0;outline:0;background:none;font-size:17px;color:var(--text);min-width:0}
+.search .x{width:28px;height:28px;border-radius:50%;display:none;place-items:center;background:var(--beige)}
+.hint{font-size:12.5px;color:var(--muted);margin:8px 6px 0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:34px;padding:0 15px;border-radius:17px;background:var(--surface);border:1px solid var(--beige2);font-size:14px;transition:all .15s}
+.chip.on{background:var(--tonal);border-color:var(--green);color:var(--green-d);font-weight:600}
+main{padding:4px 14px 40px}
+.sec{font-size:13px;font-weight:600;color:var(--muted);margin:14px 6px 8px;letter-spacing:.3px;text-transform:uppercase}
+.card{background:var(--surface);border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
+.row{display:flex;gap:13px;align-items:center;padding:13px 15px;border-bottom:1px solid #F1EBDC;transition:background .12s;width:100%;text-align:left}
+.row:last-child{border-bottom:0}.row:active{background:#F7F2E5}
+.av{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:19px;color:#fff}
+.mid{flex:1;min-width:0}
+.nm{font-weight:600;font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:13.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.snip{font-size:13px;color:#4D493F;margin-top:4px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.snip mark{background:#F6D77A;border-radius:3px;padding:0 1px}
+.rt{flex:none;text-align:right}
+.last{font-size:13px;font-weight:600;color:var(--green-d)}
+.vis{font-size:12px;color:var(--muted);margin-top:3px}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:9px;background:var(--amber);color:var(--warn);margin-left:6px;font-weight:600;vertical-align:1px}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:9px;background:var(--tonal);color:var(--green-d);margin-top:4px;font-weight:600}
+.empty{text-align:center;color:var(--muted);padding:50px 20px}
+/* detail */
+#detail{position:fixed;inset:0;background:var(--bg);z-index:10;transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);overflow-y:auto;overscroll-behavior:contain}
+#detail.open{transform:none}
+.dhead{position:sticky;top:0;z-index:3;background:var(--bg);padding:calc(8px + env(safe-area-inset-top)) 8px 6px}
+.dtitle{display:flex;align-items:center;gap:6px}
+.dtitle .t{flex:1;min-width:0}
+.dtitle h2{margin:0;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtitle p{margin:1px 0 0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs{display:flex;gap:6px;padding:8px 6px 0;overflow-x:auto;scrollbar-width:none}
+.tab{flex:none;padding:8px 16px;border-radius:18px;font-size:14.5px;background:transparent;color:var(--muted);font-weight:600;transition:all .15s}
+.tab.on{background:var(--green);color:#fff}
+.dbody{padding:10px 14px 60px}
+.pill-row{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.pill-row::-webkit-scrollbar{display:none}
+.dchip{flex:none;padding:7px 13px;border-radius:16px;background:var(--surface);border:1px solid var(--beige2);font-size:13.5px}
+.dchip.on{background:var(--tonal);border-color:var(--green);color:var(--green-d);font-weight:600}
+.actions{display:flex;gap:10px;margin:2px 0 12px;flex-wrap:wrap}
+.btn{height:46px;padding:0 20px;border-radius:23px;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:8px;transition:transform .12s,background .15s}
+.btn:active{transform:scale(.96)}
+.btn.p{background:var(--green);color:#fff}.btn.t{background:var(--tonal);color:var(--green-d)}.btn.s{background:var(--beige);color:var(--text)}
+.paper{background:#fff;border-radius:18px;box-shadow:var(--shadow);padding:16px 10px;font-size:15px;line-height:1.5;overflow-x:auto}
+.paper p{margin:0 0 4px;white-space:pre-wrap;word-break:break-word}.paper p.gap{height:10px}
+.paper table{border-collapse:collapse;width:100%;margin:8px 0;font-size:12.5px}
+.paper td{border:1px solid #D9D1BD;padding:5px 4px;vertical-align:top;white-space:pre-wrap;overflow-wrap:normal;word-break:normal}
+.paper tr.h td{background:var(--tonal);font-weight:700;color:var(--green-d)}
+.paper td.c{text-align:center;width:1%;white-space:nowrap}
+.docmeta{font-size:12.5px;color:var(--muted);margin:0 4px 8px}
+.visit{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid #F1EBDC;width:100%;text-align:left}
+.visit:last-child{border-bottom:0}.visit:active{background:#F7F2E5}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--green)}.dot.o{background:var(--beige2)}
+/* sheets */
+.sheetbg{position:fixed;inset:0;background:rgba(30,26,15,.45);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.sheetbg.open{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:560px;border-radius:28px 28px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));max-height:92vh;overflow-y:auto;animation:up .25s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.sheet h3{margin:0 0 4px;font-size:20px;color:var(--green-d)}
+.sheet p.d{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.45}
+.field{display:block;margin:10px 0 4px;font-size:13px;color:var(--muted);font-weight:600}
+.input{width:100%;height:50px;border-radius:16px;border:1.5px solid var(--beige2);background:#fff;padding:0 14px;font-size:16px;outline:0}
+.input:focus{border-color:var(--green)}
+textarea.input{height:84px;padding:12px 14px;resize:none}
+.err{color:var(--warn);font-size:13.5px;margin-top:10px;min-height:18px}
+.prog{height:8px;border-radius:4px;background:var(--beige);overflow:hidden;margin-top:12px}.prog i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
+.toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#2B2A24;color:#fff;padding:12px 20px;border-radius:24px;font-size:14.5px;opacity:0;transition:all .25s;z-index:40;pointer-events:none;max-width:90%}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.setrow{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.status{font-size:12.5px;color:var(--muted);margin:4px 6px}
+/* prescription editor */
+#editor{position:fixed;inset:0;background:var(--bg);z-index:15;transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);overflow-y:auto;overscroll-behavior:contain}
+#editor.open{transform:none}
+.ehead{position:sticky;top:0;z-index:3;background:var(--bg);padding:calc(8px + env(safe-area-inset-top)) 8px 8px;display:flex;align-items:center;gap:6px}
+.ehead h2{margin:0;font-size:19px;flex:1}.ehead p{margin:0;font-size:13px;color:var(--muted)}
+.ebody{padding:4px 14px calc(120px + env(safe-area-inset-bottom))}
+.dcard{background:#fff;border-radius:20px;box-shadow:var(--shadow);padding:12px 12px 10px;margin-bottom:12px}
+.dcard .top{display:flex;gap:8px;align-items:center}
+.dcard .num{flex:none;width:26px;height:26px;border-radius:50%;background:var(--tonal);color:var(--green-d);font-weight:700;font-size:13px;display:grid;place-items:center}
+.dcard .input{height:44px;font-size:15.5px;border-radius:13px}
+.dcard .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.dcard .grid .input{text-align:center;padding:0 4px}
+.dcard .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.dcard .lbl{font-size:11px;color:var(--muted);text-align:center;margin-top:2px}
+.xbtn{flex:none;width:34px;height:34px;border-radius:50%;background:var(--beige);display:grid;place-items:center;color:var(--warn);font-weight:700}
+.ebar{position:fixed;left:0;right:0;bottom:0;z-index:4;background:linear-gradient(transparent,var(--bg) 28%);padding:22px 14px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="bar">
+      <img class="logo" src="jk-logo.png" alt="JK"><h1>Patient Search</h1>
+      <button class="iconbtn" id="syncBtn" aria-label="Sync"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button>
+      <button class="iconbtn" id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+    <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="q" type="search" placeholder="Name, hospital no., phone, date or keyword" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      <button class="x" id="qx" aria-label="Clear"><svg viewBox="0 0 24 24" width="14" height="14" style="stroke:#6F695C;fill:none;stroke-width:2.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button></label>
+    <div class="hint" id="hint">Try: <b>Nagaraj</b> · <b>JKION1440</b> · <b>9444…</b> · <b>seen 26 Nov</b> · <b>SEEG</b></div>
+    <div class="chips" id="chips"></div>
+  </header>
+  <main>
+    <div class="status" id="status"></div>
+    <div id="list"></div>
+  </main>
+</div>
+
+<section id="detail" aria-hidden="true">
+  <div class="dhead">
+    <div class="dtitle">
+      <button class="iconbtn" id="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="t"><h2 id="dName"></h2><p id="dSub"></p></div>
+      <a class="iconbtn" id="dCall" aria-label="Call"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></a>
+    </div>
+    <div class="tabs" id="tabs"></div>
+  </div>
+  <div class="dbody" id="dBody"></div>
+</section>
+
+<section id="editor" aria-hidden="true">
+  <div class="ehead">
+    <button class="iconbtn" id="eBack" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div style="flex:1;min-width:0"><h2 id="eName"></h2><p id="eSub"></p></div>
+  </div>
+  <div class="ebody" id="eBody"></div>
+  <div class="ebar" id="eBar"></div>
+</section>
+
+<div class="sheetbg" id="setupBg"><div class="sheet" id="setupSheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= helpers ================= */
+const $=s=>document.querySelector(s), enc=new TextEncoder(), MAGIC=enc.encode("PSX1");
+const MONTHS=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+const MONTH_FULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const toast=(m,ms=2200)=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),ms)};
+const fmtDate=iso=>{if(!iso)return"";const [y,m,d]=iso.split("-");return `${+d} ${MONTHS[m-1][0].toUpperCase()+MONTHS[m-1].slice(1)} ${y}`};
+const fmtDateLong=iso=>{if(!iso)return"";const [y,m,d]=iso.split("-");return `${+d} ${MONTH_FULL[m-1]} ${y}`};
+const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* tiny IndexedDB key-value store */
+const DB={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((res,rej)=>{const r=indexedDB.open("psx",1);r.onupgradeneeded=()=>{r.result.createObjectStore("kv");r.result.createObjectStore("files")};r.onsuccess=()=>{this.db=r.result;res(r.result)};r.onerror=()=>rej(r.error)})},
+ async tx(store,mode,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction(store,mode);const s=t.objectStore(store);const rq=fn(s);t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error)})},
+ get(store,k){return this.tx(store,"readonly",s=>s.get(k))},put(store,k,v){return this.tx(store,"readwrite",s=>s.put(v,k))},del(store,k){return this.tx(store,"readwrite",s=>s.delete(k))},
+ keys(store){return this.tx(store,"readonly",s=>s.getAllKeys())},clear(store){return this.tx(store,"readwrite",s=>s.clear())}};
+
+/* ================= crypto ================= */
+async function deriveKey(pass,man){
+  const base=await crypto.subtle.importKey("raw",enc.encode(pass),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(man.kdf.salt),iterations:man.kdf.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt","encrypt"]);
+}
+async function decBuf(key,buf){
+  const u=new Uint8Array(buf);
+  if(String.fromCharCode(...u.slice(0,4))!=="PSX1")throw new Error("bad file");
+  return crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(4,16),additionalData:MAGIC},key,u.slice(16));
+}
+async function gunzipJSON(ab){
+  const ds=new DecompressionStream("gzip");
+  const text=await new Response(new Blob([ab]).stream().pipeThrough(ds)).text();
+  return JSON.parse(text);
+}
+const readFile=async(name)=>{const f=await DB.get("files",name);if(!f)throw new Error("missing "+name);return gunzipJSON(await decBuf(S.key,f.buf))};
+
+/* ================= state ================= */
+const S={cfg:null,key:null,man:null,index:[],kw:null,syn:null,demo:false,filter:"all",cur:null,buckets:new Map(),updated:""};
+const AVC=["#2F7D5B","#4E8F6D","#7A9E5C","#B08D4F","#9C7A52","#5C8A7E","#8A7F4A","#3F7F73"];
+const avColor=n=>AVC[[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%AVC.length];
+
+/* ================= Google Drive (public link + API key, no sign-in) ================= */
+const API="https://www.googleapis.com/drive/v3/files";
+async function listFolder(cfg){
+  const files={};let tok="";
+  do{
+    const u=`${API}?q=${encodeURIComponent(`'${cfg.f}' in parents and trashed=false`)}&fields=nextPageToken,files(id,name)&pageSize=100&key=${cfg.k}${tok?"&pageToken="+tok:""}`;
+    const r=await fetch(u);if(!r.ok)throw new Error("Google Drive said "+r.status+" (check the folder is shared 'Anyone with the link' and the key)");
+    const j=await r.json();j.files.forEach(f=>files[f.name]=f.id);tok=j.nextPageToken||"";
+  }while(tok);
+  return files;
+}
+const dl=async(cfg,id)=>{const r=await fetch(`${API}/${id}?alt=media&key=${cfg.k}`,{cache:"no-store"});if(!r.ok)throw new Error("download failed "+r.status);return r.arrayBuffer()};
+
+async function sync(manual){
+  if(S.demo)return toast("Demo data — nothing to sync");
+  if(!S.cfg)return;
+  const btn=$("#syncBtn");btn.classList.add("spin");
+  try{
+    const ids=await listFolder(S.cfg);
+    if(!ids["manifest.json"])throw new Error("manifest.json not found in the Drive folder yet");
+    const man=JSON.parse(new TextDecoder().decode(await dl(S.cfg,ids["manifest.json"])));
+    const oldSalt=S.man?.kdf?.salt;
+    if(S.key&&oldSalt&&oldSalt!==man.kdf.salt){S.key=null;await DB.del("kv","key")}
+    if(!S.key){await askPassphrase(man);}
+    const have=(await DB.keys("files"));
+    const need=Object.keys(man.files).filter(n=>!have.includes(n)||(S._hashes?.[n]!==man.files[n].h));
+    // compare stored hashes
+    const stored=(await DB.get("kv","hashes"))||{};
+    const todo=Object.keys(man.files).filter(n=>!have.includes(n)||stored[n]!==man.files[n].h);
+    let done=0;const total=todo.length;
+    if(total&&(!S.index.length||manual===true))showProgress(0,total);
+    const q=[...todo];
+    await Promise.all(Array.from({length:4},async()=>{while(q.length){const n=q.shift();const buf=await dl(S.cfg,ids[n]);await DB.put("files",n,{buf});stored[n]=man.files[n].h;done++;showProgress(done,total)}}));
+    for(const n of have)if(!man.files[n]){await DB.del("files",n);delete stored[n]}
+    await DB.put("kv","hashes",stored);await DB.put("kv","manifest",man);
+    S.man=man;S.updated=man.generated;
+    await loadMemory();hideProgress();render();flushOutbox().catch(()=>{});startPoll();
+    if(manual===true)toast(total?`Updated (${total} file${total>1?"s":""})`:"Already up to date");
+  }catch(e){
+    hideProgress();
+    if(S.index.length){toast("Offline — showing saved data")}else{showSetup(e.message)}
+  }finally{btn.classList.remove("spin");updStatus()}
+}
+
+/* ================= memory index ================= */
+function skel(s){s=s.toLowerCase().replace(/ph/g,"f").replace(/th/g,"t").replace(/sh/g,"s").replace(/ee/g,"i").replace(/oo/g,"u").replace(/w/g,"v").replace(/z/g,"j").replace(/ck|q/g,"k").replace(/[aeiouyh]/g,"").replace(/(.)\1+/g,"$1");return s}
+async function loadMemory(){
+  const idx=await readFile("index.psx");
+  S.syn=idx.syn||[];
+  S.index=idx.p;
+  for(const p of S.index){
+    p._n=p.n.toLowerCase();p._t=p._n.split(/[^a-z0-9]+/).filter(Boolean);p._sk=p._t.map(skel);
+    p._ph=(p.p||"").replace(/\D/g,"");p._hn=(p.h||"").toLowerCase().replace(/\s/g,"");p._hd=(p.h||"").replace(/\D/g,"");p._pl=(p.pl||"").toLowerCase();
+  }
+  const kw=await readFile("kw.psx");
+  S.kw={t:kw.t,p:kw.p,cache:new Map()};
+  S.buckets.clear();
+}
+async function getBucket(n){
+  if(S.demo)return DEMO.bucket;
+  const name=`b${String(n).padStart(2,"0")}.psx`;
+  if(S.buckets.has(name))return S.buckets.get(name);
+  const b=await readFile(name);S.buckets.set(name,b);
+  if(S.buckets.size>6)S.buckets.delete(S.buckets.keys().next().value);
+  return b;
+}
+const getDocs=async p=>(await getBucket(p.b))[p.i]||[];
+
+/* ================= search ================= */
+const STOP=new Set(["case","cases","patient","patients","sheet","sheets","with","the","who","had","has","have","history","show","find","search","and","for","seen","on","of","a","an","last","visit","visited","came","date"]);
+function parseDates(q){
+  const out={dates:[],rest:q};
+  let s=q.toLowerCase();
+  const now=new Date();
+  const add=(y,m,d)=>out.dates.push({y,m,d});
+  s=s.replace(/\b(today|yesterday)\b/g,(m,w)=>{const t=new Date(now);if(w==="yesterday")t.setDate(t.getDate()-1);add(t.getFullYear(),t.getMonth()+1,t.getDate());return " "});
+  const mre=MONTHS.join("|");
+  s=s.replace(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?[\\s\\-/.,]*(${mre})[a-z]*\\.?(?:[\\s\\-/.,]*(\\d{4}|\\d{2})\\b)?`,"g"),(m,d,mo,y)=>{add(y?(y.length===2?2000+ +y:+y):0,MONTHS.indexOf(mo)+1,+d);return " "});
+  s=s.replace(new RegExp(`\\b(${mre})[a-z]*\\.?[\\s\\-/.,]*(\\d{1,2})(?:st|nd|rd|th)?(?:[\\s\\-/.,]+(\\d{4}))?\\b`,"g"),(m,mo,d,y)=>{add(y?+y:0,MONTHS.indexOf(mo)+1,+d);return " "});
+  s=s.replace(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4}|\d{2})\b/g,(m,d,mo,y)=>{add(y.length===2?2000+ +y:+y,+mo,+d);return " "});
+  s=s.replace(/\b(?:on|seen)\s+(\d{1,2})\b/g,(m,d)=>{add(0,0,+d);return " "});
+  out.rest=s.replace(/\s+/g," ").trim();return out;
+}
+const dateMatch=(iso,m)=>{const [y,mo,d]=iso.split("-").map(Number);return (!m.y||m.y===y)&&(!m.m||m.m===mo)&&m.d===d};
+function nameScore(p,toks){ // all tokens must match name/place; lower = better
+  let tot=0;
+  for(const t of toks){
+    let best=9;
+    if(p._t.some(x=>x===t))best=0;
+    else if(p._t.some(x=>x.startsWith(t)))best=1;
+    else if(p._n.includes(t))best=2;
+    else if(t.length>=4){const sk=skel(t);if(sk.length>=4&&p._sk.some(x=>x.startsWith(sk)||x.includes(sk)))best=3}
+    if(best===9&&t.length>=3&&p._pl.includes(t))best=4;
+    if(best===9)return 9;tot+=best;
+  }
+  return tot;
+}
+function synMap(){if(S._sm)return S._sm;const m=new Map();(S.syn||[]).forEach((g,i)=>g.forEach(ph=>m.set(ph,i)));return S._sm=m}
+function kwFlags(words){
+  const kw=S.kw,n=S.index.length;if(!kw||!words.length)return null;
+  const sm=synMap();const groups=[];let i=0;
+  while(i<words.length){
+    let hit=false;
+    for(let L=Math.min(4,words.length-i);L>=1;L--){
+      const ph=words.slice(i,i+L).join(" ");
+      if(sm.has(ph)){groups.push(S.syn[sm.get(ph)].map(p=>p.split(" ")));i+=L;hit=true;break}
+    }
+    if(!hit){groups.push([[words[i]]]);i++}
+  }
+  let acc=null;
+  for(const g of groups){
+    const gf=new Uint8Array(n);
+    for(const phrase of g){
+      let pf=null;
+      for(const w of phrase){
+        const wf=wordFlags(w);
+        if(!pf)pf=wf;else for(let k=0;k<n;k++)pf[k]&=wf[k];
+      }
+      if(pf)for(let k=0;k<n;k++)gf[k]|=pf[k];
+    }
+    if(!acc)acc=gf;else for(let k=0;k<n;k++)acc[k]&=gf[k];
+  }
+  return acc;
+}
+function wordFlags(w){
+  const kw=S.kw,n=S.index.length,f=new Uint8Array(n);
+  if(w.length<3)return f;
+  let lo=0,hi=kw.t.length;while(lo<hi){const m=(lo+hi)>>1;if(kw.t[m]<w)lo=m+1;else hi=m}
+  let c=0;
+  for(let i=lo;i<kw.t.length&&kw.t[i].startsWith(w)&&c<150;i++,c++){
+    let s=0;for(const d of kw.p[i]){s+=d;f[s]=1}
+  }
+  return f;
+}
+function runSearch(q){
+  const raw=q.trim();
+  const res={items:[],mode:"recent",dateHit:false,words:[]};
+  let list=S.index;
+  const hospOK=p=>S.filter==="all"||(S.filter==="jk"&&/jk/i.test(p.hp))||(S.filter==="hj"&&/hannah/i.test(p.hp))||(S.filter==="recent"&&p.l&&(Date.now()-new Date(p.l))<30*864e5);
+  if(!raw){
+    res.items=S.index.filter(hospOK).slice().sort((a,b)=>(b.l||"").localeCompare(a.l||"")).slice(0,40).map(p=>({p}));
+    return res;
+  }
+  const dp=parseDates(raw);
+  let rest=dp.rest;
+  const hnM=rest.match(/jk\s*ion\s*\d*/);let hnq="";if(hnM){hnq=hnM[0].replace(/\s/g,"");rest=rest.replace(hnM[0]," ")}
+  const digitTok=rest.match(/\d[\d\s\-]{2,}\d|\d{3,}/g)||[];
+  let digits="";if(digitTok.length){digits=digitTok.join("").replace(/\D/g,"");rest=rest.replace(/\d[\d\s\-]{2,}\d|\d{3,}/g," ")}
+  const words=rest.split(/[^a-z0-9]+/).filter(w=>w&&!STOP.has(w));res.words=words;
+  const pass=p=>{
+    if(!hospOK(p))return false;
+    if(digits&&!(p._ph.includes(digits)||p._hd.includes(digits)||p._hn.includes(digits)))return false;
+    if(hnq&&!p._hn.includes(hnq))return false;
+    if(dp.dates.length&&!dp.dates.some(m=>(p.d||[]).some(x=>dateMatch(x,m))))return false;
+    return true;
+  };
+  res.dateHit=dp.dates.length>0;
+  if(!words.length){
+    res.mode=digits||hnq?"number":"date";
+    res.items=S.index.filter(pass).sort((a,b)=>(b.l||"").localeCompare(a.l||"")).slice(0,60).map(p=>({p}));
+    if(res.dateHit)res.items.forEach(it=>{const m=dp.dates;it.seen=(it.p.d||[]).filter(x=>m.some(mm=>dateMatch(x,mm))).slice(-1)[0]});
+    return res;
+  }
+  const named=[];
+  for(const p of S.index){if(!pass(p))continue;const sc=nameScore(p,words);if(sc<9)named.push({p,sc})}
+  named.sort((a,b)=>a.sc-b.sc||(b.p.l||"").localeCompare(a.p.l||""));
+  const seen=new Set(named.map(x=>x.p.i));
+  const out=named.slice(0,40).map(x=>({p:x.p}));
+  // same-name flag
+  const cnt={};out.forEach(x=>cnt[x.p._n]=(cnt[x.p._n]||0)+1);out.forEach(x=>x.dup=cnt[x.p._n]>1);
+  const fl=kwFlags(words);
+  let kwc=0;
+  if(fl){
+    const kwItems=[];
+    for(let k=0;k<fl.length;k++){if(fl[k]&&!seen.has(S.index[k].i)&&pass(S.index[k]))kwItems.push(S.index[k])}
+    kwItems.sort((a,b)=>(b.l||"").localeCompare(a.l||""));
+    for(const p of kwItems.slice(0,50)){out.push({p,kw:true});kwc++}
+  }
+  if(res.dateHit)out.forEach(it=>{it.seen=(it.p.d||[]).filter(x=>dp.dates.some(mm=>dateMatch(x,mm))).slice(-1)[0]});
+  res.items=out;res.mode=named.length&&kwc?"both":named.length?"name":"keyword";res.kwc=kwc;
+  return res;
+}
+
+/* ================= list rendering ================= */
+let lastRes=null,renderSeq=0;
+function render(){
+  const q=$("#q").value;$("#qx").style.display=q?"grid":"none";
+  const res=lastRes=runSearch(q);
+  const el=$("#list");
+  if(!S.index.length){el.innerHTML=`<div class="empty">No data yet.<br>Tap the sync button.</div>`;return}
+  if(!res.items.length){el.innerHTML=`<div class="empty">No patient found for “${esc(q)}”.<br><small>Try fewer letters, a phone number, or a keyword from the case sheet.</small></div>`;return}
+  let html="";
+  const sec=!q.trim()?"Recently seen":res.mode==="keyword"?"Found inside case sheets":"Patients";
+  html+=`<div class="sec">${sec}</div><div class="card">`;
+  let kwHeader=false;
+  res.items.forEach((it,i)=>{
+    if(it.kw&&!kwHeader&&res.mode==="both"){kwHeader=true;html+=`</div><div class="sec">Also mentioned in case sheets</div><div class="card">`}
+    const p=it.p;
+    html+=`<button class="row" data-i="${i}"><div class="av" style="background:${avColor(p.n)}">${esc((p.n[0]||"?").toUpperCase())}</div>
+      <div class="mid"><div class="nm">${esc(p.n)}${it.dup?'<span class="badge">same name</span>':""}</div>
+      <div class="sub">${[p.a?p.a+(p.s?" · "+p.s[0]:""):"",p.h,p.p,p.pl].filter(Boolean).map(esc).join(" · ")}</div>
+      ${it.seen?`<span class="tag">Seen ${esc(fmtDate(it.seen))}</span>`:""}
+      ${it.kw?`<div class="snip" id="sn${i}"></div>`:""}</div>
+      <div class="rt"><div class="last">${esc(fmtDate(p.l))}</div><div class="vis">${p.v} visit${p.v===1?"":"s"}</div></div></button>`;
+  });
+  html+=`</div>`;
+  el.innerHTML=html;
+  el.querySelectorAll(".row").forEach(b=>b.onclick=()=>openPatient(res.items[+b.dataset.i].p,res.words));
+  fillSnippets(res,++renderSeq);
+}
+async function fillSnippets(res,seq){
+  const toks=res.words.flatMap(w=>{const g=synMap().get(w);return g!==undefined?S.syn[g].flatMap(p=>p.split(" ")):[w]}).filter(w=>w.length>=3);
+  for(let i=0;i<res.items.length&&i<40;i++){
+    if(seq!==renderSeq)return;const it=res.items[i];if(!it.kw)continue;
+    try{
+      const docs=await getDocs(it.p);
+      for(const d of docs){
+        const txt=blocksText(d.b);const low=txt.toLowerCase();
+        let at=-1,len=0;for(const t of toks){const k=low.indexOf(t);if(k>=0&&(at<0||k<at)){at=k;len=t.length}}
+        if(at>=0){
+          const a=Math.max(0,at-45),b=Math.min(txt.length,at+len+70);
+          let s=esc(txt.slice(a,b).replace(/\s+/g," "));
+          for(const t of toks)s=s.replace(new RegExp("("+t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\w*)","ig"),"<mark>$1</mark>");
+          const el=document.getElementById("sn"+i);if(el)el.innerHTML=(a>0?"… ":"")+s+(b<txt.length?" …":"")+` <span style="color:#6F695C">(${esc(fmtDate(d.d))})</span>`;
+          break;
+        }
+      }
+    }catch(e){}
+    await sleep(0);
+  }
+}
+const blocksText=b=>b.map(x=>x[0]==="p"?x[1]:x[1].map(r=>r.join(" ")).join("\n")).join("\n");
+function updStatus(){
+  const s=S.updated?`Data from ${fmtDateLong(S.updated.slice(0,10))}, ${S.updated.slice(11,16)} · ${S.index.length.toLocaleString()} patients`:"";
+  const el=$("#status");el.textContent=S.demo?"DEMO data (not real patients)":s;
+  // warn when the PC has not refreshed the phone copy for a while (PC off / Google Drive not running)
+  const age=S.updated?(Date.now()-new Date(S.updated).getTime())/3600000:0;
+  if(!S.demo&&S.updated&&age>3){el.textContent=s+` · ⚠ PC has not synced for ${Math.round(age)} h`;el.style.color="var(--warn)"}else el.style.color="";
+}
+function buildChips(){
+  const c=[["all","All"],["recent","Last 30 days"],["jk","JK Institute"],["hj","Hannah Joseph"]];
+  $("#chips").innerHTML=c.map(([k,l])=>`<button class="chip${S.filter===k?" on":""}" data-k="${k}">${l}</button>`).join("");
+  $("#chips").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{S.filter=b.dataset.k;buildChips();render()});
+}
+
+/* ================= detail ================= */
+let curDocs=[],curTab="rx",curSel={rx:0,cs:0,doc:0};
+async function openPatient(p,words){
+  S.cur=p;curTab="cs";curSel={rx:0,cs:0,doc:0};
+  $("#dName").textContent=p.n;
+  $("#dSub").textContent=[p.a?p.a+(p.s?" / "+p.s:""):"",p.h,p.pl].filter(Boolean).join(" · ");
+  const call=$("#dCall");if(p.p){call.href="tel:"+p.p;call.style.display="grid"}else call.style.display="none";
+  $("#dBody").innerHTML=`<div class="empty">Opening…</div>`;
+  $("#detail").classList.add("open");$("#detail").scrollTop=0;history.pushState({d:1},"");
+  try{curDocs=await getDocs(p)}catch(e){curDocs=[]}
+  buildTabs(words);
+}
+function closeDetail(){$("#detail").classList.remove("open");S.cur=null}
+function buildTabs(words){
+  const rx=curDocs.filter(d=>d.k==="rx"),cs=curDocs.filter(d=>d.k==="cs"),oth=curDocs.filter(d=>d.k==="doc");
+  const tabs=[["cs","Case sheet",cs.length],["rx","Prescription",rx.length],["visits","Visits",S.cur.v],["doc","Other notes",oth.length]].filter(t=>t[2]>0||t[0]==="visits");
+  if(!tabs.some(t=>t[0]===curTab))curTab=tabs[0][0];
+  $("#tabs").innerHTML=tabs.map(([k,l,n])=>`<button class="tab${curTab===k?" on":""}" data-k="${k}">${l}${k==="visits"?"":" ("+n+")"}</button>`).join("");
+  $("#tabs").querySelectorAll(".tab").forEach(b=>b.onclick=()=>{curTab=b.dataset.k;buildTabs(words)});
+  renderTab(words);
+}
+function renderTab(words){
+  const body=$("#dBody");
+  const kind=curTab;
+  if(kind==="visits"){
+    const rxBy={};curDocs.filter(d=>d.k==="rx").forEach(d=>rxBy[d.d]=d);
+    const dates=[...(S.cur.d||[])].reverse();
+    body.innerHTML=`<div class="docmeta">${dates.length} visits · first seen ${esc(fmtDate(S.cur.f))}</div><div class="card">`+dates.map(d=>{
+      const has=rxBy[d];return `<button class="visit" data-d="${d}"><span class="dot${has?"":" o"}"></span><div style="flex:1"><div style="font-weight:600">${esc(fmtDateLong(d))}</div><div class="sub">${has?"Prescription available":"Seen (no prescription saved)"}</div></div>${has?"›":""}</button>`}).join("")+`</div>`;
+    body.querySelectorAll(".visit").forEach(b=>b.onclick=()=>{const d=b.dataset.d;const k=curDocs.filter(x=>x.k==="rx").findIndex(x=>x.d===d);if(k>=0){curTab="rx";curSel.rx=k;buildTabs(words)}});
+    return;
+  }
+  const docs=curDocs.filter(d=>d.k===kind);
+  if(!docs.length){body.innerHTML=`<div class="empty">Nothing saved here.</div>`;return}
+  const sel=Math.min(curSel[kind],docs.length-1),d=docs[sel];
+  let html="";
+  if(docs.length>1)html+=`<div class="pill-row">`+docs.map((x,i)=>`<button class="dchip${i===sel?" on":""}" data-i="${i}">${esc(kind==="rx"||kind==="cs"?fmtDate(x.d)||x.n:x.n.replace(/\.docx?m?$/i,""))}</button>`).join("")+`</div>`;
+  html+=`<div class="docmeta">${esc(d.n)}</div>`;
+  if(kind==="rx")html+=`<div class="actions"><button class="btn p" id="shareRx">Share as image</button><button class="btn t" id="editRx">${sel===0?"Edit last prescription":"Edit this prescription"}</button><button class="btn s" id="copyRx">Copy text</button></div>`;
+  else html+=`<div class="actions">${kind==="cs"?`<button class="btn t" id="editCs">Edit case sheet</button>`:""}<button class="btn s" id="copyTx">Copy text</button></div>`;
+  html+=`<div class="paper">${blocksHtml(d.b,words)}</div>`;
+  body.innerHTML=html;
+  body.querySelectorAll(".dchip").forEach(b=>b.onclick=()=>{curSel[kind]=+b.dataset.i;renderTab(words)});
+  const copy=()=>navigator.clipboard?.writeText(blocksText(d.b)).then(()=>toast("Copied"));
+  $("#copyRx")&&($("#copyRx").onclick=copy);$("#copyTx")&&($("#copyTx").onclick=copy);
+  if(kind==="cs"&&$("#editCs"))$("#editCs").onclick=()=>openCsEditor(d);
+  if(kind==="rx"){$("#shareRx").onclick=()=>shareRx(d,true);$("#editRx").onclick=()=>openEditor(d)}
+}
+function hl(s,words){
+  let h=esc(s);if(!words||!words.length)return h;
+  const toks=words.flatMap(w=>{const g=synMap().get(w);return g!==undefined?S.syn[g].flatMap(p=>p.split(" ")):[w]}).filter(w=>w.length>=3);
+  for(const t of new Set(toks))h=h.replace(new RegExp("("+t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\w*)","ig"),"<mark style='background:#F6D77A'>$1</mark>");
+  return h;
+}
+function blocksHtml(blocks,words){
+  return blocks.map(b=>{
+    if(b[0]==="p")return b[1].trim()?`<p>${hl(b[1],words)}</p>`:`<p class="gap"></p>`;
+    const rows=b[1];const isRx=rows[0]&&rows[0].some(c=>/^\s*drug\s*$/i.test(c));
+    return `<table>`+rows.map((r,ri)=>`<tr class="${(ri===0&&isRx)||(ri===0&&/^drug/i.test(r[0]||""))?"h":""}">`+r.map((c,ci)=>`<td class="${/^\s*[\d\/\.\-]{1,6}\s*$/.test(c)||/^\d+d$/.test(c.trim())?"c":""}">${hl(c,words)}</td>`).join("")+`</tr>`).join("")+`</table>`;
+  }).join("");
+}
+
+/* ================= prescription image ================= */
+const LH={get title(){return localStorage.getItem("lh_title")||""},get sub(){return localStorage.getItem("lh_sub")||""}};
+async function letterheadImg(){const d=await DB.get("kv","letterhead");if(!d)return null;return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=d})}
+const DROP_SIG=/^\s*(Dr\.\s*Harish|DNB\s*\(Neuro\)|FACP|FRCP|PDF\s*\(Epilepsy\)|MD\s*\(Int)/i;
+let _lp=null;
+const loadLetterpad=()=>_lp||(_lp=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src="letterpad.jpg"}));
+/* A4 pages on the JK letterpad: content is drawn in the open area between header and footer */
+/* ===== offline prescription image: reproduces the Word prescription pad (Letter page, measured in points)
+   on the cropped JK letterpad. Fonts come from your own PC (font.psx, encrypted like the rest). ===== */
+let _padFont=false,_lpMeta=null;
+async function loadPadFont(){
+  if(_padFont)return true;
+  try{const f=await readFile("font.psx");const ff=new FontFace("PadFont",b64(f.b),{weight:"100 900"});await ff.load();document.fonts.add(ff);_padFont=true}catch(e){}
+  return _padFont;
+}
+async function lpTop(){
+  if(_lpMeta)return _lpMeta;
+  try{_lpMeta=await(await fetch("letterpad.json")).json()}catch(e){_lpMeta={top:106}}
+  return _lpMeta;
+}
+const PAD_COLS=[72.0,98.8,234.9,312.8,362.4,411.8,460.6,501.8,560.4];
+const PAD_TX=[77.7,104.4,240.5,318.4,368.0,417.4,466.3,507.5];
+const PAD_TAMIL=[321.9,370.3,420.2,469.8];
+const PAD_SIG=/^\s*(Dr\.\s*Harish|DNB\s*\(|FACP|FRCP|PDF\s*\(|MD\s*\(Int|MRCP|FEBN|TNMCI)/i;
+async function renderRxPages(blocks){
+  const [lp]=await Promise.all([loadLetterpad(),loadPadFont()]);
+  const meta=await lpTop();
+  const FONT='PadFont,Bahnschrift,"Segoe UI",Roboto,"Noto Sans Tamil","Noto Sans",system-ui,sans-serif';
+  const PWpx=lp?lp.width:1241,PHpx=lp?lp.height:1577,top=lp?(meta.top||106):0,K=PWpx/612;
+  const mc=document.createElement("canvas").getContext("2d");
+  const fnt=(sz,w)=>`${w||400} ${sz}px ${FONT}`;
+  const wid=(s,sz,w)=>{mc.font=fnt(sz,w);return mc.measureText(s).width};
+  const wrap=(text,sz,w,maxW)=>{const out=[];for(const para of String(text).split("\n")){let line="";for(const wd of para.split(/(\s+)/)){const t=line+wd;if(line.trim()&&wid(t.trimEnd(),sz,w)>maxW){out.push(line.trimEnd());line=wd.trimStart()}else line=t}out.push(line.trimEnd())}return out};
+  const DESC=0.2,YMAX=690,YNEW=172;
+  const pages=[];let ops;
+  const newPage=()=>{ops=[];pages.push(ops)};
+  newPage();
+  const text=(s,x,yb,sz,w)=>{if(!String(s).trim())return;const o=ops;o.push(c=>{c.font=fnt(sz,w);c.fillStyle="#000";c.fillText(s,x,yb-sz*DESC)})};
+  let y=170;                       // top of the next item
+  const hi=blocks.findIndex(b=>b[0]==="t"&&/^\s*name\s*$/i.test((b[1][0]||[])[0]||""));
+  /* ---- header table: Name / Date / Age / Sex / hospital no / Wt ---- */
+  let tableTop=null;
+  if(hi>=0){
+    const rows=blocks[hi][1];let by=181.1,last=181.1;
+    rows.forEach((r,ri)=>{
+      const n=r.length;
+      const xs=n>=7?[77.4,122.1,154.2,192.9,0,393.1,469.9]:n===4?[77.4,122.1,393.1,432.1]:r.map((_,i)=>77.4+i*(460/Math.max(n,1)));
+      let extra=0;
+      r.forEach((c,i)=>{
+        if(!String(c).trim()||!xs[i])return;
+        const nx=xs.slice(i+1).find(v=>v>0);
+        if(n>=7&&ri===1&&i===1&&nx){const ls=wrap(c,12,400,nx-xs[i]-3);ls.forEach((l,li)=>text(l,xs[i],by+li*14.4,12,400));extra=Math.max(extra,ls.length-1)}
+        else text(c,xs[i],by,12,400);
+      });
+      last=by+extra*14.4;by=last+14.4;
+    });
+    tableTop=last+23.1;y=tableTop;
+  }
+  /* ---- other blocks in flow ---- */
+  let lastBottom=null,sigY=null,emptyRun=0,afterTable=false;
+  const ensure=h=>{if(y+h>YMAX){newPage();y=YNEW;return true}return false};
+  const drawDrugTable=rows=>{
+    const hdr=rows[0]||[],data=rows.slice(1);
+    const hs=data.map(r=>{let ln=1;[1,2].forEach(i=>{ln=Math.max(ln,wrap(r[i]||"",12,400,PAD_COLS[i+1]-PAD_COLS[i]-11).length)});return 22.1+(ln-1)*14.4});
+    const H=22.0;let i=0,guard=0;
+    do{
+      const base=y;let used=H;const seg=[];
+      while(i<data.length&&(base+used+hs[i]<=YMAX||(!seg.length&&base<=YNEW+1))){seg.push(i);used+=hs[i];i++}
+      if(!seg.length&&i<data.length){newPage();y=YNEW;continue}
+      const draw=(r,ri,top)=>{
+        if(ri>0&&ri%2===1)ops.push(c=>{c.fillStyle="#F2F2F2";c.fillRect(PAD_COLS[0],top,PAD_COLS[8]-PAD_COLS[0],hs[ri-1])});
+        const bt=top+15.3+(ri>0?0.1:0);
+        for(let k=0;k<8;k++){
+          const v=String(r[k]||"");
+          if(ri===0){
+            if(k===1||k===2||k===7)text(v,PAD_TX[k],bt,12,700);
+            else if(k>=3&&k<=6)ops.push(c=>{c.font=fnt(8,700);c.fillStyle="#000";c.fillText(v,PAD_TAMIL[k-3],top+10.8-1.6)});
+          }else if(k===0)text(v,PAD_TX[0],bt,12,700);
+          else if(k===1||k===2){wrap(v,12,400,PAD_COLS[k+1]-PAD_COLS[k]-11).forEach((l,li)=>text(l,PAD_TX[k],bt+li*14.4,12,400))}
+          else text(v,PAD_TX[k],bt,12,400);
+        }
+      };
+      let cy=base;const tops=[cy];draw(hdr,0,cy);cy+=H;
+      seg.forEach(j=>{tops.push(cy);draw(data[j],j+1,cy);cy+=hs[j]});
+      const bottom=cy;
+      ops.push(c=>{c.strokeStyle="#BFBFBF";c.lineWidth=0.55;c.beginPath();
+        tops.forEach(t=>{c.moveTo(PAD_COLS[0],t);c.lineTo(PAD_COLS[8],t)});c.moveTo(PAD_COLS[0],bottom);c.lineTo(PAD_COLS[8],bottom);
+        PAD_COLS.forEach(x=>{c.moveTo(x,base);c.lineTo(x,bottom)});c.stroke()});
+      y=bottom;
+      if(i<data.length){newPage();y=YNEW}
+    }while((i<data.length)&&++guard<50);
+  };
+  const drawGrid=rows=>{
+    const n=Math.max(...rows.map(r=>r.length),1),cw=468/n;let yy=y;const x0=72;
+    rows.forEach(r=>{
+      const cells=Array.from({length:n},(_,i)=>wrap(r[i]||"",12,400,cw-10));
+      const ln=Math.max(...cells.map(c=>c.length)),h=ln*14.4+7.7;
+      if(yy+h>YMAX){newPage();yy=YNEW}
+      const t=yy;cells.forEach((cl,i)=>cl.forEach((l,li)=>text(l,x0+i*cw+5.5,t+15.3+li*14.4,12,400)));
+      ops.push(c=>{c.strokeStyle="#BFBFBF";c.lineWidth=0.55;c.strokeRect(x0,t,cw*n,h);for(let i=1;i<n;i++){c.beginPath();c.moveTo(x0+i*cw,t);c.lineTo(x0+i*cw,t+h);c.stroke()}});
+      yy+=h;
+    });
+    y=yy;
+  };
+  for(let bi=0;bi<blocks.length;bi++){
+    const b=blocks[bi];if(bi===hi)continue;
+    if(b[0]==="t"){
+      const isDrug=b[1][0]&&b[1][0].some(c=>/^\s*drug\s*$/i.test(c))&&b[1][0].length>=8;
+      if(isDrug)drawDrugTable(b[1]);else drawGrid(b[1]);
+      afterTable=true;emptyRun=0;continue;
+    }
+    const s=b[1];
+    if(!s.trim()){
+      if(hi>=0&&bi===hi+1)continue;   // blank line after the header table is part of the fixed gap
+      emptyRun++;y+=23.6;if(sigY!==null)sigY+=15.3;continue
+    }
+    emptyRun=0;
+    if(PAD_SIG.test(s)&&lastBottom!==null||PAD_SIG.test(s)&&sigY!==null){
+      if(sigY===null){sigY=lastBottom+49.7-13.1;if(sigY+13.1+60>YMAX+25){newPage();sigY=YNEW+13.1}}
+      const m=/^(\s*Dr\.\s*Harish\s*J)(\.?\s*,?\s*)(.*)$/i.exec(s);
+      if(m){
+        sigY+=13.1;const yb=sigY;const x=252.1;
+        const w1=wid(m[1],14,400);
+        text(m[1],x,yb,14,400);text(".,",x+w1,yb,12,400);
+        const rest=m[3];let xr=x+w1+wid(".,",12,400)+3;
+        const ls=wrap(rest,10,400,530-xr);
+        ls.forEach((l,li)=>{text(l,li?x:xr,yb+li*13.1,10,400)});
+        sigY=yb+(ls.length-1)*13.1;
+      }else{
+        const big=/^\s*TNMCI/i.test(s),sz=big?12:10;
+        const ls=wrap(s,sz,400,530-252.1);
+        ls.forEach(l=>{sigY+=13.1;text(l,252.1,sigY,sz,400)});
+      }
+      continue;
+    }
+    // normal paragraph
+    const ls=wrap(s,12,400,458);
+    ensure(ls.length*15.4);
+    ls.forEach((l,li)=>text(l,72,y+15.4*(li+1),12,400));
+    lastBottom=y+15.4*ls.length;y+=ls.length*15.4+8.2;
+  }
+  /* ---- compose pages ---- */
+  return pages.map(list=>{
+    const c=document.createElement("canvas");c.width=PWpx;c.height=PHpx;const x=c.getContext("2d");
+    if(lp)x.drawImage(lp,0,0,PWpx,PHpx);else{x.fillStyle="#fff";x.fillRect(0,0,PWpx,PHpx)}
+    x.save();x.scale(K,K);x.translate(0,-top/K);x.globalCompositeOperation="multiply";x.textBaseline="alphabetic";
+    list.forEach(f=>f(x));x.restore();return c;
+  });
+}
+async function shareRx(d,share){
+  try{
+    toast("Preparing image…");
+    const pages=await renderRxPages(d.b);
+    if(!_padFont&&!S.demo)toast("Prescription font not on this phone yet — tap Sync once, then share again",4000);
+    const base=`${S.cur.n} Rx ${fmtDateLong(d.d)||"prescription"}`.replace(/[\\/:*?"<>|]/g,"");
+    const files=[];
+    for(let i=0;i<pages.length;i++){
+      const blob=await new Promise(r=>pages[i].toBlob(r,"image/jpeg",0.92));
+      files.push(new File([blob],`${base}${pages.length>1?" page "+(i+1):""}.jpg`,{type:"image/jpeg"}));
+    }
+    if(share&&navigator.canShare&&navigator.canShare({files})){await navigator.share({files,title:base});return}
+    for(const f of files){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);await sleep(300)}
+    toast(share?"Sharing isn't available here — image saved":"Image saved");
+  }catch(e){if(e.name!=="AbortError")toast("Couldn't create image: "+e.message)}
+}
+
+/* ================= Google sign-in + inbox (phone -> PC) ================= */
+const GCLIENT="174141312489-5k3c11dgtbbto7ojjjbehouonltsl98o.apps.googleusercontent.com";
+const GSCOPE="https://www.googleapis.com/auth/drive.file", INBOX="PatientSearchInbox";
+const G={tok:"",exp:0,client:null};
+function loadGIS(){return new Promise((res,rej)=>{if(window.google?.accounts?.oauth2)return res();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=()=>res();s.onerror=()=>rej(new Error("Couldn't reach Google sign-in (offline?)"));document.head.appendChild(s)})}
+async function gToken(interactive){
+  if(G.tok&&Date.now()<G.exp-60000)return G.tok;
+  await loadGIS();
+  return new Promise((res,rej)=>{
+    const hint=localStorage.getItem("g_hint")||"";
+    const cl=google.accounts.oauth2.initTokenClient({client_id:(S.cfg&&S.cfg.c)||GCLIENT,scope:GSCOPE,hint:hint||undefined,
+      callback:r=>{if(r.error)return rej(new Error(r.error==="access_denied"?"Sign-in was cancelled":"Google sign-in: "+r.error));
+        G.tok=r.access_token;G.exp=Date.now()+(+r.expires_in||3600)*1000;localStorage.setItem("g_signed","1");res(G.tok)},
+      error_callback:e=>rej(new Error(e.type==="popup_closed"?"Sign-in was cancelled":"Google sign-in problem: "+(e.type||"")))});
+    // after the first time, prompt:"" signs in silently (no account chooser, no consent screen)
+    cl.requestAccessToken({prompt:localStorage.getItem("g_signed")?"":"consent"});
+  });
+}
+async function gApi(path,opt={}){
+  const t=await gToken();
+  const r=await fetch(path,{...opt,headers:{Authorization:"Bearer "+t,...(opt.headers||{})}});
+  if(r.status===401){G.tok="";throw new Error("Google sign-in expired — try again")}
+  if(!r.ok)throw new Error("Google Drive said "+r.status+": "+(await r.text()).slice(0,120));
+  return r;
+}
+async function inboxId(){
+  const c=await DB.get("kv","inboxId");
+  if(c){try{await gApi(`https://www.googleapis.com/drive/v3/files/${c}?fields=id,trashed`).then(r=>r.json()).then(j=>{if(j.trashed)throw 0});return c}catch(e){}}
+  const q=encodeURIComponent(`name='${INBOX}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+  const j=await(await gApi(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)`)).json();
+  let id=j.files&&j.files[0]&&j.files[0].id;
+  if(!id){id=(await(await gApi("https://www.googleapis.com/drive/v3/files?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:INBOX,mimeType:"application/vnd.google-apps.folder"})})).json()).id}
+  await DB.put("kv","inboxId",id);return id;
+}
+async function encryptJSON(obj){
+  if(!S.key)throw new Error("Not unlocked");
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:MAGIC},S.key,enc.encode(JSON.stringify(obj))));
+  const out=new Uint8Array(16+ct.length);out.set(MAGIC,0);out.set(iv,4);out.set(ct,16);return out;
+}
+async function uploadRequest(req){
+  const id=await inboxId();
+  const data=await encryptJSON(req);
+  const name=`${req.kind||"rx"}-${req.created.replace(/[^0-9]/g,"")}-${req.id}.psx`;
+  const b="psxb"+Math.random().toString(36).slice(2);
+  const pre=enc.encode(`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name,parents:[id]})}\r\n--${b}\r\nContent-Type: application/octet-stream\r\n\r\n`);
+  const post=enc.encode(`\r\n--${b}--`);
+  await gApi("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":`multipart/related; boundary=${b}`},body:new Blob([pre,data,post])});
+}
+/* final prescription made by the PC (exact Word format on the letterpad) */
+let _poll=null;
+function startPoll(){if(_poll)return;_poll=setInterval(()=>checkResults().catch(()=>{}),5000);checkResults(true).catch(()=>{})}
+async function sendReq(req){
+  try{await uploadRequest(req)}
+  catch(e){if(/Not unlocked|operation|key/i.test(e.message)&&!/Google/.test(e.message)){S.key=null;await DB.del("kv","key");await askPassphrase(S.man||await DB.get("kv","manifest"));await uploadRequest(req)}else throw e}
+}
+function waitSheet(title,quick){
+  openSheet(`<h3>${esc(title)}</h3><p class="d">Your PC is making the final prescription from your own prescription pad file, on the letterpad. This takes a minute or two while the PC is on and Google Drive is syncing. It will pop up here when ready.</p>
+  <div class="prog"><i style="width:40%;animation:wv 1.4s ease-in-out infinite alternate"></i></div><style>@keyframes wv{from{margin-left:0}to{margin-left:60%}}</style>
+  <div class="setrow">${quick?`<button class="btn s" id="wQuick">Quick image now</button>`:""}<button class="btn s" id="wClose">Close</button></div>`);
+  if(quick)$("#wQuick").onclick=quick;
+  $("#wClose").onclick=()=>bg.classList.remove("open");
+}
+async function checkResults(force){
+  if(S.demo||!S.cfg||!S.key)return;
+  let pend=(await DB.get("kv","pending"))||[];
+  pend=pend.filter(p=>Date.now()-p.t<3*86400000);
+  if(!pend.length){clearInterval(_poll);_poll=null;await DB.put("kv","pending",[]);return}
+  // poll quickly for fresh requests; older ones are only checked when the app syncs
+  if(!force&&!pend.some(p=>Date.now()-p.t<15*60000)){clearInterval(_poll);_poll=null;return}
+  const ids=await listFolder(S.cfg);
+  for(const p of [...pend]){
+    const fid=ids[`${p.type==="cs"?"csout":"rxout"}-${p.id}.psx`];if(!fid)continue;
+    const res=await gunzipJSON(await decBuf(S.key,await dl(S.cfg,fid)));
+    pend=pend.filter(x=>x.id!==p.id);await DB.put("kv","pending",pend);
+    if(p.type==="cs"){
+      const sk=res.skipped||[];
+      openSheet(`<h3>${sk.length?"Case sheet partly updated":"Case sheet updated"}</h3><p class="d">${esc(p.name)} — ${res.applied} change(s) written into the Word case sheet on your PC.</p>
+      ${sk.length?`<p class="d" style="color:var(--warn)">Not applied (${sk.length}):<br>${sk.map(esc).join("<br>")}</p>`:""}<div class="setrow"><button class="btn p" id="cOk">OK</button></div>`);
+      $("#cOk").onclick=()=>bg.classList.remove("open");
+    }else showFinal(res,p.name);
+  }
+}
+function showFinal(res,pname){
+  const files=res.pages.map((b,i)=>new File([b64(b)],`${(pname||"Rx")} Rx${res.pages.length>1?" page "+(i+1):""}.jpg`.replace(/[\\/:*?"<>|]/g,""),{type:"image/jpeg"}));
+  openSheet(`<h3>Prescription ready</h3><p class="d">Created on your PC from your own prescription file — same fonts, degrees and layout, on your letterpad.</p>
+  ${files.map(f=>`<img src="${URL.createObjectURL(f)}" style="width:100%;border-radius:12px;box-shadow:var(--shadow);margin-bottom:10px">`).join("")}
+  <div class="setrow"><button class="btn p" id="fShare">Share</button><button class="btn s" id="fSave">Save image</button><button class="btn s" id="fClose">Close</button></div>`);
+  $("#fShare").onclick=async()=>{try{if(navigator.canShare&&navigator.canShare({files}))await navigator.share({files,title:res.name});else toast("Sharing isn't available here — use Save image")}catch(e){}};
+  $("#fSave").onclick=()=>{files.forEach(f=>{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click()})};
+  $("#fClose").onclick=()=>bg.classList.remove("open");
+}
+async function flushOutbox(){
+  const ob=(await DB.get("kv","outbox"))||[];if(!ob.length)return;
+  const left=[];
+  for(const r of ob){try{await uploadRequest(r)}catch(e){left.push(r)}}
+  await DB.put("kv","outbox",left);
+  if(left.length<ob.length)toast("Sent "+(ob.length-left.length)+" saved prescription(s) to your PC");
+}
+
+/* ================= prescription editor ================= */
+let ED=null;
+function parseRx(blocks){
+  let drugs=[],ti=-1,plan="",review="";
+  blocks.forEach((b,i)=>{if(b[0]==="t"&&ti<0&&b[1][0]&&b[1][0].some(c=>/^\s*drug\s*$/i.test(c)))ti=i});
+  if(ti>=0)drugs=blocks[ti][1].slice(1).filter(r=>(r[1]||"").trim()).map(r=>({drug:r[1]||"",dose:r[2]||"",m:r[3]||"",n:r[4]||"",e:r[5]||"",ni:r[6]||"",dur:r[7]||""}));
+  const pi=blocks.findIndex(b=>b[0]==="p"&&/^\s*plan\s*:/i.test(b[1]));
+  if(pi>=0){const parts=[blocks[pi][1].replace(/^\s*plan\s*:\s*/i,"")];
+    for(let k=pi+1;k<blocks.length;k++){const b=blocks[k];if(b[0]!=="p"||/^\s*next review/i.test(b[1]))break;if(b[1].trim())parts.push(b[1].trim())}
+    plan=parts.filter(Boolean).join("\n")}
+  const ri=blocks.findIndex(b=>b[0]==="p"&&/^\s*next review date\s*:/i.test(b[1]));
+  if(ri>=0){review=blocks[ri][1].replace(/^\s*next review date\s*:\s*/i,"").trim();if(!review){const n=blocks[ri+1];if(n&&n[0]==="p")review=n[1].trim()}}
+  return{drugs,plan,review,ti,pi,ri};
+}
+function applyToBlocks(blocks,ed,when){
+  const p=parseRx(blocks);const out=JSON.parse(JSON.stringify(blocks));
+  if(p.ti>=0){const hdr=out[p.ti][1][0];out[p.ti][1]=[hdr,...ed.drugs.map((d,i)=>[(i+1)+".",d.drug,d.dose,d.m,d.n,d.e,d.ni,d.dur])]}
+  if(p.pi>=0){let end=p.pi+1;while(end<out.length&&out[end][0]==="p"&&!/^\s*next review/i.test(out[end][1]))end++;
+    out.splice(p.pi,end-p.pi,["p","Plan : "+ed.plan.replace(/\n/g,"\n")]);}
+  const ri=out.findIndex(b=>b[0]==="p"&&/^\s*next review date\s*:/i.test(b[1]));
+  if(ri>=0)out[ri]=["p","Next Review Date : "+ed.review];
+  // header date cell (e.g. 30-Dec-24 -> today)
+  const t0=out.find(b=>b[0]==="t");
+  if(t0)t0[1].forEach(r=>r.forEach((c,i)=>{if(/^\s*date\s*$/i.test(c)&&r[i+1]!==undefined){const d=when;r[i+1]=`${String(d.getDate()).padStart(2,"0")}-${MONTHS[d.getMonth()][0].toUpperCase()+MONTHS[d.getMonth()].slice(1)}-${String(d.getFullYear()).slice(2)}`}}));
+  return out;
+}
+const reviewLong=iso=>{const [y,m,d]=iso.split("-").map(Number);const dt=new Date(y,m-1,d);return dt.toLocaleDateString("en-US",{weekday:"long",year:"numeric",month:"long",day:"2-digit"})};
+function reviewISO(txt){const d=new Date(txt);if(isNaN(d))return"";return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+function openEditor(doc){
+  const p=parseRx(doc.b);
+  if(p.ti<0){toast("This prescription has no drug table to edit");return}
+  ED={doc,base:doc.b,drugs:p.drugs.map(d=>({...d})),plan:p.plan,review:reviewISO(p.review)};
+  if(!ED.drugs.length)ED.drugs.push({drug:"",dose:"",m:"",n:"",e:"",ni:"",dur:""});
+  $("#eName").textContent=S.cur.n;$("#eSub").textContent="New prescription — based on "+(fmtDate(doc.d)||doc.n);
+  drawEditor();$("#editor").classList.add("open");history.pushState({e:1},"");
+}
+function closeEditor(){$("#editor").classList.remove("open")}
+function drawEditor(){
+  const F=(k,i,ph,ex="")=>`<input class="input" data-k="${k}" data-i="${i}" value="${esc(ED.drugs[i][k])}" placeholder="${ph}" ${ex} autocomplete="off" autocapitalize="off">`;
+  let h=ED.drugs.map((d,i)=>`<div class="dcard"><div class="top"><div class="num">${i+1}</div>${F("drug",i,"Drug, e.g. Tab. Keppra")}<button class="xbtn" data-del="${i}" aria-label="Remove">✕</button></div>
+   <div class="g2">${F("dose",i,"Dose")}${F("dur",i,"Duration, e.g. 30d")}</div>
+   <div class="grid">${["m","n","e","ni"].map(k=>F(k,i,"0",'inputmode="text"')).join("")}</div>
+   <div class="grid" style="margin-top:0">${["Morning","Noon","Evening","Night"].map(l=>`<div class="lbl">${l}</div>`).join("")}</div></div>`).join("");
+  h+=`<div class="actions"><button class="btn t" id="eAdd">+ Add drug</button></div>
+  <label class="field">Plan</label><textarea class="input" id="ePlan" style="height:120px">${esc(ED.plan)}</textarea>
+  <label class="field">Next review date</label><input class="input" id="eRev" type="date" value="${esc(ED.review)}">
+  <div class="err" id="eErr"></div>`;
+  $("#eBody").innerHTML=h;
+  $("#eBody").querySelectorAll("input[data-k]").forEach(el=>el.oninput=()=>{ED.drugs[+el.dataset.i][el.dataset.k]=el.value});
+  $("#eBody").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(ED.drugs.length>1)ED.drugs.splice(+b.dataset.del,1);else ED.drugs[0]={drug:"",dose:"",m:"",n:"",e:"",ni:"",dur:""};drawEditor()});
+  $("#eAdd").onclick=()=>{ED.drugs.push({drug:"",dose:"",m:"",n:"",e:"",ni:"",dur:""});drawEditor();setTimeout(()=>{const l=$("#eBody").querySelectorAll('input[data-k="drug"]');l[l.length-1].focus()},50)};
+  $("#ePlan").oninput=e=>ED.plan=e.target.value;$("#eRev").oninput=e=>ED.review=e.target.value;
+  $("#eBar").innerHTML=`<button class="btn p" id="eSave">Save to PC</button><button class="btn t" id="eShare">Share as image</button><button class="btn s" id="eCancel">Cancel</button>`;
+  $("#eSave").onclick=saveEditor;$("#eShare").onclick=shareEdited;$("#eCancel").onclick=()=>history.back();
+}
+function cleanEd(){return{drugs:ED.drugs.map(d=>Object.fromEntries(Object.entries(d).map(([k,v])=>[k,String(v||"").trim()]))).filter(d=>d.drug),plan:(ED.plan||"").trim(),review:ED.review?reviewLong(ED.review):""}}
+async function shareEdited(){
+  const ed=cleanEd();if(!ed.drugs.length){$("#eErr").textContent="Add at least one drug.";return}
+  const when=new Date();const blocks=applyToBlocks(ED.base,ed,when);
+  await shareRx({b:blocks,d:todayISO()},true);
+}
+async function saveEditor(){
+  const ed=cleanEd(),err=$("#eErr");
+  if(!ed.drugs.length){err.textContent="Add at least one drug.";return}
+  if(S.demo){toast("Demo mode — nothing is sent");return}
+  const b=$("#eSave");b.textContent="Saving…";b.disabled=true;err.textContent="";
+  const now=new Date(),pad=n=>String(n).padStart(2,"0");
+  const req={v:1,kind:"rx",id:Math.random().toString(36).slice(2,8),pid:S.cur.i,name:S.cur.n,hn:S.cur.h,
+    created:`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
+    drugs:ed.drugs,plan:ed.plan,review:ed.review};
+  try{
+    try{await uploadRequest(req)}
+    catch(e){
+      if(/Not unlocked|operation|key/i.test(e.message)&&!/Google/.test(e.message)){ // old key without encrypt right -> unlock again
+        S.key=null;await DB.del("kv","key");await askPassphrase(S.man||await DB.get("kv","manifest"));await uploadRequest(req)}
+      else throw e}
+    // show it here immediately too
+    const when=new Date(),blocks=applyToBlocks(ED.base,ed,when);
+    curDocs.unshift({n:`${S.cur.n} Rx ${fmtDateLong(todayISO())} (from phone).docm`,k:"rx",d:todayISO(),b:blocks});curSel.rx=0;
+    closeEditor();buildTabs();
+    openSheet(`<h3>Saved</h3><p class="d">The prescription is sent to your PC (it becomes a Word file there). You can share the image now — it is made on this phone, no PC needed.</p><div class="setrow"><button class="btn p" id="sdShare">Share as image</button><button class="btn s" id="sdClose">Close</button></div>`);
+    $("#sdShare").onclick=()=>shareRx({b:blocks,d:todayISO()},true);$("#sdClose").onclick=()=>bg.classList.remove("open");
+  }catch(e){
+    if(/sign-in|cancel|offline|Couldn't reach/i.test(e.message)){
+      const ob=(await DB.get("kv","outbox"))||[];ob.push(req);await DB.put("kv","outbox",ob);
+      err.textContent=e.message+" — the prescription is saved on this phone and will be sent next time you open the app.";
+    }else err.textContent=e.message;
+    b.textContent="Save to PC";b.disabled=false;
+  }
+}
+$("#eBack").onclick=()=>history.back();
+
+/* ================= case sheet editor (edits the Word case sheet in place on the PC) ================= */
+let CS=null;
+function openCsEditor(doc){
+  const rows=[];const seen={};
+  doc.b.forEach((b,bi)=>{if(b[0]==="p"&&b[1].trim()){const t=b[1].replace(/\s+$/,"");const occ=seen[t]||0;seen[t]=occ+1;rows.push({bi,old:t,cur:t,occ,ro:/\n/.test(t)})}});
+  const now=new Date();
+  CS={doc,rows,add:`${now.getDate()} ${MONTHS[now.getMonth()][0].toUpperCase()+MONTHS[now.getMonth()].slice(1)} ${now.getFullYear()} – `,addTouched:false};
+  $("#eName").textContent=S.cur.n;$("#eSub").textContent="Case sheet — "+(doc.n||"");
+  drawCs();$("#editor").classList.add("open");history.pushState({e:1},"");
+}
+function drawCs(){
+  let h=`<div class="docmeta">Changes are written into the Word case sheet on your PC (the same file, no copy). Lines with line-breaks and tables can't be edited here.</div>`;
+  h+=CS.rows.map((r,i)=>`<textarea class="input cs" data-i="${i}" ${r.ro?"readonly":""} style="height:auto;min-height:46px;margin-bottom:8px;${r.ro?"background:#F4EFE2;color:#6F695C;":""}">${esc(r.cur)}</textarea>`).join("");
+  h+=`<label class="field">Add a new note at the end</label><textarea class="input" id="csAdd" style="height:110px">${esc(CS.add)}</textarea><div class="err" id="eErr"></div>`;
+  $("#eBody").innerHTML=h;
+  $("#eBody").querySelectorAll("textarea.cs").forEach(t=>{const fit=()=>{t.style.height="auto";t.style.height=t.scrollHeight+4+"px"};fit();t.oninput=()=>{CS.rows[+t.dataset.i].cur=t.value;fit()}});
+  $("#csAdd").oninput=e=>{CS.add=e.target.value;CS.addTouched=true};
+  $("#eBar").innerHTML=`<button class="btn p" id="eSave">Save to case sheet</button><button class="btn s" id="eCancel">Cancel</button>`;
+  $("#eSave").onclick=saveCs;$("#eCancel").onclick=()=>history.back();
+}
+async function saveCs(){
+  const err=$("#eErr");
+  const edits=CS.rows.filter(r=>!r.ro&&r.cur.replace(/\s+$/,"")!==r.old).map(r=>({old:r.old,new:r.cur.replace(/\s+$/,""),occ:r.occ}));
+  const dateOnly=/^\d{1,2} \w+ \d{4} – ?$/.test(CS.add.trim());
+  const add=(CS.addTouched&&CS.add.trim()&&!dateOnly)?CS.add.split(/\n+/).map(s=>s.trim()).filter(Boolean):[];
+  if(!edits.length&&!add.length){err.textContent="Nothing was changed.";return}
+  if(S.demo){toast("Demo mode — nothing is sent");return}
+  const b=$("#eSave");b.textContent="Saving…";b.disabled=true;err.textContent="";
+  const now=new Date(),pad=n=>String(n).padStart(2,"0");
+  const req={v:1,kind:"cs",id:Math.random().toString(36).slice(2,8),pid:S.cur.i,name:S.cur.n,doc:CS.doc.n,edits,add,
+    created:`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`};
+  try{
+    try{await uploadRequest(req)}
+    catch(e){if(/Not unlocked|operation|key/i.test(e.message)&&!/Google/.test(e.message)){S.key=null;await DB.del("kv","key");await askPassphrase(S.man||await DB.get("kv","manifest"));await uploadRequest(req)}else throw e}
+    const pend=(await DB.get("kv","pending"))||[];pend.push({id:req.id,name:S.cur.n,t:Date.now(),type:"cs"});await DB.put("kv","pending",pend);startPoll();
+    // show the change here straight away
+    const map=new Map(edits.map(e=>[e.old+"\u0000"+e.occ,e.new]));
+    const seen={};CS.doc.b=CS.doc.b.map(bl=>{if(bl[0]==="p"&&bl[1].trim()){const t=bl[1].replace(/\s+$/,"");const o=seen[t]||0;seen[t]=o+1;const k=t+"\u0000"+o;if(map.has(k))return["p",map.get(k)]}return bl});
+    add.forEach(a=>CS.doc.b.push(["p",a]));
+    toast("Sent to your PC ✓ — it will be written into the case sheet when the PC is on",4500);
+    closeEditor();buildTabs();
+  }catch(e){
+    if(/sign-in|cancel|offline|Couldn't reach/i.test(e.message)){
+      const ob=(await DB.get("kv","outbox"))||[];ob.push(req);await DB.put("kv","outbox",ob);
+      err.textContent=e.message+" — saved on this phone and will be sent next time you open the app.";
+    }else err.textContent=e.message;
+    b.textContent="Save to case sheet";b.disabled=false;
+  }
+}
+
+/* ================= setup / unlock / settings ================= */
+const bg=$("#setupBg"),sheet=$("#setupSheet");
+bg.addEventListener("click",e=>{if(e.target===bg&&S.index.length)bg.classList.remove("open")});
+function openSheet(html){sheet.innerHTML=html;bg.classList.add("open")}
+function showProgress(a,b){
+  if(!$("#prg")){openSheet(`<h3>Downloading your patients</h3><p class="d">First time only — about 9 MB. After this, only changes are downloaded.</p><div class="prog"><i id="prg"></i></div><div class="err" id="prgt" style="color:#6F695C"></div>`)}
+  $("#prg").style.width=(b?100*a/b:0)+"%";$("#prgt").textContent=`${a} of ${b} files`;
+}
+function hideProgress(){if($("#prg"))bg.classList.remove("open")}
+function parseSetup(txt){
+  txt=txt.trim();const m=txt.match(/setup=([A-Za-z0-9_\-+/=]+)/);if(m)txt=m[1];
+  try{const j=JSON.parse(atob(txt.replace(/-/g,"+").replace(/_/g,"/")));if(j.k&&j.f)return{k:j.k,f:j.f}}catch(e){}
+  return null;
+}
+function showSetup(msg){
+  openSheet(`<h3>Connect to your patient data</h3>
+  <p class="d">Paste the <b>setup code</b> from the Patient Search program on your PC (Phone sync → Setup code). You only do this once on this phone.</p>
+  <label class="field">Setup code</label><textarea class="input" id="scode" placeholder="Paste here"></textarea>
+  <div class="err" id="serr">${esc(msg||"")}</div>
+  <div class="setrow"><button class="btn p" id="sgo">Connect</button><button class="btn s" id="sdemo">Try demo</button></div>`);
+  $("#sgo").onclick=async()=>{const c=parseSetup($("#scode").value);if(!c){$("#serr").textContent="That code doesn't look right.";return}
+    S.cfg=c;await DB.put("kv","cfg",c);bg.classList.remove("open");sync(true)};
+  $("#sdemo").onclick=()=>{bg.classList.remove("open");startDemo()};
+}
+function askPassphrase(man){
+  return new Promise(res=>{
+    openSheet(`<h3>Unlock</h3><p class="d">Enter your passphrase. It is checked on this phone only and remembered here, so you won't be asked again.</p>
+    <label class="field">Passphrase</label><input class="input" id="pp" type="password" autocomplete="current-password">
+    <div class="err" id="perr"></div><div class="setrow"><button class="btn p" id="pgo">Unlock</button></div>`);
+    const go=async()=>{
+      const b=$("#pgo");b.textContent="Checking…";
+      try{const k=await deriveKey($("#pp").value,man);const ok=new TextDecoder().decode(await decBuf(k,b64(man.check)));
+        if(ok!=="PSX-OK")throw 0;S.key=k;S.man=man;await DB.put("kv","key",k);await DB.put("kv","manifest",man);bg.classList.remove("open");res()}
+      catch(e){$("#perr").textContent="Wrong passphrase.";b.textContent="Unlock"}
+    };
+    $("#pgo").onclick=go;$("#pp").onkeydown=e=>{if(e.key==="Enter")go()};setTimeout(()=>$("#pp").focus(),100);
+  });
+}
+function showSettings(){
+  openSheet(`<h3>Settings</h3><p class="d">${S.demo?"Demo mode":"Data updated "+esc(S.updated||"—")}</p>
+  <label class="field">Prescription image — header title (optional)</label><input class="input" id="lt" value="${esc(LH.title)}" placeholder="e.g. Dr. Harish J.">
+  <label class="field">Header second line (optional)</label><input class="input" id="ls" value="${esc(LH.sub)}" placeholder="e.g. Consultant Neurologist">
+  <label class="field">Or use your letterhead picture</label><input class="input" id="lf" type="file" accept="image/*" style="padding-top:12px">
+  <div class="setrow"><button class="btn p" id="ssave">Save</button><button class="btn s" id="sclr">Remove letterhead picture</button></div>
+  <div class="setrow"><button class="btn t" id="sre">Reconnect / new setup code</button><button class="btn s" id="swipe">Clear saved data on this phone</button></div>`);
+  $("#ssave").onclick=async()=>{localStorage.setItem("lh_title",$("#lt").value.trim());localStorage.setItem("lh_sub",$("#ls").value.trim());
+    const f=$("#lf").files[0];if(f){const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});await DB.put("kv","letterhead",d)}
+    bg.classList.remove("open");toast("Saved")};
+  $("#sclr").onclick=async()=>{await DB.del("kv","letterhead");toast("Removed")};
+  $("#sre").onclick=()=>showSetup();
+  $("#swipe").onclick=async()=>{if(!confirm("Remove all patient data stored on this phone? You can download it again."))return;await DB.clear("files");await DB.clear("kv");location.reload()};
+}
+
+/* ================= demo (fake patients) ================= */
+const DEMO={bucket:{}};
+function startDemo(){
+  S.demo=true;
+  const mk=(id,n,a,s,h,p,pl,hp,dates)=>({i:id,n,a,s,h,p,pl,hp,f:dates[0],l:dates[dates.length-1],v:dates.length,d:dates,b:0});
+  const rxBlocks=(name,age,sex,hn,date,drugs,plan)=>[["p",""],["t",[["Name",name,"Date",date],["Age",age,"Sex",sex,"",hn,""]]],["p",""],["t",[["","Drug","Dose","காலை","மதியம்","மாலை","இரவு","Duration"],...drugs.map((d,i)=>[(i+1)+".",...d])]],["p",""],["p","Plan : "+plan],["p","Next Review Date : Friday, December 04, 2026"],["p",""],["p","Dr. Demo Doctor, MD, DM (Neuro)"]];
+  const cs=(name,age,sex,hn,ph,pl,date,cc)=>[["p","Name : "+name],["p","Age : "+age],["p","Sex : "+sex],["p","Hospital Number : "+hn],["p","Phone Number : "+ph],["p","Place and Address : "+pl],["p","Medication Allergy : Nil known"],["p","Date of Visit : "+date],["p",""],["p","Chief complaints :"],["p",cc],["p",""],["p","Plan : Advised SEEG – bilateral implantation. Fluids 3 L per day."]];
+  const P=[
+    mk("d1","Nagarajan","33","Male","JKION1440","9444742562","Kadaiyanaloor","JK Institute",["2025-11-06","2026-02-04","2026-05-08","2026-08-15","2026-11-26"]),
+    mk("d2","Nagarajan","61","Male","JKION5643","9876500011","Madurai","JK Institute",["2025-08-14","2026-10-17"]),
+    mk("d3","Meenakshi","42","Female","JKION8117","9751477262","Trichy","JK Institute",["2026-08-15","2026-11-02"]),
+    mk("d4","Karthik","12","Male","JKION5946","9003880259","Madurai","JK Institute",["2025-09-20","2026-10-24"]),
+    mk("d5","Shivnethra","4","Female","53071 / JKION8851","6374252961","Tuticorin","Hannah Joseph",["2024-09-21"])
+  ];
+  DEMO.bucket={d1:[
+    {n:"Nagarajan Rx 26 November 2026.docm",k:"rx",d:"2026-11-26",b:rxBlocks("Nagarajan","33","Male","JKION1440","26-Nov-26",[["Tab. Mymi D","","1","0","0","0","90d"],["Tab. Esorey (B/F)","40mg","1","0","0","0","90d"],["Tab. Brace","100mg","1","1","0","1","14d"],["Tab. Oxetol XR","600mg","0","0","0","1","30d"]],"To do physio locally. Fluids 3 L per day.")},
+    {n:"Nagarajan Rx 15 August 2026.docm",k:"rx",d:"2026-08-15",b:rxBlocks("Nagarajan","33","Male","JKION1440","15-Aug-26",[["Tab. Mymi D","","1","0","0","0","90d"],["Tab. Alleron M","","0","0","0","1","30d"]],"Continue same medicines.")},
+    {n:"Nagarajan Case Sheet.docx",k:"cs",d:"2023-08-29",b:cs("Nagarajan","33","Male","JKION1440","9444742562","Kadaiyanaloor","29 August 2023","Recurrent focal seizures since 2 years.")}],
+    d3:[{n:"Meenakshi Case Sheet.docx",k:"cs",d:"2026-08-15",b:cs("Meenakshi","42","Female","JKION8117","9751477262","Trichy","15 August 2026","Headache with visual aura.")}]};
+  S.index=P;S.syn=[["seeg","stereo eeg","stereo-eeg"],["levetiracetam","keppra"]];
+  for(const p of S.index){p._n=p.n.toLowerCase();p._t=p._n.split(/[^a-z0-9]+/).filter(Boolean);p._sk=p._t.map(skel);p._ph=(p.p||"").replace(/\D/g,"");p._hn=(p.h||"").toLowerCase().replace(/\s/g,"");p._hd=(p.h||"").replace(/\D/g,"");p._pl=(p.pl||"").toLowerCase()}
+  const order=S.index.map((p,i)=>i);
+  S.kw={t:["advised","aura","fluids","headache","implantation","seeg","seizures","stereo"],p:[[0,2],[2],[0,2],[2],[0,2],[0,2],[0],[0,2]].map(a=>{let prev=0;return a.map(x=>{const d=x-prev;prev=x;return d})}),cache:new Map()};
+  // postings use ordinals into S.index; keep demo sorted order
+  S.index.sort((a,b)=>a._n.localeCompare(b._n));
+  const idOrd=S.index.map(p=>p.i);
+  // remap demo postings (original ordinals 0=d1,2=d3) to sorted order
+  const map={0:idOrd.indexOf("d1"),2:idOrd.indexOf("d3")};
+  S.kw.p=S.kw.p.map(arr=>{let s=0;const ids=arr.map(d=>s+=d).map(x=>map[x]??x).sort((a,b)=>a-b);let prev=0;return ids.map(x=>{const d=x-prev;prev=x;return d})});
+  S.updated=new Date().toISOString().slice(0,16);buildChips();render();updStatus();
+}
+
+/* ================= wiring ================= */
+$("#q").addEventListener("input",()=>{render()});
+$("#qx").onclick=()=>{$("#q").value="";render();$("#q").focus()};
+$("#syncBtn").onclick=()=>sync(true);
+$("#setBtn").onclick=showSettings;
+$("#back").onclick=()=>{history.back()};
+window.addEventListener("popstate",()=>{if($("#editor").classList.contains("open"))closeEditor();else closeDetail()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.cfg&&!S.demo)sync(false)});
+
+(async function init(){
+  buildChips();
+  if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+  if(location.hash==="#demo"){startDemo();return}
+  try{
+    let cfg=await DB.get("kv","cfg");
+    const m=location.hash.match(/setup=([^&]+)/);
+    if(m){const c=parseSetup(m[1]);if(c){cfg=c;await DB.put("kv","cfg",c);history.replaceState(null,"",location.pathname)}}
+    S.cfg=cfg||null;
+    if(!S.cfg){showSetup();return}
+    S.key=await DB.get("kv","key")||null;S.man=await DB.get("kv","manifest")||null;
+    if(S.key&&S.man&&(await DB.keys("files")).includes("index.psx")){
+      try{await loadMemory();S.updated=S.man.generated;render();updStatus()}catch(e){S.key=null}
+    }
+    sync(false);
+  }catch(e){showSetup(e.message)}
+})();
+</script>
+<!-- My schedule (leave, OPD changes, today's appointments): loaded from the JK booking site so it updates over the air -->
+<script src="https://harishjkhv.github.io/jk-appointments/phone-schedule.js" defer></script>
+</body>
+</html>
