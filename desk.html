@@ -123,6 +123,14 @@ a.ph:hover{color:var(--teal)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30}
 .toast.on{opacity:1}
 .wa-t{white-space:pre-wrap;font:14px/1.45 system-ui,sans-serif;background:#E7F6E4;border:1px solid #CFE6CA;border-radius:12px;padding:10px 12px;margin:8px 0;max-height:300px;overflow:auto}
+.dl-nav{display:flex;justify-content:space-between;align-items:center;margin:4px 0 6px}.dl-nav b{font-size:15px;color:var(--teal-d,#1F5C42)}
+.dl-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.dl-cal .w{text-align:center;font-size:10.5px;font-weight:800;color:var(--slate)}.dl-cal .w.su{color:#B5523F}
+.dl-c{position:relative;aspect-ratio:1/1;border-radius:8px;overflow:hidden;background:#E7F0E8;color:#1F5C42;font-size:12px;font-weight:800}
+.dl-c>b{position:absolute;left:4px;top:2px;z-index:1}.dl-c>small{position:absolute;right:2px;bottom:1px;font-size:8px;font-weight:700;z-index:1;max-width:95%;overflow:hidden;white-space:nowrap}
+.dl-c i{position:absolute;left:0;right:0}.dl-c.out{visibility:hidden}.dl-c.past{opacity:.45}.dl-c.tod{box-shadow:inset 0 0 0 2px #2F7D5B}
+.dl-leg{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:6px;font-size:11px;color:var(--slate)}
+.dl-leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;background:var(--c)}
 .wa-r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.wa-r select{height:38px;border-radius:10px;border:1px solid var(--line);padding:0 8px;font:inherit}
 .login{max-width:380px;margin:12vh auto;padding:0 16px}
 .login .card{padding:24px}
@@ -203,6 +211,19 @@ a.ph:hover{color:var(--teal)}
       <h3>Call-back requests <span class="n" id="reqN" style="background:var(--amber);color:var(--ink)">0</span></h3>
       <p class="hint">Dr Rama, Dr Vivek and Dr Shruthi. Call to fix a time, then tap Confirmed.</p>
       <div id="requests"></div>
+    </div>
+    <div class="card" id="dlCard">
+      <h3 style="justify-content:space-between">Doctor leaves <select id="dlDoc" style="height:32px;border-radius:9px;border:1px solid var(--line);font:inherit;font-size:13px;padding:0 6px"></select></h3>
+      <p class="hint">Days the doctor gives no OPD. <b>🔒 Doctor's own leave can't be changed here.</b> Leave added by the desk can be undone.</p>
+      <div class="dl-nav"><button type="button" class="btn b-grey b-sm" data-dlm="-1">◀</button><b id="dlTitle"></b><button type="button" class="btn b-grey b-sm" data-dlm="1">▶</button></div>
+      <div class="dl-cal" id="dlCal"></div>
+      <div class="dl-leg"><span style="--c:#E2725B">Doctor's leave 🔒</span><span style="--c:#F2A65A">Desk-added leave</span><span style="--c:#EFA08C">Session off (top aft · bottom eve)</span><span style="--c:#F4D9D3">Sunday – no OPD</span><span style="--c:#F9E08B">Holiday</span></div>
+      <button class="btn b-red b-sm" type="button" id="dlAdd" style="margin-top:10px">+ Add leave</button>
+      <h3 style="margin-top:14px;font-size:15px">This month as one message</h3>
+      <div class="seg" style="display:inline-flex" id="dlLang"><button type="button" data-dll="en">English</button><button type="button" data-dll="ta">தமிழ்</button><button type="button" data-dll="both">Both</button></div>
+      <div class="wa-t" id="dlMsg"></div>
+      <div class="wa-r"><button class="btn b-pri b-sm" type="button" id="dlCopy">Copy message</button><button class="btn b-pri b-sm" type="button" id="dlImg">Copy as image</button>
+        <button class="btn b-grey b-sm" type="button" id="dlSave">Save image</button><button class="btn b-grey b-sm" type="button" id="dlWa">WhatsApp</button></div>
     </div>
     <div class="card">
       <h3>Block a mobile number</h3>
@@ -543,6 +564,7 @@ function render(){
   const req=D.requests||[];$('#reqN').textContent=req.length;
   $('#requests').innerHTML=req.length?req.map(b=>{const d=DOCS.find(x=>x.id===b.cid);return `<div class="item"><div class="row"><span><span class="nm">${esc(b.name)}</span> <span class="sub">${esc(b.age)}/${esc(b.sex)} · ${d?d.short:''} · wants ${niceDate(b.date)}</span></span><a class="ph" href="tel:+91${esc(b.phone)}">${esc(b.phone)}</a></div>
     <div class="acts" style="justify-content:flex-start"><button class="btn b-ok b-sm" type="button" data-act="confirmed" data-row="${b.row}">Confirmed</button><button class="btn b-red b-sm" type="button" data-act="cancel" data-row="${b.row}">Not needed</button></div></div>`}).join(''):`<p class="empty">No requests waiting.</p>`;
+  try{drawDL()}catch(e){console.error(e)}
   $('#blocked').textContent=(D.blockedPhones||[]).length?'Blocked: '+D.blockedPhones.join(', '):'';
   $$('.side [data-act]').forEach(b=>b.onclick=()=>doAct(b.dataset.act,+b.dataset.row));
 }
@@ -610,45 +632,109 @@ $('#addBlock').onclick=()=>{const f=$('#bFrom').value,t=$('#bTo').value;if(!f||!
 const LV={doc:null};
 const addDays=(d,n)=>{const[y,m,dd]=d.split('-').map(Number);return iso(new Date(y,m-1,dd+n))};
 function leaveRanges(dates){const out=[];(dates||[]).slice().sort().forEach(d=>{const l=out[out.length-1];if(l&&addDays(l.to,1)===d)l.to=d;else out.push({from:d,to:d})});return out}
+function leaveBy(doc,date){const x=(((S.data&&S.data.daysets)||{})[doc]||{})[date];return x&&x.leave?(x.by||'doctor'):''}
 function openLeave(){LV.doc=S.doc;const t=iso(new Date());['lvFrom','lvTo'].forEach(i=>{$('#'+i).min=t;$('#'+i).max=addDays(t,365)});$('#lvFrom').value=$('#lvTo').value=S.date;$('#lvErr').textContent='';drawLeave();$('#lvDlg').hidden=false}
 function drawLeave(){
   $('#lvDocs').innerHTML=DOCS.map(d=>`<button type="button" data-lvd="${d.id}" aria-pressed="${d.id===LV.doc}"><img src="${d.photo}" alt="">${d.short}</button>`).join('');
   $$('[data-lvd]').forEach(b=>b.onclick=()=>{LV.doc=b.dataset.lvd;drawLeave()});
   const f=$('#lvFrom').value,t=$('#lvTo').value,n=f&&t&&t>=f?Math.round((new Date(t)-new Date(f))/864e5)+1:0;
   $('#lvInfo').textContent=n?`${n} day${n>1?'s':''}: ${niceDate(f)}${n>1?' to '+niceDate(t):''}. Online booking closes on these days; booked patients move to "Patients to inform".`:'';
-  const d=DOCS.find(x=>x.id===LV.doc),rs=leaveRanges(((S.data&&S.data.leaves)||{})[LV.doc]);
+  const d=DOCS.find(x=>x.id===LV.doc),all=((S.data&&S.data.leaves)||{})[LV.doc]||[],byOf=x=>leaveBy(LV.doc,x);
+  const rs=[...leaveRanges(all.filter(x=>byOf(x)!=='desk')).map(r=>({...r,mine:true})),...leaveRanges(all.filter(x=>byOf(x)==='desk'))].sort((a,b)=>a.from<b.from?-1:1);
   $('#lvH').textContent='Leave · '+d.name;
-  $('#lvList').innerHTML=rs.length?rs.map(r=>`<div class="lvr"><span><b>${niceDate(r.from)}${r.to!==r.from?' – '+niceDate(r.to):''}</b> <span class="sub">${Math.round((new Date(r.to)-new Date(r.from))/864e5)+1} day(s)</span></span><button class="btn b-grey b-sm" type="button" data-unlv="${r.from}|${r.to}">Undo</button></div>`).join(''):'<p class="empty">No leave marked.</p>';
+  $('#lvList').innerHTML=rs.length?rs.map(r=>`<div class="lvr"><span><b>${niceDate(r.from)}${r.to!==r.from?' – '+niceDate(r.to):''}</b> <span class="sub">${Math.round((new Date(r.to)-new Date(r.from))/864e5)+1} day(s)</span></span>${r.mine?'<span class="sub">🔒 Doctor\'s own leave</span>':`<button class="btn b-grey b-sm" type="button" data-unlv="${r.from}|${r.to}">Undo</button>`}</div>`).join(''):'<p class="empty">No leave marked.</p>';
   $$('[data-unlv]').forEach(b=>b.onclick=()=>{const[f2,t2]=b.dataset.unlv.split('|');confirmBox(`Undo leave for ${d.name}, ${niceDate(f2)}${t2!==f2?' – '+niceDate(t2):''}? Online booking opens again and patients not yet informed get their slots back.`,async()=>{
-    try{const r=await act({action:'leaveRange',consultant:LV.doc,from:f2,to:t2,leave:false});if(!r.ok)throw 0;
+    try{const r=await act({action:'leaveRange',consultant:LV.doc,from:f2,to:t2,leave:false,by:'desk'});if(!r.ok)throw 0;if((r.locked||[]).length)toast(r.locked.length+" day(s) are the doctor's own leave and were not changed.");
       const ca=r.callAgain||[];toast(ca.length?`Leave undone. ${ca.length} patient(s) were already told — call them back.`:'Leave undone — doctor available again');
       if(ca.length)setTimeout(()=>confirmBox('Already informed, call back to say the doctor IS available: '+ca.map(x=>`${x.name} ${x.phone} (${niceDate(x.date)})`).join(', '),async()=>{}),400);
       await refresh(true);drawLeave()}catch(e){toast('Could not undo. Check the internet and try again.')}})});
-  drawWa();
+  drawLvWa();
 }
 /* WhatsApp message for patients / staff: same wording as Patient Search and the doctor's phone (written by the booking sheet) */
-const WA={m:null,l:LS.get('jkWaLang')||'en'};
+const LWA={m:null,l:LS.get('jkWaLang')||'en'};
 const waMsg=(x,l)=>l==='ta'?x.ta:l==='both'?x.en+'\n\n'+x.ta:x.en;
-function drawWa(){
+function drawLvWa(){
   const S2=((S.data&&S.data.summaries)||{})[LV.doc]||[];
   if(!S2.length){$('#lvWa').innerHTML='<p class="empty">No leave or OPD changes in the coming months.</p>';return}
-  if(!WA.m||!S2.some(x=>x.month===WA.m))WA.m=S2[0].month;
-  const cur=S2.find(x=>x.month===WA.m);
-  $('#lvWa').innerHTML=`<div class="wa-r"><select id="waM">${S2.map(x=>`<option value="${x.month}" ${x.month===WA.m?'selected':''}>${x.label}</option>`).join('')}</select>
-    <div class="seg" style="display:inline-flex">${[['en','English'],['ta','தமிழ்'],['both','Both']].map(([k,n])=>`<button type="button" data-wl="${k}" aria-pressed="${WA.l===k}">${n}</button>`).join('')}</div></div>
-    <div class="wa-t" id="waT"></div>
-    <div class="wa-r"><button class="btn b-pri" type="button" id="waCopy">Copy message</button><button class="btn b-grey" type="button" id="waOpen">Open WhatsApp</button></div>`;
-  $('#waT').textContent=waMsg(cur,WA.l);
-  $('#waM').onchange=e=>{WA.m=e.target.value;drawWa()};
-  $$('[data-wl]').forEach(b=>b.onclick=()=>{WA.l=b.dataset.wl;LS.set('jkWaLang',WA.l);drawWa()});
-  $('#waCopy').onclick=async()=>{const t=waMsg(cur,WA.l);try{await navigator.clipboard.writeText(t);toast('Copied – paste it in WhatsApp')}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('Copied – paste it in WhatsApp')}};
-  $('#waOpen').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(waMsg(cur,WA.l)),'_blank');
+  if(!LWA.m||!S2.some(x=>x.month===LWA.m))LWA.m=S2[0].month;
+  const cur=S2.find(x=>x.month===LWA.m);
+  $('#lvWa').innerHTML=`<div class="wa-r"><select id="lwaM">${S2.map(x=>`<option value="${x.month}" ${x.month===LWA.m?'selected':''}>${x.label}</option>`).join('')}</select>
+    <div class="seg" style="display:inline-flex">${[['en','English'],['ta','தமிழ்'],['both','Both']].map(([k,n])=>`<button type="button" data-lwl="${k}" aria-pressed="${LWA.l===k}">${n}</button>`).join('')}</div></div>
+    <div class="wa-t" id="lwaT"></div>
+    <div class="wa-r"><button class="btn b-pri" type="button" id="lwaCopy">Copy message</button><button class="btn b-grey" type="button" id="lwaOpen">Open WhatsApp</button></div>`;
+  $('#lwaT').textContent=waMsg(cur,LWA.l);
+  $('#lwaM').onchange=e=>{LWA.m=e.target.value;drawLvWa()};
+  $$('[data-lwl]').forEach(b=>b.onclick=()=>{LWA.l=b.dataset.lwl;LS.set('jkWaLang',LWA.l);drawLvWa()});
+  $('#lwaCopy').onclick=async()=>{const t=waMsg(cur,LWA.l);try{await navigator.clipboard.writeText(t);toast('Copied – paste it in WhatsApp')}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('Copied – paste it in WhatsApp')}};
+  $('#lwaOpen').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(waMsg(cur,LWA.l)),'_blank');
 }
+/* ========== Doctor leaves card: month calendar + one message (text or picture) for WhatsApp ========== */
+const DL={doc:LS.get('jkDlDoc')||'HJ',month:null,lang:LS.get('jkDlLang')||'en'};
+const DLC={LEAVE:'#E2725B',DESK:'#F2A65A',OFF:'#EFA08C',SUN:'#F4D9D3',HOL:'#F9E08B',OPD:'#E7F0E8',NO:'#EFE9DC'};
+function dlDay(doc,ds,pub){                       // what one day looks like (same rules as Patient Search and the phone)
+  const D=S.data||{},set=(((D.daysets||{})[doc.id])||{})[ds]||{},hol=(D.holidays||{})[ds],[y,m,d]=ds.split('-').map(Number),wd=new Date(y,m-1,d).getDay();
+  const ss=doc.mode==='token'?((doc.sessions||{})[wd]||[]):[];
+  if(set.leave)return pub?{fill:DLC.LEAVE,fg:'#fff',lab:'Leave',halves:[]}:{fill:set.by==='desk'?DLC.DESK:DLC.LEAVE,fg:set.by==='desk'?'#5A2E00':'#fff',lab:set.by==='desk'?'Leave':'Leave 🔒',halves:[]};
+  const halves=[];let lab=hol||'',fill=hol?DLC.HOL:DLC.OPD,fg=hol?'#6B5200':'#1F5C42';
+  if(doc.mode==='token'&&!ss.length){fill=wd===0?DLC.SUN:DLC.NO;fg=wd===0?'#9C4A3B':'#A39A87';lab=lab||'No OPD'}
+  ss.forEach((s,i)=>{const A=toMin(s[0]),Z=toMin(s[1]),mine=(set.blocks||[]).filter(b=>b.from<Z&&b.to>A);if(!mine.length)return;
+    const two=ss.length>1,t0=two?i*50:0,h0=two?50:100,all=mine.some(b=>b.from<=A&&b.to>=Z),cut=all?A:Math.min(...mine.map(b=>b.from)),fr=(cut-A)/Math.max(Z-A,1);
+    halves.push({top:t0+h0*fr,h:h0*(1-fr),early:!all});lab=all?(i===1?'Eve off':(two?'Aft off':'Off')):'→'+fmtMin(cut).replace(':00','').replace(' ','')});
+  return{fill,fg,lab,halves};
+}
+function drawDL(){
+  if(!S.data||!$('#dlCal'))return;
+  const docs=DOCS;if(!docs.some(d=>d.id===DL.doc))DL.doc=docs[0].id;
+  $('#dlDoc').innerHTML=docs.map(d=>`<option value="${d.id}" ${d.id===DL.doc?'selected':''}>${esc(d.short)}</option>`).join('');
+  const doc=docs.find(d=>d.id===DL.doc),t=iso(new Date());if(!DL.month)DL.month=t.slice(0,7);
+  const[y,m]=DL.month.split('-').map(Number),first=new Date(y,m-1,1),n=new Date(y,m,0).getDate();
+  $('#dlTitle').textContent=first.toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+  let h=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((w,i)=>`<div class="w${i?'':' su'}">${w}</div>`).join('')+'<div class="dl-c out"></div>'.repeat(first.getDay());
+  for(let d=1;d<=n;d++){const ds=iso(new Date(y,m-1,d)),x=dlDay(doc,ds);
+    h+=`<div class="dl-c${ds<t?' past':''}${ds===t?' tod':''}" style="background:${x.fill};color:${x.fg}" title="${esc(niceDate(ds)+(x.lab?' · '+x.lab:''))}">${x.halves.map(q=>`<i style="top:${q.top}%;height:${q.h}%;background:${DLC.OFF};${q.early?'background-image:repeating-linear-gradient(45deg,transparent 0 3px,rgba(255,255,255,.55) 3px 6px)':''}"></i>`).join('')}<b>${d}</b><small>${esc(x.lab)}</small></div>`}
+  $('#dlCal').innerHTML=h;
+  $$('[data-dll]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dll===DL.lang));
+  $('#dlMsg').textContent=dlText()||'No leave or OPD changes for '+doc.short+' in this month.';
+}
+function dlItem(){return(((S.data||{}).summaries||{})[DL.doc]||[]).find(x=>x.month===DL.month)}
+function dlText(){const x=dlItem();return x?(DL.lang==='ta'?x.ta:DL.lang==='both'?x.en+'\n\n'+x.ta:x.en):''}
+/* the picture: the month calendar + the message, ready to paste into WhatsApp */
+function dlCanvas(){
+  const doc=DOCS.find(d=>d.id===DL.doc),[y,m]=DL.month.split('-').map(Number),first=new Date(y,m-1,1),n=new Date(y,m,0).getDate();
+  const W=1080,P=48,cw=(W-2*P)/7,chh=118,weeks=Math.ceil((first.getDay()+n)/7),lines=(dlText()||'No leave or OPD changes in this month.').replace(/\*/g,'').split('\n');
+  const cv=document.createElement('canvas'),c=cv.getContext('2d'),F='"Segoe UI","Nirmala UI",system-ui,sans-serif';
+  c.font='30px '+F;const wrap=[];lines.forEach(l=>{if(!l){wrap.push('');return}let cur='';l.split(' ').forEach(w=>{const tr=cur?cur+' '+w:w;if(c.measureText(tr).width>W-2*P-20&&cur){wrap.push(cur);cur=w}else cur=tr});wrap.push(cur)});
+  const calTop=250,calH=50+weeks*chh,msgTop=calTop+calH+130;cv.width=W;cv.height=msgTop+wrap.length*44+50;
+  c.fillStyle='#F7F2E6';c.fillRect(0,0,W,cv.height);
+  c.fillStyle='#1F5C42';c.fillRect(0,0,W,190);
+  c.fillStyle='#fff';c.font='700 34px '+F;c.fillText('JK Institute of Neurology, Madurai',P,70);
+  c.font='800 54px '+F;c.fillText(doc.name,P,140);
+  c.fillStyle='#1F5C42';c.font='800 44px '+F;c.fillText('OPD calendar · '+first.toLocaleDateString('en-IN',{month:'long',year:'numeric'}),P,232);
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach((w,i)=>{c.fillStyle=i?'#6F695C':'#B5523F';c.font='800 26px '+F;c.textAlign='center';c.fillText(w,P+i*cw+cw/2,calTop+36)});c.textAlign='left';
+  const rr=(x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+  for(let d=1;d<=n;d++){const k=first.getDay()+d-1,cx=P+(k%7)*cw+4,cy=calTop+50+Math.floor(k/7)*chh+4,w=cw-8,h=chh-8,x=dlDay(doc,iso(new Date(y,m-1,d)),true);
+    c.save();rr(cx,cy,w,h,14);c.fillStyle=x.fill;c.fill();c.clip();
+    x.halves.forEach(q=>{c.fillStyle=DLC.OFF;c.fillRect(cx,cy+h*q.top/100,w,h*q.h/100)});c.restore();
+    c.fillStyle=x.fg;c.font='800 34px '+F;c.fillText(String(d),cx+12,cy+42);
+    if(x.lab){c.font='700 19px '+F;let s=x.lab;while(c.measureText(s).width>w-14&&s.length>3)s=s.slice(0,-2);c.textAlign='right';c.fillText(s,cx+w-8,cy+h-12);c.textAlign='left'}}
+  let lx=P;c.font='600 22px '+F;[[DLC.LEAVE,'Leave'],[DLC.OFF,'OPD off (top = afternoon, bottom = evening)'],[DLC.SUN,'Sunday – no OPD'],[DLC.HOL,'Holiday']].forEach(([col,t])=>{c.fillStyle=col;rr(lx,calTop+calH+22,24,24,5);c.fill();c.fillStyle='#6F695C';c.fillText(t,lx+32,calTop+calH+42);lx+=c.measureText(t).width+64});
+  c.fillStyle='#26241F';c.font='30px '+F;wrap.forEach((l,i)=>{c.font=(i===0?'800 ':'')+'30px '+F;c.fillText(l,P,msgTop+i*44)});
+  return cv;
+}
+const dlBlob=()=>new Promise(r=>dlCanvas().toBlob(r,'image/png'));
+$('#dlDoc').onchange=e=>{DL.doc=e.target.value;LS.set('jkDlDoc',DL.doc);drawDL()};
+$$('[data-dlm]').forEach(b=>b.onclick=()=>{const[y,m]=DL.month.split('-').map(Number),d=new Date(y,m-1+ +b.dataset.dlm,1);DL.month=iso(d).slice(0,7);drawDL()});
+$$('[data-dll]').forEach(b=>b.onclick=()=>{DL.lang=b.dataset.dll;LS.set('jkDlLang',DL.lang);drawDL()});
+$('#dlAdd').onclick=()=>{openLeave();LV.doc=DL.doc;drawLeave()};
+$('#dlCopy').onclick=async()=>{const t=dlText();if(!t){toast('No changes in this month');return}try{await navigator.clipboard.writeText(t);toast('Message copied – paste it in WhatsApp')}catch(e){toast('Copy was blocked by the browser')}};
+$('#dlImg').onclick=async()=>{try{const b=await dlBlob();await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);toast('Picture copied – paste it in WhatsApp (Ctrl+V)')}catch(e){$('#dlSave').click()}};
+$('#dlSave').onclick=async()=>{const b=await dlBlob(),a=document.createElement('a'),doc=DOCS.find(d=>d.id===DL.doc);a.href=URL.createObjectURL(b);a.download=`${doc.short} OPD ${DL.month}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Picture saved to Downloads')};
+$('#dlWa').onclick=()=>{const t=dlText();window.open('https://wa.me/?text='+encodeURIComponent(t||''),'_blank')};
 ['lvFrom','lvTo'].forEach(i=>$('#'+i).onchange=()=>{if($('#lvTo').value<$('#lvFrom').value)$('#lvTo').value=$('#lvFrom').value;drawLeave()});
 $('#lvGo').onclick=async()=>{const f=$('#lvFrom').value,t=$('#lvTo').value,d=DOCS.find(x=>x.id===LV.doc);
   if(!f||!t||t<f){$('#lvErr').textContent='Pick the first and last day of leave.';return}
   $('#lvGo').disabled=true;
-  try{const r=await act({action:'leaveRange',consultant:LV.doc,from:f,to:t,leave:true});if(!r.ok)throw 0;
+  try{const r=await act({action:'leaveRange',consultant:LV.doc,from:f,to:t,leave:true,by:'desk'});if(!r.ok)throw 0;
     toast(`${d.short}: leave marked for ${r.days} day(s)`+(r.toInform&&r.toInform.length?` · ${r.toInform.length} patients to inform`:''));await refresh(true);drawLeave()}
   catch(e){$('#lvErr').textContent='Could not save. Check the internet and try again.'}
   $('#lvGo').disabled=false};
