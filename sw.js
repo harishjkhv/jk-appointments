@@ -1,6 +1,6 @@
 // JK appointments: installable + always up to date.
 // Network first: every open loads the newest version from GitHub; the saved copy is used only with no internet.
-const VERSION='2026-12-04.6';
+const VERSION='2026-12-04.7';
 const CACHE='jk-appt-'+VERSION;
 const FILES=['./','index.html','desk.html','manifest.webmanifest','desk.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).catch(()=>{}))});
