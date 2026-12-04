@@ -651,7 +651,7 @@ function upcomingDates(){
 const AV={};   // availability fetched in the background as soon as a doctor is chosen (so the dates appear at once)
 function prefetchAvail(doc){if(doc.mode!=='token'||!CONFIG.apiUrl)return;['new','old'].forEach(ty=>{const k=doc.id+ty;if(!AV[k]||Date.now()-AV[k].t>45000)AV[k]={t:Date.now(),p:api({action:'availability',consultant:doc.id,type:ty}).then(r=>r.days).catch(e=>{delete AV[k];throw e})}})}
 async function getAvailability(doc,type){
-  if(doc.mode==='call') return upcomingDates().map(date=>({date,status:'open',sessions:[]}));
+  if(doc.mode==='call'){const lv=await leaveDates(doc);return upcomingDates().map(date=>lv.has(date)?{date,status:'leave',sessions:[]}:{date,status:'open',sessions:[]})}   // by-appointment doctors: leave days closed
   if(CONFIG.apiUrl){const k=doc.id+type;if(!AV[k]||Date.now()-AV[k].t>45000)prefetchAvail(doc);return await AV[k].p}
   return upcomingDates().map(date=>{
     const day=store.day(doc.id,date);
