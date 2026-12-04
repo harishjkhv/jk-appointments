@@ -131,6 +131,7 @@ a.ph:hover{color:var(--teal)}
 .dl-c i{position:absolute;left:0;right:0}.dl-c.out{visibility:hidden}.dl-c.past{opacity:.45}.dl-c.tod{box-shadow:inset 0 0 0 2px #2F7D5B}
 .dl-leg{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:6px;font-size:11px;color:var(--slate)}
 .dl-leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;background:var(--c)}
+.star{color:#D32F2F;font-weight:900;font-size:1.15em;margin-left:5px;cursor:help}
 .wa-r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.wa-r select{height:38px;border-radius:10px;border:1px solid var(--line);padding:0 8px;font:inherit}
 .login{max-width:380px;margin:12vh auto;padding:0 16px}
 .login .card{padding:24px}
@@ -548,6 +549,7 @@ function render(){
     let k=0;
     const html=items.map(x=>{if(x.g)return gapHtml(x.g,i);if(!['cancelled','no-show','inform','informed'].includes(x.b.status))k++;return rowHtml(x.b,k)}).join('');
     return `<h2>${sessName(i,S.date)} <small>${fmtMin(toMin(ss[0]))} – ${fmtMin(toMin(ss[1]))} · ${rows.length} tokens · ${gaps.length} open slots</small></h2>
+    ${rows.some(b=>b.star)?`<p class="hint" style="margin:0 0 6px"><span class="star" style="margin:0">★</span> = usually takes longer with the doctor. Have a gentle word with them in private before they go in.</p>`:''}
     ${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Token</th><th>Time</th><th>Patient</th><th>Mobile</th><th>Hospital no.</th><th>Status</th><th></th></tr></thead><tbody>
     ${html}</tbody></table></div>`:`<p class="empty">No bookings yet.</p>`}`}).join('');
   bindRows();
@@ -579,7 +581,7 @@ function rowHtml(b,k){
     :['no-show','cancelled'].includes(st)?`<button class="btn b-grey b-sm" data-act="undo" data-row="${b.row}" type="button">Undo</button>`:'';
   const caseCell=b.hosp?`<span class="case">${esc(b.hosp)}</span>`:`<span class="sub">at arrival</span>`;
   return `<tr class="st-${st.replace(' ','-')}"><td class="time">${['cancelled','no-show','inform','informed'].includes(st)?'':k}</td><td class="tok">${esc(b.token)}</td><td class="time">${fmtMin(b.start)}</td>
-   <td><span class="nr ${isNew?'n':'r'}">${isNew?'N':'R'}</span><span class="nm">${esc(b.name)}</span> <span class="sub">${esc(b.age)}/${esc(b.sex)}</span><br><span class="chip ${isNew?'c-new':'c-old'}">${isNew?'New':'Review'}</span> ${b.source==='walk-in'?'<span class="chip c-walk">Walk-in</span>':b.source==='vip'?'<span class="chip c-walk" style="background:#FFE2B8;color:#7a4f06">VIP</span>':''} <span class="sub">${esc(b.place)}</span></td>
+   <td><span class="nr ${isNew?'n':'r'}">${isNew?'N':'R'}</span><span class="nm">${esc(b.name)}</span>${b.star?'<span class="star" title="Usually takes longer with the doctor. A gentle word in private before the consultation helps keep the queue moving.">★</span>':''} <span class="sub">${esc(b.age)}/${esc(b.sex)}</span><br><span class="chip ${isNew?'c-new':'c-old'}">${isNew?'New':'Review'}</span> ${b.source==='walk-in'?'<span class="chip c-walk">Walk-in</span>':b.source==='vip'?'<span class="chip c-walk" style="background:#FFE2B8;color:#7a4f06">VIP</span>':''} <span class="sub">${esc(b.place)}</span></td>
    <td><a class="ph" href="tel:+91${esc(b.phone)}">${esc(b.phone)}</a></td><td>${caseCell}</td>
    <td><span class="chip c-${st.replace(' ','-')}">${st==='inform'?'to inform':st}</span></td><td class="acts-td"><div class="acts">${acts}</div></td></tr>`;
 }

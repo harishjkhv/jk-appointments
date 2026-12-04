@@ -174,16 +174,20 @@
       const stl = { 'with doctor': '▶ With you', arrived: 'Arrived', booked: 'Not here yet', seen: 'Seen', 'no-show': 'No-show' }[b.status] || b.status;
       return `<div class="jks-pt ${b.status === 'with doctor' ? 'wd' : ''} ${done ? 'done' : ''}">
         <span class="jks-nr" style="background:${isN ? '#C62828' : '#2E7D32'}">${isN ? 'N' : 'R'}</span>
-        <div style="flex:1;min-width:0"><div class="nm">${esc(b.name)} <span class="jks-mut">${esc(b.age)}/${esc(b.sex)}</span></div>
+        <div style="flex:1;min-width:0"><div class="nm">${b.star ? '<span style="color:#D32F2F;font-weight:900">★ </span>' : ''}${esc(b.name)} <span class="jks-mut">${esc(b.age)}/${esc(b.sex)}${b.avg ? ' · ~' + b.avg + ' min' : ''}</span></div>
           <div class="mt">${fmt(b.start)} · ${esc(b.token)} · ${esc(b.hosp || 'no hosp. no.')} · ${stl}</div></div>
         ${['booked', 'arrived', 'with doctor'].includes(b.status) ? `<button class="jks-btn p s" data-seen="${b.row}">✓ Seen</button>`
           : b.status === 'seen' ? `<button class="jks-btn s" data-undo="${b.row}">Undo</button>` : ''}</div>`;
     }).join('');
+    const gone = list.filter(b => ['cancelled', 'inform', 'informed'].includes(b.status));
+    const goneHtml = gone.length ? `<div class="jks-card"><h3 style="color:#9c6b5c">Cancelled (${gone.length})</h3>${gone.map(b =>
+      `<div class="mt" style="padding:4px 0">${fmt(b.start)} · ${esc(b.name)} · ${esc(b.phone)}</div>`).join('')}</div>` : '';
     setBody(`<div class="jks-card"><div class="jks-row" style="justify-content:space-between">
         <button class="jks-btn s" id="jksPrev">◀</button><b>${nice(date)}</b><button class="jks-btn s" id="jksNext">▶</button></div>
         <div style="margin-top:8px"><span class="jks-badge" style="background:#C62828">${nN}N</span><span class="jks-badge" style="background:#2E7D32">${live.length - nN}R</span>
         <span class="jks-mut">still to be seen</span></div></div>
-      <div class="jks-card">${rows || '<p class="jks-mut">No appointments for this doctor on this day.</p>'}</div>`);
+      <div class="jks-card">${rows || '<p class="jks-mut">No appointments for this doctor on this day.</p>'}
+        ${list.some(b => b.star) ? '<p class="jks-mut" style="margin:8px 0 0"><span style="color:#D32F2F">★</span> usually takes long · ~min = their usual time with you</p>' : ''}</div>${goneHtml}`);
     $('#jksPrev').onclick = () => { st.viewDate = addD(date, -1); load(); };
     $('#jksNext').onclick = () => { st.viewDate = addD(date, 1); load(); };
     $$('[data-seen]').forEach(b => b.onclick = () => post('Marked seen', { action: 'seen', row: +b.dataset.seen }));
