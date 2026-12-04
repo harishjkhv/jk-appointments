@@ -138,6 +138,7 @@ a.ph:hover{color:var(--teal)}
 .login h2{font-size:22px;margin:12px 0 4px;display:block}
 .login input{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:12px;font-size:20px;letter-spacing:.3em;text-align:center;margin:10px 0}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+details.done{margin-top:14px;opacity:.85}details.done summary{cursor:pointer;list-style:none}details.done summary::-webkit-details-marker{display:none}details.done summary h2:before{content:'▸ ';color:var(--muted,#888)}details.done[open] summary h2:before{content:'▾ '}
 </style>
 </head>
 <body>
@@ -436,7 +437,7 @@ setInterval(flushOutbox,20000);
 function applyLocal(body){
   const all=S.data?[...S.data.bookings,...(S.data.toInform||[]),...(S.data.requests||[])]:[];
   const b=body.row?all.find(x=>x.row===body.row):null;
-  const st={arrive:'arrived',cancel:'cancelled',noshow:'no-show',seen:'seen',undo:'booked',informed:'informed',confirmed:'confirmed'}[body.action];
+  const st={arrive:'arrived',cancel:'cancelled',noshow:'no-show',seen:'seen',call:'with doctor',unseen:'arrived',undo:'booked',informed:'informed',confirmed:'confirmed'}[body.action];
   if(b&&st)b.status=st;
   if(body.action==='informed'&&S.data)S.data.toInform=S.data.toInform.filter(x=>x.row!==body.row);
   if(['confirmed','cancel'].includes(body.action)&&S.data)S.data.requests=(S.data.requests||[]).filter(x=>x.row!==body.row);
@@ -461,6 +462,7 @@ async function act(body){
   switch(body.action){
     case 'arrive': if(!body.hosp)return {ok:false,error:'hosp'}; b.status='arrived';b.hosp=body.hosp;b.caseNo=body.hosp;break;
     case 'cancel': b.status='cancelled';break; case 'noshow': b.status='no-show';break; case 'seen': b.status='seen';break;
+    case 'call': b.status='with doctor';break; case 'unseen': b.status='arrived';break;
     case 'undo': b.status='booked';break; case 'informed': b.status='informed';break; case 'confirmed': b.status='confirmed';break;
     case 'caseno': b.caseNo=body.caseNo;break;
     case 'verified': break;
@@ -543,7 +545,7 @@ function render(){
   const sessions=sessFor(doc,S.date);
   if(!sessions.length){$('#queue').innerHTML=`<p class="empty">${doc.name} has no OPD on ${niceDate(S.date)}.</p>`}
   else $('#queue').innerHTML=sessions.map((ss,i)=>{
-    const rows=list.filter(b=>b.s===i).sort((a,b)=>a.start-b.start||a.n-b.n);
+    const rows=list.filter(b=>b.s===i&&b.status!=='seen').sort((a,b)=>a.start-b.start||a.n-b.n);
     const gaps=gapsIn(rows,toMin(ss[0]),5);
     const items=[...rows.map(b=>({t:b.start,b})),...gaps.map(g=>({t:g.from-0.001,g}))].sort((a,b)=>a.t-b.t);
     let k=0;
@@ -552,6 +554,10 @@ function render(){
     ${rows.some(b=>b.star)?`<p class="hint" style="margin:0 0 6px"><span class="star" style="margin:0">★</span> = usually takes longer with the doctor. Have a gentle word with them in private before they go in.</p>`:''}
     ${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Token</th><th>Time</th><th>Patient</th><th>Mobile</th><th>Hospital no.</th><th>Status</th><th></th></tr></thead><tbody>
     ${html}</tbody></table></div>`:`<p class="empty">No bookings yet.</p>`}`}).join('');
+  {const done=list.filter(b=>b.status==='seen').sort((a,b)=>a.s-b.s||a.start-b.start);   /* finished patients leave the queue */
+   if(done.length&&sessions.length)$('#queue').insertAdjacentHTML('beforeend',`<details class="done"><summary><h2 style="display:inline">Completed <small>${done.length} finished</small></h2></summary>
+    <div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Token</th><th>Time</th><th>Patient</th><th>Mobile</th><th>Hospital no.</th><th>Status</th><th></th></tr></thead><tbody>
+    ${done.map(b=>rowHtml(b,'')).join('')}</tbody></table></div></details>`)}
   bindRows();
   // inform
   const inf=D.toInform||[];$('#informN').textContent=inf.length;$('#informCard').style.boxShadow=inf.length?'0 0 0 2px var(--red)':'';
@@ -577,13 +583,15 @@ function rowHtml(b,k){
   const nS=sessFor(DOCS.find(d=>d.id===b.cid),b.date||S.date).length;
   const shift=st==='booked'&&nS>1?`<button class="btn b-grey b-sm" data-shift="${b.row}" type="button">${b.s===0?'→ Evening':'→ Afternoon'}</button>`:'';
   const acts=st==='booked'?`${shift}<button class="btn b-ok b-sm" data-act="arrive" data-row="${b.row}" type="button">Arrived</button><button class="btn b-grey b-sm" data-act="noshow" data-row="${b.row}" type="button">No-show</button><button class="btn b-red b-sm" data-act="cancel" data-row="${b.row}" type="button">Cancel</button>`
-    :(st==='arrived'||st==='with doctor')?`<button class="btn b-grey b-sm" data-act="seen" data-row="${b.row}" type="button">Seen</button><button class="btn b-grey b-sm" data-move="${b.row}" type="button">Move up</button><button class="btn b-grey b-sm" data-act="undo" data-row="${b.row}" type="button">Undo</button>`
+    :st==='arrived'?`<button class="btn b-ok b-sm" data-act="call" data-row="${b.row}" type="button">▶ Call in</button><button class="btn b-grey b-sm" data-move="${b.row}" type="button">Move up</button><button class="btn b-grey b-sm" data-act="undo" data-row="${b.row}" type="button">Undo</button>`
+    :st==='with doctor'?`<button class="btn b-ok b-sm" data-act="seen" data-row="${b.row}" type="button">■ Finish</button><button class="btn b-grey b-sm" data-act="unseen" data-row="${b.row}" type="button">Back to waiting</button>`
+    :st==='seen'?`<button class="btn b-grey b-sm" data-act="unseen" data-row="${b.row}" type="button">Undo finish</button>`
     :['no-show','cancelled'].includes(st)?`<button class="btn b-grey b-sm" data-act="undo" data-row="${b.row}" type="button">Undo</button>`:'';
   const caseCell=b.hosp?`<span class="case">${esc(b.hosp)}</span>`:`<span class="sub">at arrival</span>`;
   return `<tr class="st-${st.replace(' ','-')}"><td class="time">${['cancelled','no-show','inform','informed'].includes(st)?'':k}</td><td class="tok">${esc(b.token)}</td><td class="time">${fmtMin(b.start)}</td>
    <td><span class="nr ${isNew?'n':'r'}">${isNew?'N':'R'}</span><span class="nm">${esc(b.name)}</span>${b.star?'<span class="star" title="Usually takes longer with the doctor. A gentle word in private before the consultation helps keep the queue moving.">★</span>':''} <span class="sub">${esc(b.age)}/${esc(b.sex)}</span><br><span class="chip ${isNew?'c-new':'c-old'}">${isNew?'New':'Review'}</span> ${b.source==='walk-in'?'<span class="chip c-walk">Walk-in</span>':b.source==='vip'?'<span class="chip c-walk" style="background:#FFE2B8;color:#7a4f06">VIP</span>':''} <span class="sub">${esc(b.place)}</span></td>
    <td><a class="ph" href="tel:+91${esc(b.phone)}">${esc(b.phone)}</a></td><td>${caseCell}</td>
-   <td><span class="chip c-${st.replace(' ','-')}">${st==='inform'?'to inform':st}</span></td><td class="acts-td"><div class="acts">${acts}</div></td></tr>`;
+   <td><span class="chip c-${st.replace(' ','-')}">${st==='inform'?'to inform':st==='seen'?'finished':st}</span></td><td class="acts-td"><div class="acts">${acts}</div></td></tr>`;
 }
 function bindRows(){
   $$('#queue [data-act]').forEach(b=>b.onclick=()=>b.dataset.act==='arrive'?arriveDlg(+b.dataset.row):doAct(b.dataset.act,+b.dataset.row));
