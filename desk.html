@@ -306,6 +306,17 @@ details.done{margin-top:14px;opacity:.85}details.done summary{cursor:pointer;lis
     <div class="foot"><button class="btn b-grey" type="button" data-close>Cancel</button></div></div>
 </div>
 
+<!-- reschedule: same doctor, another date -->
+<div class="dlg" id="rsDlg" hidden role="dialog" aria-modal="true" aria-labelledby="rsH">
+  <div class="box" style="width:min(560px,100%)"><h3 id="rsH">Reschedule</h3>
+    <p class="sub" id="rsP"></p>
+    <div class="fg"><label>New date<input type="date" id="rsDate"></label><label id="rsSessL">Session<select id="rsSess"></select></label></div>
+    <p class="sub" id="rsInfo" style="margin-top:6px"></p>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px"><input type="checkbox" id="rsForce"> If that session is full, add at the end anyway</label>
+    <div class="err" id="rsErr"></div>
+    <div class="foot"><button class="btn b-grey" type="button" data-close>Cancel</button><button class="btn b-pri" type="button" id="rsGo">Move to this date</button></div></div>
+</div>
+
 <!-- change consultant (booked under the wrong doctor) -->
 <div class="dlg" id="chgDlg" hidden role="dialog" aria-modal="true" aria-labelledby="chgH">
   <div class="box" style="width:min(640px,100%)"><h3 id="chgH">Change doctor</h3>
@@ -480,6 +491,7 @@ async function act(body){
     case 'caseno': b.caseNo=body.caseNo;break;
     case 'verified': break;
     case 'leaveRange': {demo.leaves=demo.leaves||{};const L2=new Set(demo.leaves[body.consultant]||[]);for(let d=body.from;d<=body.to;d=addDays(d,1)){if(body.leave)L2.add(d);else L2.delete(d)}demo.leaves[body.consultant]=[...L2].sort();return {ok:true,days:Math.round((new Date(body.to)-new Date(body.from))/864e5)+1,toInform:[],callAgain:[]}}
+    case 'resched': {b.date=body.date;b.status=b.status==='request'?'request':'booked';demo.toInform=demo.toInform.filter(x=>x!==b);if(!demo.bookings.includes(b))demo.bookings.push(b);return {ok:true,date:body.date,start:b.start||750,n:b.n||1,token:b.token||'AB1234',mode:(DOCS.find(d=>d.id===b.cid)||{}).mode||'token',status:b.status}}
     case 'changeDoc': {const to=DOCS.find(d=>d.id===body.consultant);b.cid=to.id;if(to.mode==='token'){const s2=+body.session||0,ss=sessFor(to,b.date)[s2],mine=demo.bookings.filter(x=>x.date===b.date&&x.cid===to.id&&x.s===s2&&x!==b);b.s=s2;b.start=Math.max(toMin(ss[0]),...mine.map(x=>x.start+x.dur));if(b.status==='request'||b.status==='confirmed')b.status='booked'}else{b.s=-1;if(b.status==='booked')b.status='confirmed';b.start=0}return {ok:true,start:b.start,token:b.token,mode:to.mode}}
     case 'shiftSess': {const doc=DOCS.find(d=>d.id===b.cid),ss=sessFor(doc,b.date)[body.toSession],mine=demo.bookings.filter(x=>x.date===b.date&&x.cid===b.cid&&x.s===body.toSession);b.s=body.toSession;b.start=Math.max(toMin(ss[0]),...mine.map(x=>x.start+x.dur));return {ok:true,start:b.start}}
     case 'deskbook': {const doc=DOCS.find(d=>d.id===body.consultant),s=+body.session,mine=demo.bookings.filter(x=>x.date===body.date&&x.cid===doc.id&&x.s===s);
@@ -587,7 +599,7 @@ function render(){
   const inf=D.toInform||[];$('#informN').textContent=inf.length;$('#informCard').style.boxShadow=inf.length?'0 0 0 2px var(--red)':'';
   $('#inform').innerHTML=inf.length?inf.map(b=>{const d=DOCS.find(x=>x.id===b.cid);const msg=`Dear ${b.name}, your appointment (token ${b.token}) with ${d?d.name:''} on ${niceDate(b.date)} has been cancelled because the doctor is unavailable. Please call ${CONFIG.clinicPhone} to rebook. Sorry for the trouble. — ${CONFIG.clinicName}\n\nவணக்கம் ${b.name}, ${niceDate(b.date)} அன்று உங்கள் முன்பதிவு (டோக்கன் ${b.token}) மருத்துவர் இல்லாததால் ரத்து செய்யப்பட்டது. மீண்டும் பதிவு செய்ய ${CONFIG.clinicPhone} அழைக்கவும்.`;
     return `<div class="item"><div class="row"><span><span class="nm">${esc(b.name)}</span> <span class="sub">${esc(b.token)} · ${d?d.short:''} · ${niceDate(b.date)}</span></span><a class="ph" href="tel:+91${esc(b.phone)}">${esc(b.phone)}</a></div>
-      <div class="acts" style="justify-content:flex-start"><a class="btn b-ok b-sm" target="_blank" rel="noopener" href="https://wa.me/91${esc(b.phone)}?text=${encodeURIComponent(msg)}">WhatsApp</a><button class="btn b-grey b-sm" type="button" data-act="informed" data-row="${b.row}">Informed</button></div></div>`}).join(''):`<p class="empty">Nobody to inform.</p>`;
+      <div class="acts" style="justify-content:flex-start"><a class="btn b-ok b-sm" target="_blank" rel="noopener" href="https://wa.me/91${esc(b.phone)}?text=${encodeURIComponent(msg)}">WhatsApp</a><button class="btn b-grey b-sm" type="button" data-act="informed" data-row="${b.row}">Informed</button><button class="btn b-pri b-sm" type="button" data-rs="${b.row}">Reschedule</button></div></div>`}).join(''):`<p class="empty">Nobody to inform.</p>`;
   // far bookings to verify
   const vf=D.toVerify||[];$('#vfN').textContent=vf.length;$('#vfCard').hidden=!vf.length;
   $('#verify').innerHTML=vf.map(b=>{const d=DOCS.find(x=>x.id===b.cid);return `<div class="item"><div class="row"><span><span class="nm">${esc(b.name)}</span> <span class="sub">${esc(b.token)} · ${d?d.short:''} · ${niceDate(b.date)} · ${fmtMin(b.start)}</span></span><a class="ph" href="tel:+91${esc(b.phone)}">${esc(b.phone)}</a></div>
@@ -595,10 +607,11 @@ function render(){
   // requests
   const req=D.requests||[];$('#reqN').textContent=req.length;
   $('#requests').innerHTML=req.length?req.map(b=>{const d=DOCS.find(x=>x.id===b.cid);return `<div class="item"><div class="row"><span><span class="nm">${esc(b.name)}</span> <span class="sub">${esc(b.age)}/${esc(b.sex)} · ${d?d.short:''} · wants ${niceDate(b.date)}</span></span><a class="ph" href="tel:+91${esc(b.phone)}">${esc(b.phone)}</a></div>
-    <div class="acts" style="justify-content:flex-start"><button class="btn b-ok b-sm" type="button" data-act="confirmed" data-row="${b.row}">Confirmed</button><button class="btn b-red b-sm" type="button" data-act="cancel" data-row="${b.row}">Not needed</button></div></div>`}).join(''):`<p class="empty">No requests waiting.</p>`;
+    <div class="acts" style="justify-content:flex-start"><button class="btn b-ok b-sm" type="button" data-act="confirmed" data-row="${b.row}">Confirmed</button><button class="btn b-red b-sm" type="button" data-act="cancel" data-row="${b.row}">Not needed</button><button class="btn b-grey b-sm" type="button" data-rs="${b.row}">Other date</button></div></div>`}).join(''):`<p class="empty">No requests waiting.</p>`;
   try{drawDL()}catch(e){console.error(e)}
   $('#blocked').textContent=(D.blockedPhones||[]).length?'Blocked: '+D.blockedPhones.join(', '):'';
   $$('.side [data-act]').forEach(b=>b.onclick=()=>doAct(b.dataset.act,+b.dataset.row));
+  $$('[data-rs]').forEach(b=>b.onclick=()=>rsDlg(+b.dataset.rs));
 }
 function gapHtml(g,s){return `<tr class="gap"><td>＋</td><td colspan="5"><b>Open slot</b> <span class="time">${fmtMin(g.from)}</span> <span class="sub">kept free for VIP / known patients · ${Math.round(g.to-g.from)} min</span></td><td></td>
   <td class="acts-td"><div class="acts"><button class="btn b-amb b-sm" type="button" data-vip="${s}|${g.from}">Add patient here</button></div></td></tr>`}
@@ -608,13 +621,14 @@ function rowHtml(b,k){
   const shift=st==='booked'&&nS>1?`<button class="btn b-grey b-sm" data-shift="${b.row}" type="button">${b.s===0?'→ Evening':'→ Afternoon'}</button>`:'';
   const isCallDoc=(DOCS.find(d=>d.id===b.cid)||{}).mode==='call';
   const chg=['booked','arrived','with doctor','request','confirmed'].includes(st)?`<button class="btn b-grey b-sm" data-chg="${b.row}" type="button" title="Booked under the wrong doctor">Change doctor</button>`:'';
+  const rs=['booked','request','confirmed','no-show','cancelled','inform','informed'].includes(st)?`<button class="btn b-grey b-sm" data-rs="${b.row}" type="button" title="Same doctor, another date">Reschedule</button>`:'';
   const acts=(st==='request'?`<button class="btn b-ok b-sm" data-act="confirmed" data-row="${b.row}" type="button">Confirmed</button><button class="btn b-red b-sm" data-act="cancel" data-row="${b.row}" type="button">Not needed</button>`
     :st==='confirmed'?`<button class="btn b-ok b-sm" data-act="arrive" data-row="${b.row}" type="button">Arrived</button><button class="btn b-grey b-sm" data-act="noshow" data-row="${b.row}" type="button">No-show</button><button class="btn b-red b-sm" data-act="cancel" data-row="${b.row}" type="button">Cancel</button>`
     :st==='booked'?`${shift}<button class="btn b-ok b-sm" data-act="arrive" data-row="${b.row}" type="button">Arrived</button><button class="btn b-grey b-sm" data-act="noshow" data-row="${b.row}" type="button">No-show</button><button class="btn b-red b-sm" data-act="cancel" data-row="${b.row}" type="button">Cancel</button>`
     :st==='arrived'?`<button class="btn b-ok b-sm" data-act="call" data-row="${b.row}" type="button">▶ Call in</button>${isCallDoc?'':`<button class="btn b-grey b-sm" data-move="${b.row}" type="button">Move up</button>`}<button class="btn b-grey b-sm" data-act="undo" data-row="${b.row}" type="button">Undo</button>`
     :st==='with doctor'?`<button class="btn b-ok b-sm" data-act="seen" data-row="${b.row}" type="button">■ Finish</button><button class="btn b-grey b-sm" data-act="unseen" data-row="${b.row}" type="button">Back to waiting</button>`
     :st==='seen'?`<button class="btn b-grey b-sm" data-act="unseen" data-row="${b.row}" type="button">Undo finish</button>`
-    :['no-show','cancelled'].includes(st)?`<button class="btn b-grey b-sm" data-act="undo" data-row="${b.row}" type="button">Undo</button>`:'')+chg;
+    :['no-show','cancelled'].includes(st)?`<button class="btn b-grey b-sm" data-act="undo" data-row="${b.row}" type="button">Undo</button>`:'')+rs+chg;
   const caseCell=b.hosp?`<span class="case">${esc(b.hosp)}</span>`:`<span class="sub">at arrival</span>`;
   return `<tr class="st-${st.replace(' ','-')}"><td class="time">${['cancelled','no-show','inform','informed'].includes(st)?'':k}</td><td class="tok">${esc(b.token)||'—'}</td><td class="time">${b.start>0?fmtMin(b.start):'—'}</td>
    <td><span class="nr ${isNew?'n':'r'}">${isNew?'N':'R'}</span><span class="nm">${esc(b.name)}</span>${b.star?'<span class="star" title="Usually takes longer with the doctor. A gentle word in private before the consultation helps keep the queue moving.">★</span>':''} <span class="sub">${esc(b.age)}/${esc(b.sex)}</span><br><span class="chip ${isNew?'c-new':'c-old'}">${isNew?'New':'Review'}</span> ${b.source==='walk-in'?'<span class="chip c-walk">Walk-in</span>':b.source==='vip'?'<span class="chip c-walk" style="background:#FFE2B8;color:#7a4f06">VIP</span>':''} <span class="sub">${esc(b.place)}</span></td>
@@ -886,6 +900,41 @@ $('#wGo').onclick=async()=>{
   $('#wGo').disabled=false;
 };
 $('#walkBtn').onclick=()=>openWalk();$('#walkTop').onclick=()=>openWalk();
+/* ========== reschedule (same doctor, another date) ========== */
+const RS={row:0,b:null};
+function rsDlg(row){
+  const b=[...S.data.bookings,...(S.data.toInform||[]),...(S.data.requests||[])].find(x=>x.row===row);if(!b)return;RS.row=row;RS.b=b;
+  const d=DOCS.find(x=>x.id===b.cid)||{name:b.cid,short:b.cid};
+  $('#rsH').textContent=`Reschedule ${b.name}`;
+  $('#rsP').textContent=`${d.name} · now ${niceDate(b.date||S.date)}${b.token?' · token '+b.token:''}. Pick the new date (same doctor):`;
+  const t0=new Date(),min=new Date(t0.getTime()-t0.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  $('#rsDate').min=min;$('#rsDate').value='';$('#rsForce').checked=false;$('#rsErr').textContent='';$('#rsInfo').textContent='';
+  $('#rsSessL').hidden=true;$('#rsDlg').hidden=false;$('#rsDate').focus();
+}
+$('#rsDate').addEventListener('change',()=>{
+  const b=RS.b,d=DOCS.find(x=>x.id===b.cid),date=$('#rsDate').value;$('#rsErr').textContent='';if(!date||!d)return;
+  const lv=((S.data.leaves||{})[d.id]||[]).includes(date),db=((S.data.doubts||{})[d.id]||[]).includes(date),hol=(S.data.holidays||{})[date];
+  const ss=d.mode==='token'?sessFor(d,date):[];
+  $('#rsSessL').hidden=ss.length<2;
+  $('#rsSess').innerHTML=ss.map((x,i)=>`<option value="${i}">${sessName(i,date)} (${fmtMin(toMin(x[0]))}–${fmtMin(toMin(x[1]))})</option>`).join('');
+  if(ss.length&&b.s>=0&&b.s<ss.length)$('#rsSess').value=String(b.s);
+  $('#rsInfo').textContent=lv?`${d.short} is on leave on ${niceDate(date)} - pick another date.`:d.mode==='token'&&!ss.length?`No OPD for ${d.short} on ${niceDate(date)}.`
+    :(db?'Doctor marked this date as doubtful (?). ':'')+(hol?`Public holiday (${hol}). `:'')+niceDate(date);
+  $('#rsGo').disabled=lv||(d.mode==='token'&&!ss.length);
+});
+$('#rsGo').onclick=async()=>{
+  const b=RS.b,d=DOCS.find(x=>x.id===b.cid),date=$('#rsDate').value;
+  if(!date){$('#rsErr').textContent='Pick the new date.';return}
+  $('#rsGo').disabled=true;
+  try{const r=await act({action:'resched',row:RS.row,date,session:$('#rsSessL').hidden?'':$('#rsSess').value,force:$('#rsForce').checked});
+    if(!r||!r.ok){$('#rsErr').textContent=r&&r.error==='leave'?`${d.short} is on leave that day.`:r&&r.error==='closed'?'No OPD that day.':r&&r.error==='date'?'Pick today or a later date.':r&&['full','stopped'].includes(r.status)?'That session is full. Try the other session, another date, or tick "add at the end anyway".':'Could not move. Check the internet and try again.';$('#rsGo').disabled=false;return}
+    $('#rsDlg').hidden=true;toast(`${b.name} moved to ${niceDate(date)}`);
+    const when=r.mode==='token'?` at about ${fmtMin(r.start)} (token ${r.token})`:' (the clinic will confirm the time)';
+    if(b.phone)window.open(`https://wa.me/91${b.phone}?text=${encodeURIComponent(`Dear ${b.name}, your appointment at ${CONFIG.clinicName} with ${d.name} has been moved to ${niceDate(date)}${when}. Please call ${CONFIG.clinicPhone} if this does not suit you.\n\nவணக்கம் ${b.name}, ${d.name} அவர்களுடனான உங்கள் முன்பதிவு ${niceDate(date)} அன்றுக்கு மாற்றப்பட்டுள்ளது${r.mode==='token'?' (டோக்கன் '+r.token+')':''}. — ${CONFIG.clinicName}`)}`,'_blank');
+    refresh(true);
+  }catch(e){$('#rsErr').textContent='Could not move. Check the internet and try again.'}
+  $('#rsGo').disabled=false;
+};
 /* ========== change doctor ========== */
 const CH={row:0,to:null};
 function chgDlg(row){
