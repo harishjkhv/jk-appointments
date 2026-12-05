@@ -65,6 +65,8 @@
   .jks-pt .nm{font-weight:700;font-size:15px}.jks-pt .mt{font-size:12px;color:var(--muted,#6F695C)}
   .jks-pt.wd{background:#E7F0E8;border-radius:12px;padding:9px 8px}
   .jks-pt.done{opacity:.55}
+  .jks-cf{height:28px!important;font-size:12px!important;padding:0 9px!important;margin:0 2px;vertical-align:1px}.jks-fin{background:#B5523F!important;color:#fff!important}
+  .jks-c .q{position:absolute;top:2px;right:5px;color:#C0392B;font-weight:900;font-size:14px}
   .jks-wa{white-space:pre-wrap;font:13.5px/1.45 system-ui,sans-serif;background:#E7F6E4;border-radius:12px;padding:10px 12px;margin:8px 0;max-height:320px;overflow:auto;border:1px solid #CFE6CA}
   .jks-seg{display:inline-flex;background:#EDE4D0;border-radius:999px;padding:3px}.jks-seg button{border:0;background:none;border-radius:999px;height:30px;padding:0 12px;font:inherit;font-weight:700;font-size:13px}.jks-seg button[aria-pressed=true]{background:#fff;color:#1F5C42}
   .jks-badge{display:inline-block;border-radius:999px;color:#fff;font-weight:800;font-size:12px;padding:2px 8px;margin-left:4px}
@@ -114,6 +116,7 @@
   /* ---------------- helpers (same rules as the PC) ---------------- */
   const docs = () => Object.fromEntries(Object.entries((st.data && st.data.consultants) || {}).filter(([, v]) => v.mode === 'token'));
   const leaves = () => (((st.data || {}).leaves || {})[st.doc] || []);
+  const doubts = () => (((st.data || {}).doubts || {})[st.doc] || []);
   const daySet = d => ((((st.data || {}).daysets || {})[st.doc]) || {})[d] || {};
   const hol = d => ((st.data || {}).holidays || {})[d];
   const sums = () => (((st.data || {}).summaries || {})[st.doc] || []);
@@ -169,34 +172,49 @@
     const date = st.data.date, list = (st.data.bookings || []).filter(b => b.cid === st.doc).sort((a, b) => a.s - b.s || a.start - b.start);
     const live = list.filter(b => ['booked', 'arrived', 'with doctor'].includes(b.status));
     const nN = live.filter(b => b.type === 'new').length;
-    const rows = list.filter(b => !['cancelled', 'inform', 'informed'].includes(b.status)).map(b => {
+    const seenL = list.filter(b => b.status === 'seen');
+    const rows = list.filter(b => !['cancelled', 'inform', 'informed', 'seen'].includes(b.status)).map(b => {
       const isN = b.type === 'new', done = b.status === 'seen' || b.status === 'no-show';
       const stl = { 'with doctor': '▶ With you', arrived: 'Arrived', booked: 'Not here yet', seen: 'Seen', 'no-show': 'No-show' }[b.status] || b.status;
       return `<div class="jks-pt ${b.status === 'with doctor' ? 'wd' : ''} ${done ? 'done' : ''}">
         <span class="jks-nr" style="background:${isN ? '#C62828' : '#2E7D32'}">${isN ? 'N' : 'R'}</span>
-        <div style="flex:1;min-width:0"><div class="nm">${b.star ? '<span style="color:#D32F2F;font-weight:900">★ </span>' : ''}${esc(b.name)} <span class="jks-mut">${esc(b.age)}/${esc(b.sex)}${b.avg ? ' · ~' + b.avg + ' min' : ''}</span></div>
-          <div class="mt">${fmt(b.start)} · ${esc(b.token)} · ${esc(b.hosp || 'no hosp. no.')} · ${stl}</div></div>
-        ${['booked', 'arrived', 'with doctor'].includes(b.status) ? `<button class="jks-btn p s" data-seen="${b.row}">✓ Seen</button>`
-          : b.status === 'seen' ? `<button class="jks-btn s" data-undo="${b.row}">Undo</button>` : ''}</div>`;
+        <div style="flex:1;min-width:0"><div class="nm">${b.star ? '<span style="color:#D32F2F;font-weight:900">★ </span>' : ''}${esc(b.name)}
+            ${['booked', 'arrived'].includes(b.status) ? `<button class="jks-btn p s jks-cf" data-call="${b.row}">▶ Call</button>` : ''}
+            ${['arrived', 'with doctor'].includes(b.status) ? `<button class="jks-btn s jks-cf jks-fin" data-seen="${b.row}">■ Finish</button>` : ''}
+            <span class="jks-mut">${esc(b.age)}/${esc(b.sex)}${b.avg ? ' · ~' + b.avg + ' min' : ''}</span></div>
+          <div class="mt">${fmt(b.start)} · ${esc(b.token)} · ${esc(b.hosp || 'no hosp. no.')} · ${stl}${b.low ? ' · ⏬ low priority' : ''}</div></div>
+        ${b.hosp || b.phone ? `<button class="jks-btn s" data-low="${b.row}" title="Low priority: booked in the last hour of the session">${b.low ? '⏬ on' : '⏬'}</button>` : ''}</div>`;
     }).join('');
     const gone = list.filter(b => ['cancelled', 'inform', 'informed'].includes(b.status));
     const goneHtml = gone.length ? `<div class="jks-card"><h3 style="color:#9c6b5c">Cancelled (${gone.length})</h3>${gone.map(b =>
       `<div class="mt" style="padding:4px 0">${fmt(b.start)} · ${esc(b.name)} · ${esc(b.phone)}</div>`).join('')}</div>` : '';
+    const seenHtml = `<div class="jks-card"><button class="jks-btn s" id="jksSeenT">✓ Seen (${seenL.length}) ${st.showSeen ? '▲' : '▼'}</button>${st.showSeen ? (seenL.length ? seenL.map(b =>
+      `<div class="jks-pt"><div style="flex:1;min-width:0"><div class="nm">${esc(b.name)}</div><div class="mt">${fmt(b.start)} · ${esc(b.token)} · ${esc(b.hosp || '')}</div></div>
+        <button class="jks-btn s" data-unseen="${b.row}">↺ Undo</button></div>`).join('') : '<p class="jks-mut">Nobody finished yet.</p>') : ''}</div>`;
     setBody(`<div class="jks-card"><div class="jks-row" style="justify-content:space-between">
         <button class="jks-btn s" id="jksPrev">◀</button><b>${nice(date)}</b><button class="jks-btn s" id="jksNext">▶</button></div>
         <div style="margin-top:8px"><span class="jks-badge" style="background:#C62828">${nN}N</span><span class="jks-badge" style="background:#2E7D32">${live.length - nN}R</span>
         <span class="jks-mut">still to be seen</span></div></div>
       <div class="jks-card">${rows || '<p class="jks-mut">No appointments for this doctor on this day.</p>'}
-        ${list.some(b => b.star) ? '<p class="jks-mut" style="margin:8px 0 0"><span style="color:#D32F2F">★</span> usually takes long · ~min = their usual time with you</p>' : ''}</div>${goneHtml}`);
+        ${list.some(b => b.star) ? '<p class="jks-mut" style="margin:8px 0 0"><span style="color:#D32F2F">★</span> usually takes long · ~min = their usual time with you</p>' : ''}</div>${seenHtml}${goneHtml}`);
     $('#jksPrev').onclick = () => { st.viewDate = addD(date, -1); load(); };
     $('#jksNext').onclick = () => { st.viewDate = addD(date, 1); load(); };
-    $$('[data-seen]').forEach(b => b.onclick = () => post('Marked seen', { action: 'seen', row: +b.dataset.seen }));
-    $$('[data-undo]').forEach(b => b.onclick = () => post('Undone', { action: 'undo', row: +b.dataset.undo }));
+    const one = (row, st2) => { const x = list.find(y => y.row === row); if (x) x.status = st2; };
+    $$('[data-call]').forEach(b => b.onclick = () => { const cur = list.find(x => x.status === 'with doctor'), row = +b.dataset.call;
+      if (cur && !confirm(`${cur.name} is still with you. Finish ${cur.name} and call the next one?`)) return;
+      if (cur) { one(cur.row, 'seen'); api({}, { action: 'seen', row: cur.row }); }
+      one(row, 'with doctor'); drawToday(); post('Called in', { action: 'call', row }); });
+    $$('[data-seen]').forEach(b => b.onclick = () => { const row = +b.dataset.seen; one(row, 'seen'); drawToday(); post('Finished - moved to ✓ Seen', { action: 'seen', row }); });
+    $$('[data-unseen]').forEach(b => b.onclick = () => { const row = +b.dataset.unseen; one(row, 'arrived'); drawToday(); post('Back to waiting', { action: 'unseen', row }); });
+    $('#jksSeenT').onclick = () => { st.showSeen = !st.showSeen; drawToday(); };
+    $$('[data-low]').forEach(b => b.onclick = () => { const x = list.find(y => y.row === +b.dataset.low); if (!x) return; const on = !x.low;
+      if (!confirm(on ? `Low priority for ${x.name}? From now on their bookings get a slot in the last hour of the session (today's booking is not moved).` : `Normal priority again for ${x.name}?`)) return;
+      post(on ? 'Low priority set' : 'Normal priority', { action: 'lowPrio', consultant: st.doc, hosp: x.hosp || '', phone: x.phone || '', on }); });
   }
 
   /* ---- Leave & OPD ---- */
   function drawLeave() {
-    const t = today(), lim = addD(t, 365), lv = new Set(leaves());
+    const t = today(), lim = addD(t, 365), lv = new Set(leaves()), dbt = new Set(doubts());
     const [y, m] = st.month.split('-').map(Number), first = new Date(y, m - 1, 1), start = first.getDay();   // weeks start on Sunday
     const days = new Date(y, m, 0).getDate();
     let cells = '';
@@ -220,7 +238,7 @@
         });
       }
       const past = ds < t;
-      cells += `<button class="jks-c ${ds === st.day ? 'sel' : ''} ${ds === t ? 'tod' : ''} ${lv.has(ds) ? 'lv' : ''}" data-d="${ds}" style="background:${bg};color:${fg};${past ? 'opacity:.45' : ''}" ${past ? 'disabled' : ''}>${halves}<b>${d}</b><small>${esc(lab)}</small></button>`;
+      cells += `<button class="jks-c ${ds === st.day ? 'sel' : ''} ${ds === t ? 'tod' : ''} ${lv.has(ds) ? 'lv' : ''}" data-d="${ds}" style="background:${bg};color:${fg};${past ? 'opacity:.45' : ''}" ${past ? 'disabled' : ''}>${halves}<b>${d}</b><small>${esc(lab)}</small>${dbt.has(ds) && !lv.has(ds) ? '<span class="q">?</span>' : ''}</button>`;
     }
     // summary by month
     const byM = {}; leaves().forEach(d => (byM[d.slice(0, 7)] = byM[d.slice(0, 7)] || []).push(d));
@@ -235,11 +253,12 @@
       <div class="jks-card"><div class="jks-row" style="justify-content:space-between">
         <button class="jks-btn s" data-mv="-1">◀</button><b style="font-size:17px;color:#1F5C42">${first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</b><button class="jks-btn s" data-mv="1">▶</button></div>
         <div class="jks-cal" style="margin-top:8px">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((w, i) => `<div class="jks-wd ${i === 0 ? 'sun' : ''}">${w}</div>`).join('')}${cells}</div>
-        <div class="jks-leg"><span style="--c:${C.LEAVE}">Leave</span><span style="--c:${C.OFF}">Session off (top = afternoon, bottom = evening)</span><span style="--c:${C.HOL}">Holiday</span><span style="--c:${C.SUN}">Sunday – no OPD</span><span style="--c:${C.OPD}">OPD</span></div></div>
+        <div class="jks-leg"><span style="--c:${C.LEAVE}">Leave</span><span style="--c:${C.OFF}">Session off (top = afternoon, bottom = evening)</span><span style="--c:${C.HOL}">Holiday</span><span style="--c:${C.SUN}">Sunday – no OPD</span><span style="--c:${C.OPD}">OPD</span><span style="--c:transparent"><b style="color:#C0392B">?</b> Doubtful</span></div></div>
       <div class="jks-card" id="jksDay"></div>
       <div class="jks-card"><h3>Mark leave</h3>
         <div class="jks-row"><input class="jks-in" type="date" id="jksF" min="${t}" max="${lim}" value="${st.day || t}"><span>to</span><input class="jks-in" type="date" id="jksT" min="${t}" max="${lim}" value="${st.day || t}"></div>
-        <div class="jks-row" style="margin-top:8px"><button class="jks-btn p" id="jksMark">Mark leave</button><span class="jks-mut">Booked patients go to the desk's "Patients to inform" list.</span></div></div>
+        <div class="jks-row" style="margin-top:8px"><button class="jks-btn p" id="jksMark">Mark leave</button><button class="jks-btn" id="jksDb">? Mark doubtful</button><button class="jks-btn s" id="jksDbX">Clear ?</button></div>
+        <p class="jks-mut" style="margin:6px 0 0">Leave: booked patients go to the desk's "Patients to inform" list. Doubtful (?): patients can still book, but are told you may or may not be available and to confirm with the desk.</p></div>
       <div class="jks-card"><h3>Leave summary</h3>${sumRows || '<p class="jks-mut">No leave marked in the next 12 months.</p>'}
         ${mKeys.length ? `<div class="jks-row" style="margin-top:8px"><select class="jks-in" id="jksMon">${mKeys.map(k => `<option value="${k}" ${k === st.lvMonth ? 'selected' : ''}>${fromIso(k + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</option>`).join('')}</select>
         <button class="jks-btn w" id="jksAll">Cancel all</button></div>${mList}` : ''}</div>
@@ -253,6 +272,11 @@
       if (confirm(`${docs()[st.doc].name}: leave ${nice(a)}${n > 1 ? ' to ' + nice(z) : ''} (${n} day${n > 1 ? 's' : ''})?`))
         post(`Leave marked for ${n} day(s)`, { action: 'leaveRange', consultant: st.doc, from: a, to: z, leave: true });
     };
+    const dbGo = on => { const a = $('#jksF').value, z = $('#jksT').value; if (!a || !z || z < a) return toast('Pick the first and last day');
+      const n = Math.round((fromIso(z) - fromIso(a)) / 864e5) + 1, txt = nice(a) + (n > 1 ? ' to ' + nice(z) : '');
+      if (!on || confirm(`Mark ${txt} as doubtful (?)\n\nPatients can still book, but are asked to confirm with the front desk.`))
+        post(on ? 'Marked doubtful: ' + txt : 'Doubtful mark removed', { action: 'doubt', consultant: st.doc, from: a, to: z, on }); };
+    $('#jksDb').onclick = () => dbGo(true); $('#jksDbX').onclick = () => dbGo(false);
     const mon = $('#jksMon'); if (mon) mon.onchange = () => { st.lvMonth = mon.value; st.month = mon.value; drawLeave(); };
     const all = $('#jksAll'); if (all) all.onclick = () => { const l = byM[st.lvMonth].sort(); undo(l[0], l[l.length - 1]); };
     $$('[data-unlv]').forEach(b => b.onclick = () => { const [a, z] = b.dataset.unlv.split('|'); undo(a, z); });
@@ -290,8 +314,10 @@
       box.innerHTML = html + `<div class="jks-lv"><span>On leave this day</span><button class="jks-btn w s" id="jksUn1">Cancel leave</button></div>`;
       $('#jksUn1').onclick = () => undo(d, d); return;
     }
+    if (doubts().includes(d)) html += `<div class="jks-lv" style="background:#FFF3DD"><span><b style="color:#C0392B">?</b> Doubtful - patients asked to confirm with the desk</span><button class="jks-btn s" id="jksDb1">Clear ?</button></div>`;
     const ss = sessState(d);
-    if (!ss.length) { box.innerHTML = html + '<p class="jks-mut">No OPD on this day.</p>'; return; }
+    if (!ss.length) { box.innerHTML = html + '<p class="jks-mut">No OPD on this day.</p>';
+      const d0 = $('#jksDb1'); if (d0) d0.onclick = () => post('Doubtful mark removed', { action: 'doubt', consultant: st.doc, from: d, to: d, on: false }); return; }
     ss.forEach((s, i) => {
       const bg = { open: '#EEF5EF', cancelled: '#FBE3DC', early: '#FFF3DD' }[s.state];
       html += `<div class="jks-sess" style="background:${bg}"><div class="jks-row" style="justify-content:space-between"><b>${s.name} ${fmt(s.A)} – ${fmt(s.Z)}</b>
@@ -306,6 +332,7 @@
     const cap = daySet(d).stopAt || 0;
     html += `<div class="jks-row" style="margin-top:10px"><span>Limit online bookings</span><input class="jks-in" id="jksCap" type="number" min="0" max="99" value="${cap}" style="max-width:70px;flex:none"><button class="jks-btn s" id="jksCapGo">Save</button></div>`;
     box.innerHTML = html;
+    const db1 = $('#jksDb1'); if (db1) db1.onclick = () => post('Doubtful mark removed', { action: 'doubt', consultant: st.doc, from: d, to: d, on: false });
     $$('[data-cx]', box).forEach(b => b.onclick = () => { const s = ss[+b.dataset.cx];
       if (confirm(`Cancel the ${s.name.toLowerCase()} OPD (${fmt(s.A)}–${fmt(s.Z)}) on ${nice(d)}?`))
         post(`${s.name} OPD cancelled`, { action: 'block', date: d, consultant: st.doc, from: hm(s.A), to: hm(s.Z) }); });
