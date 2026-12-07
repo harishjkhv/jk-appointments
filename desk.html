@@ -270,7 +270,11 @@ details.done{margin-top:14px;opacity:.85}details.done summary{cursor:pointer;lis
     <button class="btn b-grey" id="csv" type="button" style="width:100%;justify-content:center">Copy today's list (for Excel)</button>
     <div class="card" id="rvCard">
       <h3>Send Google review link</h3>
-      <p class="hint">Type up to 10 mobile numbers (one per box), then press Start. WhatsApp opens for the first patient - press Send there, come back and press Next for the following one.</p>
+      <p class="hint">Fill from today's patients (or type up to 20 numbers), then press Start. WhatsApp opens for the first patient - press Send there, come back and press Next for the following one. Patients already sent a link in the last 90 days are skipped.</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+        <button class="btn b-pri b-sm" id="rvFill10" type="button">Fill next 10 from today</button>
+        <button class="btn b-grey b-sm" id="rvFill20" type="button">Fill 20 from today</button>
+      </div>
       <div id="rvBoxes" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>
       <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center">
         <button class="btn b-ok b-sm" id="rvGo" type="button">Start</button>
@@ -282,6 +286,8 @@ details.done{margin-top:14px;opacity:.85}details.done summary{cursor:pointer;lis
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button class="btn b-grey b-sm" id="rvReload" type="button">Refresh</button>
           <a class="btn b-grey b-sm" id="rvGl" target="_blank" rel="noopener" href="https://search.google.com/local/reviews?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q">Open our Google reviews</a></div>
         <p class="hint" style="margin:0 0 6px">Google never says who wrote a review: compare the "Google" time here with the time of each new review on Google.</p>
+        <div id="rvSum" class="sub" style="margin-bottom:4px"></div>
+        <div class="seg" id="rvFilt" style="margin-bottom:6px"><button type="button" data-rf="all" aria-pressed="true">All</button><button type="button" data-rf="no" aria-pressed="false">Not opened</button><button type="button" data-rf="op" aria-pressed="false">Opened, no Google</button><button type="button" data-rf="g" aria-pressed="false">Went to Google</button></div>
         <div id="rvList" class="sub"></div>
       </details>
     </div>
@@ -1135,9 +1141,9 @@ window.__jkReg={parseRegLines,pdfLines};
 /* ========== Google review link: up to 10 numbers, one WhatsApp chat each (browsers only allow one new window per click) ========== */
 const GOOGLE_REVIEW='https://search.google.com/local/writereview?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q';
 const REVIEW_MSG="*Thank you for visiting JK Institute of Neurology* 🙏\n\nWe hope you are feeling better. Your feedback helps other patients find the right care.\n\n⭐ *Please share your experience on Google (takes 1 minute):*\nhttps://search.google.com/local/writereview?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q\n\n---------------------------\n\n*JK இன்ஸ்டிடியூட் ஆஃப் நியூராலஜிக்கு வருகை தந்தமைக்கு நன்றி* 🙏\n\nநீங்கள் நலமாக இருப்பீர்கள் என நம்புகிறோம். உங்கள் கருத்து மற்ற நோயாளிகளுக்கு சரியான சிகிச்சையைக் கண்டறிய உதவும்.\n\n⭐ *உங்கள் அனுபவத்தை Google-இல் பகிரவும் (1 நிமிடம் மட்டுமே):*\nhttps://search.google.com/local/writereview?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q";
-const RV={list:[],i:0,links:{}};
+const RV={list:[],i:0,links:{},used:{},filt:'all'};
 (function(){
-  $('#rvBoxes').innerHTML=Array.from({length:10},(_,k)=>`<input type="tel" inputmode="numeric" class="rvPh" maxlength="16" placeholder="${k+1}. Mobile">`).join('');
+  $('#rvBoxes').innerHTML=Array.from({length:20},(_,k)=>`<input type="tel" inputmode="numeric" class="rvPh" maxlength="16" placeholder="${k+1}. Mobile">`).join('');
   const clean=v=>{let d=String(v||'').replace(/\D/g,'');if(d.length===12&&d.startsWith('91'))d=d.slice(2);if(d.length===11&&d.startsWith('0'))d=d.slice(1);return d};
   const label=()=>{if(!RV.list.length){$('#rvGo').textContent='Start';$('#rvSt').textContent='';return}
     if(RV.i<RV.list.length){$('#rvGo').textContent=`Next: ${RV.i+1} of ${RV.list.length} (${RV.list[RV.i]})`;$('#rvSt').textContent=RV.i?`${RV.i} opened`:''}
@@ -1168,14 +1174,36 @@ const RV={list:[],i:0,links:{}};
   async function rvLoad(){
     $('#rvList').textContent='Loading…';
     try{const r=DEMO?{ok:true,rows:[]}:await api({action:'reviewList'},{action:'reviewList',days:30});
-      const rows=(r&&r.rows)||[];
+      const all=(r&&r.rows)||[];RV.rows=all;
+      const nO=all.filter(x=>x.opened).length,nR=all.filter(x=>x.stars),nG=all.filter(x=>x.google).length,avg=nR.length?(nR.reduce((a,x)=>a+x.stars,0)/nR.length).toFixed(1):'';
+      $('#rvSum').innerHTML=all.length?`<b>${all.length}</b> sent · <b>${nO}</b> opened · <b>${nR.length}</b> rated${avg?` (avg ${avg}★)`:''} · <b style="color:#1F5C42">${nG}</b> went to Google · <b style="color:#B5523F">${all.length-nO}</b> not opened yet`:'';
+      $$('[data-rf]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rf===RV.filt));
+      const rows=all.filter(x=>RV.filt==='no'?!x.opened:RV.filt==='op'?(x.opened&&!x.google):RV.filt==='g'?!!x.google:true);
       $('#rvList').innerHTML=rows.length?rows.map(x=>`<div style="padding:5px 0;border-top:1px solid var(--mist)"><b>${esc(x.name||x.phone)}</b> <span class="sub">${esc(x.phone)} · sent ${hm(x.sent)}</span><br>
-        ${x.opened?`opened ${hm(x.opened)}`:'<span style="opacity:.6">not opened yet</span>'}${x.stars?` · <span style="color:#E8A317">${stars(x.stars)}</span>`:''}${x.google?` · <b style="color:#1F5C42">Google ${hm(x.google)}</b>`:''}
+        ${x.opened?`opened ${hm(x.opened)}`:'<b style="color:#B5523F">not opened</b>'}${x.stars?` · <span style="color:#E8A317">${stars(x.stars)}</span>`:''}${x.google?` · <b style="color:#1F5C42">Google ${hm(x.google)}</b>`:''}
         ${x.comment?`<br><i>"${esc(x.comment)}"</i>`:''}</div>`).join(''):'Nothing sent in the last 30 days.';
     }catch(e){$('#rvList').textContent='Could not load. Check the internet.'}
   }
   $('#rvTrack').addEventListener('toggle',()=>{if($('#rvTrack').open)rvLoad()});
   $('#rvReload').onclick=rvLoad;
+  $$('[data-rf]').forEach(b=>b.onclick=()=>{RV.filt=b.dataset.rf;rvLoad()});
+  // today's visited patients (seen / with doctor / arrived + the registration report), minus anyone sent a link in 90 days
+  RV.used=RV.used||{};
+  async function rvFill(n){
+    $('#rvErr').textContent='';$('#rvSt').textContent='Looking up today\'s patients…';
+    try{
+      const r=DEMO?{ok:true,rows:[],visited:((S.data&&S.data.bookings)||[]).filter(b=>['seen','arrived','with doctor'].includes(b.status)).map(b=>({phone:b.phone,name:b.name,cid:b.cid}))}
+        :await api({action:'reviewList'},{action:'reviewList',days:90,visited:1,date:S.date});
+      const sent=new Set(((r&&r.rows)||[]).map(x=>x.phone)),boxes=$$('.rvPh'),inBox=new Set(boxes.map(x=>clean(x.value)).filter(Boolean));
+      const cand=((r&&r.visited)||[]).filter(v=>/^[6-9]\d{9}$/.test(v.phone)&&!sent.has(v.phone)&&!inBox.has(v.phone)&&!RV.used[v.phone]);
+      let put=0;
+      for(const b of boxes){if(put>=n||!cand.length)break;if(b.value.trim())continue;const v=cand.shift();b.value=v.phone;b.title=v.name||'';RV.used[v.phone]=1;put++}
+      const left=cand.length;
+      $('#rvSt').textContent=put?`Filled ${put}${left?` · ${left} more of today's patients not sent yet - press Fill again after these`:' · that is everyone from today'}`:
+        (boxes.every(b=>b.value.trim())?'All 20 boxes are full - press Start':'Nobody new from today: everyone has been sent a link already, or no patient has come in yet.');
+    }catch(e){$('#rvErr').textContent='Could not load today\'s patients. Check the internet.';$('#rvSt').textContent=''}
+  }
+  $('#rvFill10').onclick=()=>rvFill(10);$('#rvFill20').onclick=()=>rvFill(20);
   $('#rvClear').onclick=()=>{RV.list=[];RV.i=0;$$('.rvPh').forEach(x=>{x.value='';x.style.borderColor=''});$('#rvErr').textContent='';label()};
   $('#rvBoxes').addEventListener('keydown',e=>{if(e.key==='Enter'){const a=$$('.rvPh'),k=a.indexOf(e.target);if(k>=0&&k<a.length-1)a[k+1].focus();else $('#rvGo').click()}});
 })();
