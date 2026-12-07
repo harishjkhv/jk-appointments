@@ -179,6 +179,28 @@
       window.open((d ? `https://wa.me/91${d}` : 'https://wa.me/') + '?text=' + encodeURIComponent(SHARE_MSG), '_blank'); $('#jksShPh').value = ''; };
   }
 
+  /* ---- Google review links: who opened / rated / went to Google (same list as the desk) ---- */
+  const reviewCard = () => `<div class="jks-card"><button class="jks-btn s" id="jksRvT">⭐ Review links (30 days) ${st.showRv ? '▲' : '▼'}</button><div id="jksRvB"></div></div>`;
+  async function drawReviews() {
+    const box = $('#jksRvB'); if (!box || !st.showRv) return;
+    box.innerHTML = '<p class="jks-mut">Loading…</p>';
+    try {
+      const r = await api({}, { action: 'reviewList', days: 30 }), all = (r && r.rows) || [];
+      const f = st.rvF || 'all', rows = all.filter(x => f === 'no' ? !x.opened : f === 'op' ? (x.opened && !x.google) : f === 'g' ? !!x.google : true);
+      const nO = all.filter(x => x.opened).length, rated = all.filter(x => x.stars), nG = all.filter(x => x.google).length;
+      const avg = rated.length ? (rated.reduce((a, x) => a + x.stars, 0) / rated.length).toFixed(1) : '';
+      const hm = t => t ? String(t).slice(5, 16).replace(/^(\d\d)-(\d\d) /, '$2/$1 ') : '';
+      box.innerHTML = `<p class="jks-mut" style="margin:8px 0 6px"><b>${all.length}</b> sent · <b>${nO}</b> opened · <b>${rated.length}</b> rated${avg ? ` (avg ${avg}★)` : ''} · <b style="color:#1F5C42">${nG}</b> Google · <b style="color:#B5523F">${all.length - nO}</b> not opened</p>
+        <div class="jks-row" style="flex-wrap:wrap;gap:4px;margin-bottom:6px">${[['all', 'All'], ['no', 'Not opened'], ['op', 'Opened, no Google'], ['g', 'Went to Google']].map(([k, l]) =>
+          `<button class="jks-btn s${f === k ? ' p' : ''}" data-rvf="${k}">${l}</button>`).join('')}</div>` +
+        (rows.length ? rows.map(x => `<div class="jks-pt"><div style="flex:1;min-width:0"><div class="nm">${esc(x.name || x.phone)}</div>
+          <div class="mt">${esc(x.phone)} · sent ${hm(x.sent)} · ${x.opened ? 'opened ' + hm(x.opened) : '<b style="color:#B5523F">not opened</b>'}${x.stars ? ` · <span style="color:#E8A317">${'★'.repeat(x.stars)}${'☆'.repeat(5 - x.stars)}</span>` : ''}${x.google ? ` · <b style="color:#1F5C42">Google ${hm(x.google)}</b>` : ''}</div>
+          ${x.comment ? `<div class="mt"><i>"${esc(x.comment)}"</i></div>` : ''}</div></div>`).join('') : '<p class="jks-mut">Nobody in this list.</p>') +
+        `<a class="jks-btn s" style="display:inline-block;margin-top:6px;text-decoration:none" target="_blank" rel="noopener" href="https://search.google.com/local/reviews?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q">Open our Google reviews</a>`;
+      $$('[data-rvf]').forEach(b => b.onclick = () => { st.rvF = b.dataset.rvf; drawReviews(); });
+    } catch (e) { box.innerHTML = '<p class="jks-mut">Could not load. Check the internet.</p>'; }
+  }
+
   /* ---- Today: appointments ---- */
   function drawToday() {
     const date = st.data.date, list = (st.data.bookings || []).filter(b => b.cid === st.doc).sort((a, b) => a.s - b.s || a.start - b.start);
@@ -208,8 +230,10 @@
         <div style="margin-top:8px"><span class="jks-badge" style="background:#C62828">${nN}N</span><span class="jks-badge" style="background:#2E7D32">${live.length - nN}R</span>
         <span class="jks-mut">still to be seen</span></div></div>
       <div class="jks-card">${rows || '<p class="jks-mut">No appointments for this doctor on this day.</p>'}
-        ${list.some(b => b.star) ? '<p class="jks-mut" style="margin:8px 0 0"><span style="color:#D32F2F">★</span> usually takes long · ~min = their usual time with you</p>' : ''}</div>${seenHtml}${goneHtml}${shareCard()}`);
+        ${list.some(b => b.star) ? '<p class="jks-mut" style="margin:8px 0 0"><span style="color:#D32F2F">★</span> usually takes long · ~min = their usual time with you</p>' : ''}</div>${seenHtml}${goneHtml}${shareCard()}${reviewCard()}`);
     wireShare();
+    $('#jksRvT').onclick = () => { st.showRv = !st.showRv; $('#jksRvT').textContent = `⭐ Review links (30 days) ${st.showRv ? '▲' : '▼'}`; if (st.showRv) drawReviews(); else $('#jksRvB').innerHTML = ''; };
+    if (st.showRv) drawReviews();
     $('#jksPrev').onclick = () => { st.viewDate = addD(date, -1); load(); };
     $('#jksNext').onclick = () => { st.viewDate = addD(date, 1); load(); };
     const one = (row, st2) => { const x = list.find(y => y.row === row); if (x) x.status = st2; };
