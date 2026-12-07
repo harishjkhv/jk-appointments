@@ -197,6 +197,19 @@ details.done{margin-top:14px;opacity:.85}details.done summary{cursor:pointer;lis
   </section>
 
   <aside class="side">
+    <div class="card" id="shCard">
+      <h3>Share booking link</h3>
+      <p class="hint">Send the online booking link + WhatsApp channel to a patient. WhatsApp opens on this computer with the message ready - just press Send.</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <input id="shPh" type="tel" inputmode="numeric" maxlength="14" placeholder="Patient mobile (10 digits)" style="flex:1;min-width:150px">
+        <button class="btn b-ok b-sm" id="shGo" type="button">WhatsApp: booking link + channel</button>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+        <button class="btn b-grey b-sm" id="shPick" type="button" title="WhatsApp opens and you choose the chat or group">Choose chat in WhatsApp</button>
+        <button class="btn b-grey b-sm" id="shCopy" type="button">Copy message</button>
+      </div>
+      <div class="err" id="shErr"></div>
+    </div>
     <div class="card" id="nsCard">
       <h3>Not arrived yet <span class="n" id="nsN" style="background:#5B6B69">0</span></h3>
       <p class="hint">Booked patients whose time passed 30+ minutes ago, and today's no-shows. Call to check, then mark.</p>
@@ -900,6 +913,17 @@ $('#wGo').onclick=async()=>{
   $('#wGo').disabled=false;
 };
 $('#walkBtn').onclick=()=>openWalk();$('#walkTop').onclick=()=>openWalk();
+const SHARE_MSG="*Dear Patients & Well-wishers,* 🙏\n\nThank you for your patience and trust. We value your time just as much as your health, so our *Online Appointment System is now LIVE!*\n\n⚡ *Priority Access:* Priority will be given to those who book in advance online.\n\n👇 *CLICK HERE TO BOOK YOUR APPOINTMENT:* 👇\n🔗 https://harishjkhv.github.io/jk-appointments/\n\n📲 *QR Code:* You can also scan the QR code or click the QR code in the PDF to book your appointment.\n\n📢 _Follow our WhatsApp Channel for updates:_\nhttps://whatsapp.com/channel/0029VaU9DcH7j6g3MkkRvt1X\n\n---------------------------\n\n*அன்புள்ள நலன் விரும்பிகளுக்கு,* 🙏\n\nஉங்கள் பொறுமைக்கும் நம்பிக்கைக்கும் மனமார்ந்த நன்றி. உங்கள் உடல்நலம் போலவே உங்கள் நேரத்தையும் நாங்கள் மதிக்கிறோம். எங்களது *ஆன்லைன் அப்பாயின்ட்மென்ட் சேவை இப்போது செயல்பாட்டிற்கு வந்துவிட்டது!*\n\n⚡ *முன்னுரிமை:* ஆன்லைனில் முன்பதிவு செய்பவர்களுக்கு முன்னுரிமை வழங்கப்படும்.\n\n👇 *அப்பாயின்ட்மென்ட் முன்பதிவு செய்ய இங்கே கிளிக் செய்யவும்:* 👇\n🔗 https://harishjkhv.github.io/jk-appointments/\n\n📲 *QR குறியீடு:* உங்கள் அப்பாயின்ட்மென்ட்டை முன்பதிவு செய்ய QR குறியீட்டை ஸ்கேன் செய்யலாம் அல்லது PDF-இல் உள்ள QR குறியீட்டை கிளிக் செய்யலாம்.\n\n📢 _புதிய தகவல்களுக்கு எங்கள் வாட்ஸ்அப் சேனலைப் பின்தொடரவும்:_\nhttps://whatsapp.com/channel/0029VaU9DcH7j6g3MkkRvt1X";
+/* WhatsApp links: plain addresses on their own line (WhatsApp does not understand [text](link), which broke the old message) */
+(function(){
+  const ph=()=>{let d=($('#shPh').value||'').replace(/\D/g,'');if(d.length===12&&d.startsWith('91'))d=d.slice(2);if(d.length===11&&d.startsWith('0'))d=d.slice(1);return d};
+  $('#shGo').onclick=()=>{const d=ph();$('#shErr').textContent='';
+    if(!/^[6-9]\d{9}$/.test(d)){$('#shErr').textContent='Type the 10-digit mobile number.';$('#shPh').focus();return}
+    window.open(`https://wa.me/91${d}?text=${encodeURIComponent(SHARE_MSG)}`,'_blank');toast('WhatsApp opened - press Send');$('#shPh').value=''};
+  $('#shPh').addEventListener('keydown',e=>{if(e.key==='Enter')$('#shGo').click()});
+  $('#shPick').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(SHARE_MSG),'_blank');
+  $('#shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(SHARE_MSG);toast('Message copied')}catch(e){$('#shErr').textContent='Copy blocked - use the WhatsApp button.'}};
+})();
 /* ========== reschedule (same doctor, another date) ========== */
 const RS={row:0,b:null};
 function rsDlg(row){
