@@ -278,6 +278,12 @@ details.done{margin-top:14px;opacity:.85}details.done summary{cursor:pointer;lis
         <span class="sub" id="rvSt"></span>
       </div>
       <div class="err" id="rvErr"></div>
+      <details id="rvTrack" style="margin-top:8px"><summary class="sub" style="cursor:pointer">Who opened / rated / went to Google (last 30 days)</summary>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button class="btn b-grey b-sm" id="rvReload" type="button">Refresh</button>
+          <a class="btn b-grey b-sm" id="rvGl" target="_blank" rel="noopener" href="https://search.google.com/local/reviews?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q">Open our Google reviews</a></div>
+        <p class="hint" style="margin:0 0 6px">Google never says who wrote a review: compare the "Google" time here with the time of each new review on Google.</p>
+        <div id="rvList" class="sub"></div>
+      </details>
     </div>
   </aside>
 </main>
@@ -1127,8 +1133,9 @@ window.__jkReg={parseRegLines,pdfLines};
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')regScan(false)});
 })();
 /* ========== Google review link: up to 10 numbers, one WhatsApp chat each (browsers only allow one new window per click) ========== */
+const GOOGLE_REVIEW='https://search.google.com/local/writereview?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q';
 const REVIEW_MSG="*Thank you for visiting JK Institute of Neurology* 🙏\n\nWe hope you are feeling better. Your feedback helps other patients find the right care.\n\n⭐ *Please share your experience on Google (takes 1 minute):*\nhttps://search.google.com/local/writereview?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q\n\n---------------------------\n\n*JK இன்ஸ்டிடியூட் ஆஃப் நியூராலஜிக்கு வருகை தந்தமைக்கு நன்றி* 🙏\n\nநீங்கள் நலமாக இருப்பீர்கள் என நம்புகிறோம். உங்கள் கருத்து மற்ற நோயாளிகளுக்கு சரியான சிகிச்சையைக் கண்டறிய உதவும்.\n\n⭐ *உங்கள் அனுபவத்தை Google-இல் பகிரவும் (1 நிமிடம் மட்டுமே):*\nhttps://search.google.com/local/writereview?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q";
-const RV={list:[],i:0};
+const RV={list:[],i:0,links:{}};
 (function(){
   $('#rvBoxes').innerHTML=Array.from({length:10},(_,k)=>`<input type="tel" inputmode="numeric" class="rvPh" maxlength="16" placeholder="${k+1}. Mobile">`).join('');
   const clean=v=>{let d=String(v||'').replace(/\D/g,'');if(d.length===12&&d.startsWith('91'))d=d.slice(2);if(d.length===11&&d.startsWith('0'))d=d.slice(1);return d};
@@ -1142,10 +1149,33 @@ const RV={list:[],i:0};
       $$('.rvPh').forEach(x=>{const d=clean(x.value);x.style.borderColor='';if(!x.value.trim())return;if(/^[6-9]\d{9}$/.test(d)){if(!RV.list.includes(d))RV.list.push(d)}else{bad.push(x.value);x.style.borderColor='#C0392B'}});
       if(bad.length){$('#rvErr').textContent='Fix the number(s) in red (10-digit mobile).';RV.list=[];return}
       if(!RV.list.length){$('#rvErr').textContent='Type at least one mobile number.';return}
-      RV.i=0;
+      RV.i=0;RV.links={};
+      // personal links (who opened / rated / went to Google); the WhatsApp chats open on the next clicks
+      const nm=ph=>{const b=((S.data&&S.data.bookings)||[]).filter(x=>x.phone===ph).pop();return b?b.name:''};
+      $('#rvGo').disabled=true;$('#rvSt').textContent='Preparing links…';
+      (DEMO?Promise.resolve({ok:true,links:RV.list.map((ph,k)=>({phone:ph,token:'DEMO00'+k}))}):api({action:'reviewLinks'},{action:'reviewLinks',people:RV.list.map(ph=>({phone:ph,name:nm(ph)}))}))
+        .then(r=>{(r&&r.ok?r.links:[]).forEach(l=>RV.links[l.phone]=l.token)})
+        .catch(()=>{}).finally(()=>{$('#rvGo').disabled=false;
+          $('#rvSt').textContent=Object.keys(RV.links).length?'Links ready - press Next for each patient':'Offline: the plain Google link will be sent (not tracked)';
+          $('#rvGo').textContent=`Next: 1 of ${RV.list.length} (${RV.list[0]})`});
+      return;
     }
-    window.open(`https://wa.me/91${RV.list[RV.i]}?text=${encodeURIComponent(REVIEW_MSG)}`,'_blank');RV.i++;label();
+    const ph=RV.list[RV.i],tk=RV.links[ph],url=tk?`https://harishjkhv.github.io/jk-appointments/review.html?t=${tk}`:GOOGLE_REVIEW;
+    window.open(`https://wa.me/91${ph}?text=${encodeURIComponent(REVIEW_MSG.split(GOOGLE_REVIEW).join(url))}`,'_blank');RV.i++;label();
   };
+  const stars=n=>n?'★'.repeat(n)+'☆'.repeat(5-n):'';
+  const hm=t=>t?String(t).slice(5,16).replace(/^(\d\d)-(\d\d) /,'$2/$1 '):'';
+  async function rvLoad(){
+    $('#rvList').textContent='Loading…';
+    try{const r=DEMO?{ok:true,rows:[]}:await api({action:'reviewList'},{action:'reviewList',days:30});
+      const rows=(r&&r.rows)||[];
+      $('#rvList').innerHTML=rows.length?rows.map(x=>`<div style="padding:5px 0;border-top:1px solid var(--mist)"><b>${esc(x.name||x.phone)}</b> <span class="sub">${esc(x.phone)} · sent ${hm(x.sent)}</span><br>
+        ${x.opened?`opened ${hm(x.opened)}`:'<span style="opacity:.6">not opened yet</span>'}${x.stars?` · <span style="color:#E8A317">${stars(x.stars)}</span>`:''}${x.google?` · <b style="color:#1F5C42">Google ${hm(x.google)}</b>`:''}
+        ${x.comment?`<br><i>"${esc(x.comment)}"</i>`:''}</div>`).join(''):'Nothing sent in the last 30 days.';
+    }catch(e){$('#rvList').textContent='Could not load. Check the internet.'}
+  }
+  $('#rvTrack').addEventListener('toggle',()=>{if($('#rvTrack').open)rvLoad()});
+  $('#rvReload').onclick=rvLoad;
   $('#rvClear').onclick=()=>{RV.list=[];RV.i=0;$$('.rvPh').forEach(x=>{x.value='';x.style.borderColor=''});$('#rvErr').textContent='';label()};
   $('#rvBoxes').addEventListener('keydown',e=>{if(e.key==='Enter'){const a=$$('.rvPh'),k=a.indexOf(e.target);if(k>=0&&k<a.length-1)a[k+1].focus();else $('#rvGo').click()}});
 })();
