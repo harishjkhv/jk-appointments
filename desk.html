@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Tamil:wght@500;700&display=swap" rel="stylesheet">
 <style>
+.rvCell input{width:100%}.rvNm{display:block;font-size:11px;line-height:1.2;color:#1F5C42;font-weight:600;min-height:13px;margin:1px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rvCell.cur input{outline:2px solid #2F7D5B}.rvCell.done .rvNm::after{content:' \2713 sent';color:#6F695C;font-weight:400}
 /* VOICE  calm, fast, clinical — a desk tool used 100 times a day
    IDEA   the OPD token register: one row per token, in seeing order
    PICTURE the live queue itself, grouped by session
@@ -270,10 +271,15 @@ details.done{margin-top:14px;opacity:.85}details.done summary{cursor:pointer;lis
     <button class="btn b-grey" id="csv" type="button" style="width:100%;justify-content:center">Copy today's list (for Excel)</button>
     <div class="card" id="rvCard">
       <h3>Send Google review link</h3>
-      <p class="hint">Fill from today's patients (or type up to 20 numbers), then press Start. WhatsApp opens for the first patient - press Send there, come back and press Next for the following one. Stopped half-way? It continues from where it stopped, even after a refresh; anyone not reached yet is filled again next time. Patients already sent a link in the last 90 days are skipped.</p>
+      <p class="hint">Pick the day (today, yesterday or any date), fill from that day's patients (or type up to 20 numbers), then press Start. WhatsApp opens for the first patient - press Send there, come back and press Next for the following one. Stopped half-way? It continues from where it stopped, even after a refresh; anyone not reached yet is filled again next time. Patients already sent a link in the last 90 days are skipped.</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
-        <button class="btn b-pri b-sm" id="rvFill10" type="button">Fill next 10 from today</button>
-        <button class="btn b-grey b-sm" id="rvFill20" type="button">Fill 20 from today</button>
+        <label class="sub" style="display:flex;align-items:center;gap:4px">Patients of <input type="date" id="rvDay" style="padding:3px 6px"></label>
+        <button class="btn b-grey b-sm" id="rvToday" type="button">Today</button>
+        <button class="btn b-grey b-sm" id="rvYday" type="button">Yesterday</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+        <button class="btn b-pri b-sm" id="rvFill10" type="button">Fill next 10</button>
+        <button class="btn b-grey b-sm" id="rvFill20" type="button">Fill 20</button>
       </div>
       <div id="rvBoxes" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>
       <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center">
@@ -288,6 +294,7 @@ details.done{margin-top:14px;opacity:.85}details.done summary{cursor:pointer;lis
           <a class="btn b-grey b-sm" id="rvGl" target="_blank" rel="noopener" href="https://search.google.com/local/reviews?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q">Open our Google reviews</a></div>
         <p class="hint" style="margin:0 0 6px">Google never says who wrote a review: compare the "Google" time here with the time of each new review on Google.</p>
         <div id="rvSum" class="sub" style="margin-bottom:4px"></div>
+        <button class="btn b-grey b-sm" id="rvUnAll" type="button" style="margin-bottom:6px" title="For the date chosen above">Batch was not really sent? Reset that day's unopened links</button>
         <div class="seg" id="rvFilt" style="margin-bottom:6px"><button type="button" data-rf="all" aria-pressed="true">All</button><button type="button" data-rf="no" aria-pressed="false">Not opened</button><button type="button" data-rf="op" aria-pressed="false">Opened, no Google</button><button type="button" data-rf="g" aria-pressed="false">Went to Google</button></div>
         <div id="rvList" class="sub"></div>
       </details>
@@ -1144,16 +1151,25 @@ const GOOGLE_REVIEW='https://search.google.com/local/writereview?placeid=ChIJx0f
 const REVIEW_MSG="*Thank you for visiting JK Institute of Neurology* 🙏\n\nWe hope you are feeling better. Your feedback helps other patients find the right care.\n\n⭐ *Please share your experience on Google (takes 1 minute):*\nhttps://search.google.com/local/writereview?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q\n\n---------------------------\n\n*JK இன்ஸ்டிடியூட் ஆஃப் நியூராலஜிக்கு வருகை தந்தமைக்கு நன்றி* 🙏\n\nநீங்கள் நலமாக இருப்பீர்கள் என நம்புகிறோம். உங்கள் கருத்து மற்ற நோயாளிகளுக்கு சரியான சிகிச்சையைக் கண்டறிய உதவும்.\n\n⭐ *உங்கள் அனுபவத்தை Google-இல் பகிரவும் (1 நிமிடம் மட்டுமே):*\nhttps://search.google.com/local/writereview?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q";
 const RV={list:[],i:0,links:{},used:{},filt:'all'};
 (function(){
-  $('#rvBoxes').innerHTML=Array.from({length:20},(_,k)=>`<input type="tel" inputmode="numeric" class="rvPh" maxlength="16" placeholder="${k+1}. Mobile">`).join('');
+  $('#rvBoxes').innerHTML=Array.from({length:20},(_,k)=>`<div class="rvCell"><input type="tel" inputmode="numeric" class="rvPh" maxlength="16" placeholder="${k+1}. Mobile"><span class="rvNm"></span></div>`).join('');
+  RV.names=RV.names||{};
+  const nmOf=ph=>RV.names[ph]||(((S.data&&S.data.bookings)||[]).filter(x=>x.phone===ph).pop()||{}).name||'';
+  const setNm=(inp,nm)=>{const sp=inp.nextElementSibling;if(sp)sp.textContent=nm||''};
+  const marks=()=>{const bx=$$('.rvPh');bx.forEach((x,k)=>{const c=x.parentNode,ph=clean(x.value),pos=RV.list.indexOf(ph);
+    c.classList.toggle('done',RV.list.length>0&&pos>=0&&pos<RV.i);c.classList.toggle('cur',RV.list.length>0&&pos===RV.i)})};
+  $('#rvBoxes').addEventListener('change',e=>{if(e.target.classList.contains('rvPh'))setNm(e.target,nmOf(clean(e.target.value)))});
+  const dIso=k=>{const d=new Date();d.setDate(d.getDate()-k);return iso(d)};
+  $('#rvDay').value=dIso(0);$('#rvDay').max=dIso(0);
+  $('#rvToday').onclick=()=>{$('#rvDay').value=dIso(0)};$('#rvYday').onclick=()=>{$('#rvDay').value=dIso(1)};
   const clean=v=>{let d=String(v||'').replace(/\D/g,'');if(d.length===12&&d.startsWith('91'))d=d.slice(2);if(d.length===11&&d.startsWith('0'))d=d.slice(1);return d};
   // the batch in progress is kept on this computer: a refresh / closing the page / the next day's login continues where it stopped
-  const save=()=>LS.set('jkRvBatch',RV.list.length&&RV.i<RV.list.length?{day:iso(new Date()),list:RV.list,i:RV.i,links:RV.links}:null);
-  const label=()=>{$('#rvSkip').hidden=!RV.list.length;if(!RV.list.length){$('#rvGo').textContent='Start';$('#rvSt').textContent='';save();return}
-    if(RV.i<RV.list.length){$('#rvGo').textContent=`Next: ${RV.i+1} of ${RV.list.length} (${RV.list[RV.i]})`;$('#rvSt').textContent=RV.i?`${RV.i} done · ${RV.list.length-RV.i} left`:''}
-    else{$('#rvGo').textContent='Start';$('#rvSt').textContent=`All ${RV.list.length} done ✓`;RV.list=[];RV.i=0;$('#rvSkip').hidden=true;$$('.rvPh').forEach(x=>{x.value='';x.style.borderColor=''})}
+  const save=()=>LS.set('jkRvBatch',RV.list.length&&RV.i<RV.list.length?{day:iso(new Date()),list:RV.list,i:RV.i,links:RV.links,names:RV.names}:null);
+  const label=()=>{setTimeout(marks,0);$('#rvSkip').hidden=!RV.list.length;if(!RV.list.length){$('#rvGo').textContent='Start';$('#rvSt').textContent='';save();return}
+    if(RV.i<RV.list.length){$('#rvGo').textContent=`Next: ${RV.i+1} of ${RV.list.length} · ${nmOf(RV.list[RV.i])||RV.list[RV.i]}`;$('#rvSt').textContent=RV.i?`${RV.i} done · ${RV.list.length-RV.i} left`:''}
+    else{$('#rvGo').textContent='Start';$('#rvSt').textContent=`All ${RV.list.length} done ✓`;RV.list=[];RV.i=0;$('#rvSkip').hidden=true;$$('.rvPh').forEach(x=>{x.value='';x.style.borderColor='';setNm(x,'')})}
     save()};
   {const B=LS.get('jkRvBatch');if(B&&B.list&&B.i<B.list.length&&B.day===iso(new Date())){RV.list=B.list;RV.i=B.i;RV.links=B.links||{};
-    const bx=$$('.rvPh');B.list.forEach((ph,k)=>{if(bx[k])bx[k].value=ph});label();$('#rvSt').textContent=`Unfinished from before: ${RV.i} done, ${RV.list.length-RV.i} left - press Next to continue, or Clear`}
+    RV.names=B.names||{};const bx=$$('.rvPh');B.list.forEach((ph,k)=>{if(bx[k]){bx[k].value=ph;setNm(bx[k],RV.names[ph]||'')}});label();$('#rvSt').textContent=`Unfinished from before: ${RV.i} done, ${RV.list.length-RV.i} left - press Next to continue, or Clear`}
    else LS.set('jkRvBatch',null)}
   $('#rvGo').onclick=()=>{
     $('#rvErr').textContent='';
@@ -1166,11 +1182,11 @@ const RV={list:[],i:0,links:{},used:{},filt:'all'};
       // personal links (who opened / rated / went to Google); the WhatsApp chats open on the next clicks
       const nm=ph=>{const b=((S.data&&S.data.bookings)||[]).filter(x=>x.phone===ph).pop();return b?b.name:''};
       $('#rvGo').disabled=true;$('#rvSt').textContent='Preparing links…';
-      (DEMO?Promise.resolve({ok:true,links:RV.list.map((ph,k)=>({phone:ph,token:'DEMO00'+k}))}):api({action:'reviewLinks'},{action:'reviewLinks',people:RV.list.map(ph=>({phone:ph,name:nm(ph)}))}))
+      (DEMO?Promise.resolve({ok:true,links:RV.list.map((ph,k)=>({phone:ph,token:'DEMO00'+k}))}):api({action:'reviewLinks'},{action:'reviewLinks',people:RV.list.map(ph=>({phone:ph,name:nmOf(ph)||nm(ph)}))}))
         .then(r=>{(r&&r.ok?r.links:[]).forEach(l=>RV.links[l.phone]=l.token)})
         .catch(()=>{}).finally(()=>{$('#rvGo').disabled=false;
           $('#rvSt').textContent=Object.keys(RV.links).length?'Links ready - press Next for each patient':'Offline: the plain Google link will be sent (not tracked)';
-          $('#rvGo').textContent=`Next: 1 of ${RV.list.length} (${RV.list[0]})`});
+          label();$('#rvSt').textContent=Object.keys(RV.links).length?'Links ready - press Next for each patient':'Offline: the plain Google link will be sent (not tracked)'});
       return;
     }
     const ph=RV.list[RV.i],tk=RV.links[ph],url=tk?`https://harishjkhv.github.io/jk-appointments/review.html?t=${tk}`:GOOGLE_REVIEW;
@@ -1190,31 +1206,38 @@ const RV={list:[],i:0,links:{},used:{},filt:'all'};
       $$('[data-rf]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rf===RV.filt));
       const rows=all.filter(x=>RV.filt==='no'?!x.opened:RV.filt==='op'?(x.opened&&!x.google):RV.filt==='g'?!!x.google:true);
       $('#rvList').innerHTML=rows.length?rows.map(x=>`<div style="padding:5px 0;border-top:1px solid var(--mist)"><b>${esc(x.name||x.phone)}</b> <span class="sub">${esc(x.phone)} · sent ${hm(x.sent)}</span><br>
-        ${x.opened?`opened ${hm(x.opened)}`:'<b style="color:#B5523F">not opened</b>'}${x.stars?` · <span style="color:#E8A317">${stars(x.stars)}</span>`:''}${x.google?` · <b style="color:#1F5C42">Google ${hm(x.google)}</b>`:''}
+        ${x.opened?`opened ${hm(x.opened)}`:`<b style="color:#B5523F">not opened</b> <button class="btn b-grey b-sm" style="padding:1px 8px;font-size:11px" data-unsend="${esc(x.phone)}" type="button" title="WhatsApp was not actually sent - fill this patient again">Not actually sent</button>`}${x.stars?` · <span style="color:#E8A317">${stars(x.stars)}</span>`:''}${x.google?` · <b style="color:#1F5C42">Google ${hm(x.google)}</b>`:''}
         ${x.comment?`<br><i>"${esc(x.comment)}"</i>`:''}</div>`).join(''):'Nothing sent in the last 30 days.';
     }catch(e){$('#rvList').textContent='Could not load. Check the internet.'}
   }
   $('#rvTrack').addEventListener('toggle',()=>{if($('#rvTrack').open)rvLoad()});
   $('#rvReload').onclick=rvLoad;
   $$('[data-rf]').forEach(b=>b.onclick=()=>{RV.filt=b.dataset.rf;rvLoad()});
+  $('#rvList').addEventListener('click',async e=>{const b=e.target.closest('[data-unsend]');if(!b)return;b.disabled=true;
+    try{await api({action:'rvUnsend'},{action:'rvUnsend',phones:[b.dataset.unsend]});toast('Marked not sent - it will be filled again');rvLoad()}catch(x){b.disabled=false}});
+  $('#rvUnAll').onclick=async()=>{const day=$('#rvDay').value||iso(new Date()),ph=(RV.rows||[]).filter(x=>!x.opened&&String(x.sent).slice(0,10)===day).map(x=>x.phone);
+    if(!ph.length){toast('Nothing unopened sent on that day');return}
+    if(!confirm(`Mark ${ph.length} unopened link(s) sent on ${niceDate(day)} as NOT sent?\nUse this when Start was pressed but the WhatsApp messages were not actually sent. They can then be filled and sent again.`))return;
+    try{const r=await api({action:'rvUnsend'},{action:'rvUnsend',phones:ph});toast(`${r.reset||0} marked not sent`);rvLoad()}catch(x){toast('Could not save - check the internet')}};
   // today's visited patients (seen / with doctor / arrived + the registration report), minus anyone sent a link in 90 days
   RV.used=RV.used||{};
   async function rvFill(n){
-    $('#rvErr').textContent='';$('#rvSt').textContent='Looking up today\'s patients…';
+    const day=$('#rvDay').value||iso(new Date()),dl=day===iso(new Date())?'today':niceDate(day);
+    $('#rvErr').textContent='';$('#rvSt').textContent=`Looking up ${dl}'s patients…`;
     try{
       const r=DEMO?{ok:true,rows:[],visited:((S.data&&S.data.bookings)||[]).filter(b=>['seen','arrived','with doctor'].includes(b.status)).map(b=>({phone:b.phone,name:b.name,cid:b.cid}))}
-        :await api({action:'reviewList'},{action:'reviewList',days:90,visited:1,date:S.date});
+        :await api({action:'reviewList'},{action:'reviewList',days:90,visited:1,date:day});
       const sent=new Set(((r&&r.rows)||[]).map(x=>x.phone)),boxes=$$('.rvPh'),inBox=new Set(boxes.map(x=>clean(x.value)).filter(Boolean));
-      const cand=((r&&r.visited)||[]).filter(v=>/^[6-9]\d{9}$/.test(v.phone)&&!sent.has(v.phone)&&!inBox.has(v.phone));
+      if(r&&!r.ok)throw 0;const cand=((r&&r.visited)||[]).filter(v=>/^[6-9]\d{9}$/.test(v.phone)&&!sent.has(v.phone)&&!inBox.has(v.phone));
       let put=0;
-      for(const b of boxes){if(put>=n||!cand.length)break;if(b.value.trim())continue;const v=cand.shift();b.value=v.phone;b.title=v.name||'';put++}
+      for(const b of boxes){if(put>=n||!cand.length)break;if(b.value.trim())continue;const v=cand.shift();b.value=v.phone;RV.names[v.phone]=v.name||'';setNm(b,v.name||'');put++}
       const left=cand.length;
-      $('#rvSt').textContent=put?`Filled ${put}${left?` · ${left} more of today's patients not sent yet - press Fill again after these`:' · that is everyone from today'}`:
-        (boxes.every(b=>b.value.trim())?'All 20 boxes are full - press Start':'Nobody left from today: everyone has been sent a link already, or no patient has come in yet.');
+      $('#rvSt').textContent=put?`Filled ${put} from ${dl}${left?` · ${left} more not sent yet - press Fill again after these`:' · that is everyone'}`:
+        (boxes.every(b=>b.value.trim())?'All 20 boxes are full - press Start':`Nobody left from ${dl}: everyone has been sent a link already, or no patient came that day.`);
     }catch(e){$('#rvErr').textContent='Could not load today\'s patients. Check the internet.';$('#rvSt').textContent=''}
   }
   $('#rvFill10').onclick=()=>rvFill(10);$('#rvFill20').onclick=()=>rvFill(20);
-  $('#rvClear').onclick=()=>{RV.list=[];RV.i=0;$$('.rvPh').forEach(x=>{x.value='';x.style.borderColor=''});$('#rvErr').textContent='';label()};
+  $('#rvClear').onclick=()=>{RV.list=[];RV.i=0;$$('.rvPh').forEach(x=>{x.value='';x.style.borderColor='';setNm(x,'')});$('#rvErr').textContent='';label()};
   $('#rvBoxes').addEventListener('keydown',e=>{if(e.key==='Enter'){const a=$$('.rvPh'),k=a.indexOf(e.target);if(k>=0&&k<a.length-1)a[k+1].focus();else $('#rvGo').click()}});
 })();
 /* ========== reschedule (same doctor, another date) ========== */
