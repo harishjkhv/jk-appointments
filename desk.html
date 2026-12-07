@@ -270,7 +270,7 @@ details.done{margin-top:14px;opacity:.85}details.done summary{cursor:pointer;lis
     <button class="btn b-grey" id="csv" type="button" style="width:100%;justify-content:center">Copy today's list (for Excel)</button>
     <div class="card" id="rvCard">
       <h3>Send Google review link</h3>
-      <p class="hint">Fill from today's patients (or type up to 20 numbers), then press Start. WhatsApp opens for the first patient - press Send there, come back and press Next for the following one. Patients already sent a link in the last 90 days are skipped.</p>
+      <p class="hint">Fill from today's patients (or type up to 20 numbers), then press Start. WhatsApp opens for the first patient - press Send there, come back and press Next for the following one. Stopped half-way? It continues from where it stopped, even after a refresh; anyone not reached yet is filled again next time. Patients already sent a link in the last 90 days are skipped.</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
         <button class="btn b-pri b-sm" id="rvFill10" type="button">Fill next 10 from today</button>
         <button class="btn b-grey b-sm" id="rvFill20" type="button">Fill 20 from today</button>
@@ -278,6 +278,7 @@ details.done{margin-top:14px;opacity:.85}details.done summary{cursor:pointer;lis
       <div id="rvBoxes" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>
       <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center">
         <button class="btn b-ok b-sm" id="rvGo" type="button">Start</button>
+        <button class="btn b-grey b-sm" id="rvSkip" type="button" hidden title="Don't send to this number, go to the next">Skip</button>
         <button class="btn b-grey b-sm" id="rvClear" type="button">Clear</button>
         <span class="sub" id="rvSt"></span>
       </div>
@@ -1145,9 +1146,15 @@ const RV={list:[],i:0,links:{},used:{},filt:'all'};
 (function(){
   $('#rvBoxes').innerHTML=Array.from({length:20},(_,k)=>`<input type="tel" inputmode="numeric" class="rvPh" maxlength="16" placeholder="${k+1}. Mobile">`).join('');
   const clean=v=>{let d=String(v||'').replace(/\D/g,'');if(d.length===12&&d.startsWith('91'))d=d.slice(2);if(d.length===11&&d.startsWith('0'))d=d.slice(1);return d};
-  const label=()=>{if(!RV.list.length){$('#rvGo').textContent='Start';$('#rvSt').textContent='';return}
-    if(RV.i<RV.list.length){$('#rvGo').textContent=`Next: ${RV.i+1} of ${RV.list.length} (${RV.list[RV.i]})`;$('#rvSt').textContent=RV.i?`${RV.i} opened`:''}
-    else{$('#rvGo').textContent='Start';$('#rvSt').textContent=`All ${RV.list.length} opened ✓`;RV.list=[];RV.i=0;$$('.rvPh').forEach(x=>{x.value='';x.style.borderColor=''})}};
+  // the batch in progress is kept on this computer: a refresh / closing the page / the next day's login continues where it stopped
+  const save=()=>LS.set('jkRvBatch',RV.list.length&&RV.i<RV.list.length?{day:iso(new Date()),list:RV.list,i:RV.i,links:RV.links}:null);
+  const label=()=>{$('#rvSkip').hidden=!RV.list.length;if(!RV.list.length){$('#rvGo').textContent='Start';$('#rvSt').textContent='';save();return}
+    if(RV.i<RV.list.length){$('#rvGo').textContent=`Next: ${RV.i+1} of ${RV.list.length} (${RV.list[RV.i]})`;$('#rvSt').textContent=RV.i?`${RV.i} done · ${RV.list.length-RV.i} left`:''}
+    else{$('#rvGo').textContent='Start';$('#rvSt').textContent=`All ${RV.list.length} done ✓`;RV.list=[];RV.i=0;$('#rvSkip').hidden=true;$$('.rvPh').forEach(x=>{x.value='';x.style.borderColor=''})}
+    save()};
+  {const B=LS.get('jkRvBatch');if(B&&B.list&&B.i<B.list.length&&B.day===iso(new Date())){RV.list=B.list;RV.i=B.i;RV.links=B.links||{};
+    const bx=$$('.rvPh');B.list.forEach((ph,k)=>{if(bx[k])bx[k].value=ph});label();$('#rvSt').textContent=`Unfinished from before: ${RV.i} done, ${RV.list.length-RV.i} left - press Next to continue, or Clear`}
+   else LS.set('jkRvBatch',null)}
   $('#rvGo').onclick=()=>{
     $('#rvErr').textContent='';
     if(!RV.list.length){
@@ -1167,8 +1174,11 @@ const RV={list:[],i:0,links:{},used:{},filt:'all'};
       return;
     }
     const ph=RV.list[RV.i],tk=RV.links[ph],url=tk?`https://harishjkhv.github.io/jk-appointments/review.html?t=${tk}`:GOOGLE_REVIEW;
-    window.open(`https://wa.me/91${ph}?text=${encodeURIComponent(REVIEW_MSG.split(GOOGLE_REVIEW).join(url))}`,'_blank');RV.i++;label();
+    window.open(`https://wa.me/91${ph}?text=${encodeURIComponent(REVIEW_MSG.split(GOOGLE_REVIEW).join(url))}`,'_blank');
+    if(tk&&!DEMO)api({action:'rvSent'},{action:'rvSent',t:tk}).catch(()=>{});      // counted as sent only now
+    RV.i++;label();
   };
+  $('#rvSkip').onclick=()=>{if(RV.i<RV.list.length){RV.i++;label()}};
   const stars=n=>n?'★'.repeat(n)+'☆'.repeat(5-n):'';
   const hm=t=>t?String(t).slice(5,16).replace(/^(\d\d)-(\d\d) /,'$2/$1 '):'';
   async function rvLoad(){
@@ -1195,12 +1205,12 @@ const RV={list:[],i:0,links:{},used:{},filt:'all'};
       const r=DEMO?{ok:true,rows:[],visited:((S.data&&S.data.bookings)||[]).filter(b=>['seen','arrived','with doctor'].includes(b.status)).map(b=>({phone:b.phone,name:b.name,cid:b.cid}))}
         :await api({action:'reviewList'},{action:'reviewList',days:90,visited:1,date:S.date});
       const sent=new Set(((r&&r.rows)||[]).map(x=>x.phone)),boxes=$$('.rvPh'),inBox=new Set(boxes.map(x=>clean(x.value)).filter(Boolean));
-      const cand=((r&&r.visited)||[]).filter(v=>/^[6-9]\d{9}$/.test(v.phone)&&!sent.has(v.phone)&&!inBox.has(v.phone)&&!RV.used[v.phone]);
+      const cand=((r&&r.visited)||[]).filter(v=>/^[6-9]\d{9}$/.test(v.phone)&&!sent.has(v.phone)&&!inBox.has(v.phone));
       let put=0;
-      for(const b of boxes){if(put>=n||!cand.length)break;if(b.value.trim())continue;const v=cand.shift();b.value=v.phone;b.title=v.name||'';RV.used[v.phone]=1;put++}
+      for(const b of boxes){if(put>=n||!cand.length)break;if(b.value.trim())continue;const v=cand.shift();b.value=v.phone;b.title=v.name||'';put++}
       const left=cand.length;
       $('#rvSt').textContent=put?`Filled ${put}${left?` · ${left} more of today's patients not sent yet - press Fill again after these`:' · that is everyone from today'}`:
-        (boxes.every(b=>b.value.trim())?'All 20 boxes are full - press Start':'Nobody new from today: everyone has been sent a link already, or no patient has come in yet.');
+        (boxes.every(b=>b.value.trim())?'All 20 boxes are full - press Start':'Nobody left from today: everyone has been sent a link already, or no patient has come in yet.');
     }catch(e){$('#rvErr').textContent='Could not load today\'s patients. Check the internet.';$('#rvSt').textContent=''}
   }
   $('#rvFill10').onclick=()=>rvFill(10);$('#rvFill20').onclick=()=>rvFill(20);
