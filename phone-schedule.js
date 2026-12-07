@@ -167,6 +167,18 @@
     st.tab === 'today' ? drawToday() : drawLeave();
   }
 
+  const SHARE_MSG = "*Dear Patients & Well-wishers,* 🙏\n\nThank you for your patience and trust. We value your time just as much as your health, so our *Online Appointment System is now LIVE!*\n\n⚡ *Priority Access:* Priority will be given to those who book in advance online.\n\n👇 *CLICK HERE TO BOOK YOUR APPOINTMENT:* 👇\n🔗 https://harishjkhv.github.io/jk-appointments/\n\n📲 *QR Code:* You can also scan the QR code or click the QR code in the PDF to book your appointment.\n\n📢 _Follow our WhatsApp Channel for updates:_\nhttps://whatsapp.com/channel/0029VaU9DcH7j6g3MkkRvt1X\n\n---------------------------\n\n*அன்புள்ள நலன் விரும்பிகளுக்கு,* 🙏\n\nஉங்கள் பொறுமைக்கும் நம்பிக்கைக்கும் மனமார்ந்த நன்றி. உங்கள் உடல்நலம் போலவே உங்கள் நேரத்தையும் நாங்கள் மதிக்கிறோம். எங்களது *ஆன்லைன் அப்பாயின்ட்மென்ட் சேவை இப்போது செயல்பாட்டிற்கு வந்துவிட்டது!*\n\n⚡ *முன்னுரிமை:* ஆன்லைனில் முன்பதிவு செய்பவர்களுக்கு முன்னுரிமை வழங்கப்படும்.\n\n👇 *அப்பாயின்ட்மென்ட் முன்பதிவு செய்ய இங்கே கிளிக் செய்யவும்:* 👇\n🔗 https://harishjkhv.github.io/jk-appointments/\n\n📲 *QR குறியீடு:* உங்கள் அப்பாயின்ட்மென்ட்டை முன்பதிவு செய்ய QR குறியீட்டை ஸ்கேன் செய்யலாம் அல்லது PDF-இல் உள்ள QR குறியீட்டை கிளிக் செய்யலாம்.\n\n📢 _புதிய தகவல்களுக்கு எங்கள் வாட்ஸ்அப் சேனலைப் பின்தொடரவும்:_\nhttps://whatsapp.com/channel/0029VaU9DcH7j6g3MkkRvt1X";
+  const shareCard = () => `<div class="jks-card"><h3>Share booking link</h3>
+      <div class="jks-row"><input class="jks-in" id="jksShPh" type="tel" inputmode="numeric" placeholder="Patient mobile (10 digits)">
+      <button class="jks-btn p s" id="jksShGo">WhatsApp</button></div>
+      <p class="jks-mut" style="margin:6px 0 0">Sends the booking link + WhatsApp channel. Leave the number empty to pick a chat or group.</p></div>`;
+  function wireShare() {
+    const go = $('#jksShGo'); if (!go) return;
+    go.onclick = () => { let d = ($('#jksShPh').value || '').replace(/\D/g, ''); if (d.length === 12 && d.startsWith('91')) d = d.slice(2); if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+      if (d && !/^[6-9]\d{9}$/.test(d)) return toast('Type the 10-digit mobile number');
+      window.open((d ? `https://wa.me/91${d}` : 'https://wa.me/') + '?text=' + encodeURIComponent(SHARE_MSG), '_blank'); $('#jksShPh').value = ''; };
+  }
+
   /* ---- Today: appointments ---- */
   function drawToday() {
     const date = st.data.date, list = (st.data.bookings || []).filter(b => b.cid === st.doc).sort((a, b) => a.s - b.s || a.start - b.start);
@@ -196,7 +208,8 @@
         <div style="margin-top:8px"><span class="jks-badge" style="background:#C62828">${nN}N</span><span class="jks-badge" style="background:#2E7D32">${live.length - nN}R</span>
         <span class="jks-mut">still to be seen</span></div></div>
       <div class="jks-card">${rows || '<p class="jks-mut">No appointments for this doctor on this day.</p>'}
-        ${list.some(b => b.star) ? '<p class="jks-mut" style="margin:8px 0 0"><span style="color:#D32F2F">★</span> usually takes long · ~min = their usual time with you</p>' : ''}</div>${seenHtml}${goneHtml}`);
+        ${list.some(b => b.star) ? '<p class="jks-mut" style="margin:8px 0 0"><span style="color:#D32F2F">★</span> usually takes long · ~min = their usual time with you</p>' : ''}</div>${seenHtml}${goneHtml}${shareCard()}`);
+    wireShare();
     $('#jksPrev').onclick = () => { st.viewDate = addD(date, -1); load(); };
     $('#jksNext').onclick = () => { st.viewDate = addD(date, 1); load(); };
     const one = (row, st2) => { const x = list.find(y => y.row === row); if (x) x.status = st2; };
