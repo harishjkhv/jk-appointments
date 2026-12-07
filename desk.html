@@ -206,7 +206,7 @@ details.done{margin-top:14px;opacity:.85}details.done summary{cursor:pointer;lis
       </div>
       <pre id="shPrev" style="white-space:pre-wrap;max-height:110px;overflow:auto;font-family:inherit;font-size:12px;line-height:1.35;background:var(--mist);border-radius:8px;padding:6px 8px;margin:0 0 6px"></pre>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-        <input id="shPh" type="tel" inputmode="numeric" maxlength="14" placeholder="Patient mobile (10 digits)" style="flex:1;min-width:150px">
+        <input id="shPh" type="tel" inputmode="numeric" maxlength="16" placeholder="Patient mobile (10 digits)" style="flex:1;min-width:150px">
         <button class="btn b-ok b-sm" id="shGo" type="button">Open WhatsApp</button>
       </div>
       <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
@@ -268,6 +268,17 @@ details.done{margin-top:14px;opacity:.85}details.done summary{cursor:pointer;lis
       <div id="blocked" class="sub" style="margin-top:8px"></div>
     </div>
     <button class="btn b-grey" id="csv" type="button" style="width:100%;justify-content:center">Copy today's list (for Excel)</button>
+    <div class="card" id="rvCard">
+      <h3>Send Google review link</h3>
+      <p class="hint">Type up to 10 mobile numbers (one per box), then press Start. WhatsApp opens for the first patient - press Send there, come back and press Next for the following one.</p>
+      <div id="rvBoxes" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center">
+        <button class="btn b-ok b-sm" id="rvGo" type="button">Start</button>
+        <button class="btn b-grey b-sm" id="rvClear" type="button">Clear</button>
+        <span class="sub" id="rvSt"></span>
+      </div>
+      <div class="err" id="rvErr"></div>
+    </div>
   </aside>
 </main>
 </div>
@@ -1114,6 +1125,29 @@ window.__jkReg={parseRegLines,pdfLines};
   setInterval(()=>{const h=new Date().getHours(),last=LS.get('jkRegChecked')||0,age=Date.now()-last;
     if(age>15*6e4||((h===12||h>=20)&&age>5*6e4))regScan(false)},60*1000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')regScan(false)});
+})();
+/* ========== Google review link: up to 10 numbers, one WhatsApp chat each (browsers only allow one new window per click) ========== */
+const REVIEW_MSG="*Thank you for visiting JK Institute of Neurology* 🙏\n\nWe hope you are feeling better. Your feedback helps other patients find the right care.\n\n⭐ *Please share your experience on Google (takes 1 minute):*\nhttps://search.google.com/local/writereview?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q\n\n---------------------------\n\n*JK இன்ஸ்டிடியூட் ஆஃப் நியூராலஜிக்கு வருகை தந்தமைக்கு நன்றி* 🙏\n\nநீங்கள் நலமாக இருப்பீர்கள் என நம்புகிறோம். உங்கள் கருத்து மற்ற நோயாளிகளுக்கு சரியான சிகிச்சையைக் கண்டறிய உதவும்.\n\n⭐ *உங்கள் அனுபவத்தை Google-இல் பகிரவும் (1 நிமிடம் மட்டுமே):*\nhttps://search.google.com/local/writereview?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q";
+const RV={list:[],i:0};
+(function(){
+  $('#rvBoxes').innerHTML=Array.from({length:10},(_,k)=>`<input type="tel" inputmode="numeric" class="rvPh" maxlength="16" placeholder="${k+1}. Mobile">`).join('');
+  const clean=v=>{let d=String(v||'').replace(/\D/g,'');if(d.length===12&&d.startsWith('91'))d=d.slice(2);if(d.length===11&&d.startsWith('0'))d=d.slice(1);return d};
+  const label=()=>{if(!RV.list.length){$('#rvGo').textContent='Start';$('#rvSt').textContent='';return}
+    if(RV.i<RV.list.length){$('#rvGo').textContent=`Next: ${RV.i+1} of ${RV.list.length} (${RV.list[RV.i]})`;$('#rvSt').textContent=RV.i?`${RV.i} opened`:''}
+    else{$('#rvGo').textContent='Start';$('#rvSt').textContent=`All ${RV.list.length} opened ✓`;RV.list=[];RV.i=0;$$('.rvPh').forEach(x=>{x.value='';x.style.borderColor=''})}};
+  $('#rvGo').onclick=()=>{
+    $('#rvErr').textContent='';
+    if(!RV.list.length){
+      const bad=[];RV.list=[];
+      $$('.rvPh').forEach(x=>{const d=clean(x.value);x.style.borderColor='';if(!x.value.trim())return;if(/^[6-9]\d{9}$/.test(d)){if(!RV.list.includes(d))RV.list.push(d)}else{bad.push(x.value);x.style.borderColor='#C0392B'}});
+      if(bad.length){$('#rvErr').textContent='Fix the number(s) in red (10-digit mobile).';RV.list=[];return}
+      if(!RV.list.length){$('#rvErr').textContent='Type at least one mobile number.';return}
+      RV.i=0;
+    }
+    window.open(`https://wa.me/91${RV.list[RV.i]}?text=${encodeURIComponent(REVIEW_MSG)}`,'_blank');RV.i++;label();
+  };
+  $('#rvClear').onclick=()=>{RV.list=[];RV.i=0;$$('.rvPh').forEach(x=>{x.value='';x.style.borderColor=''});$('#rvErr').textContent='';label()};
+  $('#rvBoxes').addEventListener('keydown',e=>{if(e.key==='Enter'){const a=$$('.rvPh'),k=a.indexOf(e.target);if(k>=0&&k<a.length-1)a[k+1].focus();else $('#rvGo').click()}});
 })();
 /* ========== reschedule (same doctor, another date) ========== */
 const RS={row:0,b:null};
