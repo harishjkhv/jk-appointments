@@ -198,17 +198,34 @@ details.done{margin-top:14px;opacity:.85}details.done summary{cursor:pointer;lis
 
   <aside class="side">
     <div class="card" id="shCard">
-      <h3>Share booking link</h3>
-      <p class="hint">Send the online booking link + WhatsApp channel to a patient. WhatsApp opens on this computer with the message ready - just press Send.</p>
+      <h3>WhatsApp a patient</h3>
+      <div class="seg" style="margin:4px 0 8px"><button type="button" data-shm="link" aria-pressed="true">Booking link</button><button type="button" data-shm="leave" aria-pressed="false">Doctor leaves</button></div>
+      <div id="shLv" hidden style="margin-bottom:6px">
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><select id="shDoc" style="flex:1;min-width:120px"></select><select id="shMon" style="flex:1;min-width:120px"></select></div>
+        <div class="seg" style="margin-top:6px"><button type="button" data-shl="en">English</button><button type="button" data-shl="ta">தமிழ்</button><button type="button" data-shl="both">Both</button></div>
+      </div>
+      <pre id="shPrev" style="white-space:pre-wrap;max-height:110px;overflow:auto;font-family:inherit;font-size:12px;line-height:1.35;background:var(--mist);border-radius:8px;padding:6px 8px;margin:0 0 6px"></pre>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
         <input id="shPh" type="tel" inputmode="numeric" maxlength="14" placeholder="Patient mobile (10 digits)" style="flex:1;min-width:150px">
-        <button class="btn b-ok b-sm" id="shGo" type="button">WhatsApp: booking link + channel</button>
+        <button class="btn b-ok b-sm" id="shGo" type="button">Open WhatsApp</button>
       </div>
       <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
         <button class="btn b-grey b-sm" id="shPick" type="button" title="WhatsApp opens and you choose the chat or group">Choose chat in WhatsApp</button>
         <button class="btn b-grey b-sm" id="shCopy" type="button">Copy message</button>
       </div>
       <div class="err" id="shErr"></div>
+    </div>
+    <div class="card" id="regCard">
+      <h3>Registrations folder</h3>
+      <p class="hint">Save the registration software's day report (PDF) into one folder. New PDFs there are read by themselves - hospital numbers and consultants go into our system.</p>
+      <div id="regSt" class="sub" style="margin-bottom:6px">No folder chosen yet.</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn b-pri b-sm" id="regPick" type="button">Choose folder…</button>
+        <button class="btn b-grey b-sm" id="regNow" type="button" hidden>Check now</button>
+        <button class="btn b-grey b-sm" id="regFile" type="button" title="Read one PDF by hand">Read a PDF…</button>
+      </div>
+      <details id="regLast" hidden style="margin-top:6px"><summary class="sub" style="cursor:pointer">Last import</summary><div id="regLastB" class="sub"></div></details>
+      <input type="file" id="regIn" accept="application/pdf,.pdf" multiple hidden>
     </div>
     <div class="card" id="nsCard">
       <h3>Not arrived yet <span class="n" id="nsN" style="background:#5B6B69">0</span></h3>
@@ -559,6 +576,7 @@ async function refresh(quiet){
 }
 function mergeDocs(src){DOCS.forEach(d=>{const n=src[d.id];if(!n)return;['mode','sessions','dayCap','sessCap','newCap','newMin','oldMin','vipEvery','vipMin'].forEach(k=>{if(n[k]!==undefined)d[k]=n[k]})})}
 function render(){
+  try{drawShare()}catch(e){}
   const D=S.data;
   $('#pauseAll').checked=!!D.paused;$('#pausedBanner').hidden=!D.paused;
   // tabs
@@ -915,14 +933,158 @@ $('#wGo').onclick=async()=>{
 $('#walkBtn').onclick=()=>openWalk();$('#walkTop').onclick=()=>openWalk();
 const SHARE_MSG="*Dear Patients & Well-wishers,* 🙏\n\nThank you for your patience and trust. We value your time just as much as your health, so our *Online Appointment System is now LIVE!*\n\n⚡ *Priority Access:* Priority will be given to those who book in advance online.\n\n👇 *CLICK HERE TO BOOK YOUR APPOINTMENT:* 👇\n🔗 https://harishjkhv.github.io/jk-appointments/\n\n📲 *QR Code:* You can also scan the QR code or click the QR code in the PDF to book your appointment.\n\n📢 _Follow our WhatsApp Channel for updates:_\nhttps://whatsapp.com/channel/0029VaU9DcH7j6g3MkkRvt1X\n\n---------------------------\n\n*அன்புள்ள நலன் விரும்பிகளுக்கு,* 🙏\n\nஉங்கள் பொறுமைக்கும் நம்பிக்கைக்கும் மனமார்ந்த நன்றி. உங்கள் உடல்நலம் போலவே உங்கள் நேரத்தையும் நாங்கள் மதிக்கிறோம். எங்களது *ஆன்லைன் அப்பாயின்ட்மென்ட் சேவை இப்போது செயல்பாட்டிற்கு வந்துவிட்டது!*\n\n⚡ *முன்னுரிமை:* ஆன்லைனில் முன்பதிவு செய்பவர்களுக்கு முன்னுரிமை வழங்கப்படும்.\n\n👇 *அப்பாயின்ட்மென்ட் முன்பதிவு செய்ய இங்கே கிளிக் செய்யவும்:* 👇\n🔗 https://harishjkhv.github.io/jk-appointments/\n\n📲 *QR குறியீடு:* உங்கள் அப்பாயின்ட்மென்ட்டை முன்பதிவு செய்ய QR குறியீட்டை ஸ்கேன் செய்யலாம் அல்லது PDF-இல் உள்ள QR குறியீட்டை கிளிக் செய்யலாம்.\n\n📢 _புதிய தகவல்களுக்கு எங்கள் வாட்ஸ்அப் சேனலைப் பின்தொடரவும்:_\nhttps://whatsapp.com/channel/0029VaU9DcH7j6g3MkkRvt1X";
 /* WhatsApp links: plain addresses on their own line (WhatsApp does not understand [text](link), which broke the old message) */
+const SH={m:LS.get('jkShMode')||'link',doc:null,mon:null,l:LS.get('jkWaLang')||'en'};
+function shMsg(){
+  if(SH.m==='link')return SHARE_MSG;
+  const S2=((S.data&&S.data.summaries)||{})[SH.doc]||[],cur=S2.find(x=>x.month===SH.mon)||S2[0];
+  return cur?waMsg(cur,SH.l):'';
+}
+function drawShare(){
+  $$('[data-shm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.shm===SH.m));
+  $('#shLv').hidden=SH.m!=='leave';
+  if(SH.m==='leave'){
+    if(!SH.doc||!DOCS.some(d=>d.id===SH.doc))SH.doc=S.doc||DOCS[0].id;
+    $('#shDoc').innerHTML=DOCS.map(d=>`<option value="${d.id}" ${d.id===SH.doc?'selected':''}>${esc(d.name)}</option>`).join('');
+    const S2=((S.data&&S.data.summaries)||{})[SH.doc]||[];
+    if(!S2.some(x=>x.month===SH.mon))SH.mon=S2.length?S2[0].month:null;
+    $('#shMon').innerHTML=S2.length?S2.map(x=>`<option value="${x.month}" ${x.month===SH.mon?'selected':''}>${esc(x.label)}</option>`).join(''):'<option>No leave coming up</option>';
+    $$('[data-shl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.shl===SH.l));
+  }
+  const t=shMsg();$('#shPrev').textContent=t||'No leave or OPD changes for this doctor in the coming months.';$('#shGo').disabled=!t;
+}
 (function(){
+  $$('[data-shm]').forEach(b=>b.onclick=()=>{SH.m=b.dataset.shm;LS.set('jkShMode',SH.m);drawShare()});
+  $('#shDoc').onchange=e=>{SH.doc=e.target.value;SH.mon=null;drawShare()};
+  $('#shMon').onchange=e=>{SH.mon=e.target.value;drawShare()};
+  $$('[data-shl]').forEach(b=>b.onclick=()=>{SH.l=b.dataset.shl;LS.set('jkWaLang',SH.l);drawShare()});
   const ph=()=>{let d=($('#shPh').value||'').replace(/\D/g,'');if(d.length===12&&d.startsWith('91'))d=d.slice(2);if(d.length===11&&d.startsWith('0'))d=d.slice(1);return d};
   $('#shGo').onclick=()=>{const d=ph();$('#shErr').textContent='';
     if(!/^[6-9]\d{9}$/.test(d)){$('#shErr').textContent='Type the 10-digit mobile number.';$('#shPh').focus();return}
-    window.open(`https://wa.me/91${d}?text=${encodeURIComponent(SHARE_MSG)}`,'_blank');toast('WhatsApp opened - press Send');$('#shPh').value=''};
+    const t=shMsg();if(!t)return;window.open(`https://wa.me/91${d}?text=${encodeURIComponent(t)}`,'_blank');toast('WhatsApp opened - press Send');$('#shPh').value=''};
   $('#shPh').addEventListener('keydown',e=>{if(e.key==='Enter')$('#shGo').click()});
-  $('#shPick').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(SHARE_MSG),'_blank');
-  $('#shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(SHARE_MSG);toast('Message copied')}catch(e){$('#shErr').textContent='Copy blocked - use the WhatsApp button.'}};
+  drawShare();
+  $('#shPick').onclick=()=>{const t=shMsg();if(t)window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')};
+  $('#shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(shMsg());toast('Message copied')}catch(e){$('#shErr').textContent='Copy blocked - use the WhatsApp button.'}};
+})();
+
+/* ========== Registrations folder: the registration software's day report (PDF) -> hospital numbers + consultants ==========
+ * Chrome / Edge remember the folder (File System Access API). The page checks it on opening, every 15 minutes, at 12 noon
+ * and from 8 pm on; each PDF is read once (name + size + time remembered on this computer). If the browser asks again
+ * after a restart, one click on 'Reconnect folder' gives it back. 'Read a PDF…' works in any browser. */
+const REG={dir:null,busy:false,done:LS.get('jkRegDone')||{},last:LS.get('jkRegLast')||null};
+const regDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('jkDesk',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function kvGet(k){const db=await regDB();return new Promise(ok=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}
+async function kvSet(k,v){const db=await regDB();return new Promise(ok=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=ok;t.onerror=ok})}
+function regStatus(t){$('#regSt').textContent=t}
+function regShowLast(){
+  const L=REG.last;if(!L)return;$('#regLast').hidden=false;
+  $('#regLastB').innerHTML=`${esc(L.file)} · ${esc(L.at)}<br>${L.read} rows read · ${L.added} new · ${L.matched} had an online booking · ${L.filled} hospital numbers filled${L.dupes?` · ${L.dupes} already imported`:''}`+
+    (L.sample&&L.sample.length?`<br><span style="opacity:.8">First rows: ${L.sample.map(r=>esc([r.hosp,r.name,r.phone,r.doc].filter(Boolean).join(' · '))).join('<br>')}</span>`:'');
+}
+let PDFJS=null;
+async function pdfLib(){
+  if(PDFJS)return PDFJS;
+  await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  return PDFJS=window.pdfjsLib;
+}
+/* PDF -> lines of {x,str} (items on the same height joined, left to right) */
+async function pdfLines(buf){
+  const lib=await pdfLib(),doc=await lib.getDocument({data:buf}).promise,lines=[];
+  for(let p=1;p<=doc.numPages;p++){
+    const tc=await (await doc.getPage(p)).getTextContent(),rows=[];
+    tc.items.forEach(it=>{const s=String(it.str||'').trim();if(!s)return;const x=it.transform[4],y=it.transform[5];
+      let r=rows.find(r=>Math.abs(r.y-y)<3);if(!r)rows.push(r={y,items:[]});r.items.push({x,s})});
+    rows.sort((a,b)=>b.y-a.y).forEach(r=>{r.items.sort((a,b)=>a.x-b.x);lines.push(r.items)});
+  }
+  return lines;
+}
+const RH={hosp:/(uhid|hosp|reg(n|istration)?\.?\s*no|mr\s*no|ip\s*no|op\s*no|pat(ient)?\s*id|id\s*no)/i,name:/(patient\s*name|^name)/i,phone:/(mobile|phone|contact|cell|mob)/i,
+  age:/^age/i,sex:/(sex|gender)/i,doc:/(doctor|consult|dr\.?\s*name|physician|refer)/i,place:/(place|address|city|area|town)/i,date:/(date|visit)/i};
+function parseRegLines(lines,fallbackDate){
+  const dRe=/\b(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})\b/,toIso=m=>{let[_,d,mo,y]=m;y=+y<100?2000+ +y:+y;return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`};
+  let docDate=null;for(const l of lines.slice(0,12)){const m=l.map(i=>i.s).join(' ').match(dRe);if(m){docDate=toIso(m);break}}
+  // header row: a line with 3+ known column names -> columns by x position
+  let cols=null,hi=-1;
+  lines.forEach((l,i)=>{if(cols)return;const c=[];l.forEach(it=>{for(const k in RH)if(RH[k].test(it.s)&&!c.some(z=>z.k===k)){c.push({k,x:it.x});break}});if(c.length>=3&&c.some(z=>z.k==='phone'||z.k==='hosp')){cols=c.sort((a,b)=>a.x-b.x);hi=i}});
+  const out=[],phRe=/(?<!\d)(?:\+?91[\s-]?)?([6-9]\d{4}\s?\d{5})(?!\d)/,jkRe=/JK\s*I?\s*[O0]\s*N\s*[-:]?\s*0*([1-9]\d{1,4})\b/i;
+  lines.forEach((l,i)=>{
+    if(i<=hi)return;
+    const txt=l.map(it=>it.s).join(' '),pm=txt.match(phRe);if(!pm)return;
+    const r={phone:pm[1].replace(/\s/g,'')};
+    if(cols){
+      const cell={};l.forEach(it=>{let best=null;cols.forEach(c=>{if(it.x>=c.x-8)best=c});if(best)(cell[best.k]=cell[best.k]||[]).push(it.s)});   // S.No etc. left of the first known column is ignored
+      for(const k in cell)r[k]=cell[k].join(' ').trim();
+      if(r.phone&&!/^[6-9]\d{9}$/.test(r.phone.replace(/\D/g,'').slice(-10)))r.phone=pm[1].replace(/\s/g,'');else r.phone=String(r.phone||pm[1]).replace(/\D/g,'').slice(-10);
+    }
+    const jm=txt.match(jkRe);if(jm)r.hosp='JKION'+jm[1];else if(r.hosp){const d=r.hosp.replace(/\D/g,'');r.hosp=/^[1-9]\d{2,4}$/.test(d)?d:''}
+    if(!r.name){const t2=txt.replace(pm[0],' ').replace(jkRe,' ').replace(dRe,' ').replace(/\b\d+\s*(y|yrs|years)?\b/ig,' ').replace(/\b(male|female|m|f)\b/ig,' ').replace(/\bdr\.?\s+[a-z. ]+$/i,' ');
+      const w=t2.match(/[A-Za-z][A-Za-z.' ]{1,40}/);r.name=w?w[0].trim():''}
+    if(r.age&&/[MF]/i.test(r.age)&&!r.sex)r.sex=r.age.match(/[MF]/i)[0].toUpperCase();
+    if(r.age){const a=String(r.age).match(/\d{1,3}/);r.age=a?a[0]:''}
+    if(!r.age){const a=txt.match(/\b(\d{1,3})\s*(y|yrs|years|\/)/i);if(a)r.age=a[1]}
+    if(!r.sex){const sx=txt.match(/\b(male|female|M|F)\b/);if(sx)r.sex=sx[1][0].toUpperCase()}
+    if(!r.doc){const dm=txt.match(/\b(dr\.?|prof\.?)\s*[a-z. ]{3,40}/i);if(dm)r.doc=dm[0]}
+    const rd=(r.date||'').match(dRe);r.date=rd?toIso(rd):(docDate||fallbackDate);
+    out.push(r);
+  });
+  return out;
+}
+async function regImportFile(file){
+  const key=file.name+'|'+file.size+'|'+file.lastModified;
+  const fb=iso(new Date(file.lastModified||Date.now()));
+  const rows=parseRegLines(await pdfLines(await file.arrayBuffer()),fb);
+  if(!rows.length){REG.last={file:file.name,at:new Date().toLocaleString('en-IN'),read:0,added:0,matched:0,filled:0,dupes:0,sample:[]};LS.set('jkRegLast',REG.last);regShowLast();
+    toast(`${file.name}: no patient rows found (no mobile numbers). Send this PDF to Dr Harish to adjust the reader.`);return false}
+  let tot={read:0,added:0,matched:0,filled:0,dupes:0};
+  for(let i=0;i<rows.length;i+=250){
+    const body={action:'regImport',file:file.name,date:rows[0].date,rows:rows.slice(i,i+250)};
+    const r=DEMO?{ok:true,read:body.rows.length,added:body.rows.length,matched:0,filled:0,dupes:0}:await api({action:'regImport'},body);
+    if(!r||!r.ok)throw new Error((r&&r.error)||'not saved');
+    for(const k in tot)tot[k]+=r[k]||0;
+  }
+  REG.done[key]=Date.now();LS.set('jkRegDone',REG.done);
+  REG.last={file:file.name,at:new Date().toLocaleString('en-IN'),...tot,sample:rows.slice(0,3)};LS.set('jkRegLast',REG.last);regShowLast();
+  toast(`${file.name}: ${tot.read} patients read, ${tot.filled} hospital numbers filled`);
+  return true;
+}
+async function regScan(manual){
+  if(!REG.dir||REG.busy)return;
+  try{
+    let perm=await REG.dir.queryPermission({mode:'read'});
+    if(perm!=='granted'&&manual)perm=await REG.dir.requestPermission({mode:'read'});
+    if(perm!=='granted'){regStatus(`Folder "${REG.dir.name}" needs one click to reconnect after the browser restarted.`);$('#regPick').textContent='Reconnect folder';$('#regPick').dataset.re='1';return}
+    $('#regPick').textContent='Change folder';delete $('#regPick').dataset.re;$('#regNow').hidden=false;
+    REG.busy=true;regStatus(`Checking "${REG.dir.name}"…`);
+    const cut=Date.now()-30*864e5,todo=[];
+    for await(const [name,h] of REG.dir.entries()){
+      if(h.kind!=='file'||!/\.pdf$/i.test(name))continue;
+      const f=await h.getFile();if(f.lastModified<cut)continue;
+      if(!REG.done[f.name+'|'+f.size+'|'+f.lastModified])todo.push(f);
+    }
+    todo.sort((a,b)=>a.lastModified-b.lastModified);
+    let n=0;for(const f of todo){try{if(await regImportFile(f))n++}catch(e){toast(`${f.name}: could not read (${e.message||e})`)}}
+    LS.set('jkRegChecked',Date.now());
+    regStatus(`Folder "${REG.dir.name}" · checked ${new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}${n?` · ${n} new report${n>1?'s':''} read`:' · nothing new'}. Checks again by itself.`);
+  }catch(e){regStatus('Could not read the folder: '+(e.message||e))}
+  REG.busy=false;
+}
+window.__jkReg={parseRegLines,pdfLines};
+(async function regInit(){
+  regShowLast();
+  if(!window.showDirectoryPicker){$('#regPick').hidden=true;regStatus('This browser can\'t watch a folder - open the desk in Chrome or Edge, or use "Read a PDF…".')}
+  else{try{REG.dir=await kvGet('regDir')}catch(e){}if(REG.dir)regScan(false)}
+  $('#regPick').onclick=async()=>{
+    if($('#regPick').dataset.re&&REG.dir)return regScan(true);
+    try{const d=await window.showDirectoryPicker({id:'jkReg',mode:'read'});REG.dir=d;await kvSet('regDir',d);regScan(true)}catch(e){}
+  };
+  $('#regNow').onclick=()=>regScan(true);
+  $('#regFile').onclick=()=>$('#regIn').click();
+  $('#regIn').onchange=async e=>{for(const f of e.target.files){try{await regImportFile(f)}catch(x){toast(`${f.name}: could not read (${x.message||x})`)}}e.target.value=''};
+  // every 15 minutes; at 12 noon and from 8 pm on, a check is forced even if the last one was recent
+  setInterval(()=>{const h=new Date().getHours(),last=LS.get('jkRegChecked')||0,age=Date.now()-last;
+    if(age>15*6e4||((h===12||h>=20)&&age>5*6e4))regScan(false)},60*1000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')regScan(false)});
 })();
 /* ========== reschedule (same doctor, another date) ========== */
 const RS={row:0,b:null};
