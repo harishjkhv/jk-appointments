@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Your visit · JK Institute of Neurology</title>
+<meta name="theme-color" content="#1F5C42">
+<link rel="icon" href="phone/icon-192.png">
+<style>
+:root{--g:#1F5C42;--g2:#2F7D5B;--cream:#F6F1E6;--ink:#22302A;--mut:#6F695C;--gold:#E8A317;--line:#E6DDCB}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Tamil",sans-serif;min-height:100vh;display:flex;justify-content:center}
+main{width:100%;max-width:460px;padding:22px 18px 40px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+header img{width:54px;height:54px;border-radius:14px;background:#fff;object-fit:contain;padding:4px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+header b{display:block;color:var(--g);font-size:18px;line-height:1.2}
+header span{color:var(--mut);font-size:13px}
+.card{background:#fff;border-radius:18px;padding:20px 18px;box-shadow:0 2px 10px rgba(31,74,54,.07)}
+h1{font-size:22px;margin:0 0 4px;color:var(--g)}
+.ta{color:var(--mut);font-size:14px;margin:0 0 14px}
+.stars{display:flex;justify-content:space-between;gap:4px;margin:14px 0 4px}
+.stars button{flex:1;aspect-ratio:1;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.stars svg{width:100%;height:100%;fill:#E9E2D3;transition:fill .15s,transform .15s}
+.stars button.on svg{fill:var(--gold)}
+.stars button:active svg{transform:scale(.9)}
+.lab{text-align:center;min-height:22px;font-weight:700;color:var(--g)}
+textarea{width:100%;min-height:96px;margin-top:12px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;resize:vertical}
+textarea:focus,button:focus-visible{outline:3px solid #9FC7AE;outline-offset:1px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font-family:inherit;font-weight:700;font-size:17px;line-height:1.2;cursor:pointer;margin-top:14px;text-align:center;text-decoration:none}
+.pri{background:var(--g);color:#fff}.pri:disabled{opacity:.45}
+.goo{background:#fff;color:var(--ink);border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;gap:10px}
+.goo svg{width:22px;height:22px}
+.skip{display:block;text-align:center;margin-top:16px;color:var(--mut);font-size:14px}
+.thanks{text-align:center}
+.thanks .big{font-size:44px;margin:4px 0}
+.err{color:#B5523F;font-size:14px;text-align:center;margin-top:8px;min-height:18px}
+footer{text-align:center;color:var(--mut);font-size:12px;margin-top:18px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header><img src="phone/jk-logo.png" alt=""><div><b>JK Institute of Neurology</b><span>Madurai</span></div></header>
+
+  <section class="card" id="rate">
+    <h1 id="hi">How was your visit?</h1>
+    <p class="ta">உங்கள் வருகை எப்படி இருந்தது?</p>
+    <div class="stars" id="stars" role="radiogroup" aria-label="Rating, 1 to 5 stars"></div>
+    <div class="lab" id="lab"></div>
+    <textarea id="cm" maxlength="600" placeholder="Anything you'd like to tell us? (optional) · உங்கள் கருத்து (விருப்பம்)"></textarea>
+    <button class="btn pri" id="send" disabled>Submit · சமர்ப்பி</button>
+    <div class="err" id="err"></div>
+    <a class="skip" href="#" id="skip">Go straight to Google review →</a>
+  </section>
+
+  <section class="card thanks" id="done" hidden>
+    <div class="big">🙏</div>
+    <h1>Thank you!</h1>
+    <p class="ta">நன்றி! உங்கள் கருத்து எங்களுக்கு மிகவும் முக்கியம்.</p>
+    <p style="margin:6px 0 0">Would you also share your experience on Google? It helps other patients find the right care.</p>
+    <p class="ta" style="margin-top:4px">உங்கள் அனுபவத்தை Google-இலும் பகிர்ந்தால், மற்ற நோயாளிகளுக்கு உதவியாக இருக்கும்.</p>
+    <a class="btn goo" href="#" id="goo"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.8-2.1 5.1-4.4 6.7v5.5h7.1c4.2-3.8 6.5-9.5 6.5-16.2z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.7C8.1 41.1 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.8 28.3c-.4-1.3-.7-2.8-.7-4.3s.3-3 .7-4.3V14H4.5C3 17 2 20.4 2 24s1 7 2.5 10l7.3-5.7z"/><path fill="#EA4335" d="M24 10.7c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.1 29.9 2 24 2 15.5 2 8.1 6.9 4.5 14l7.3 5.7c1.7-5.2 6.5-9 12.2-9z"/></svg>Write a Google review</a>
+  </section>
+
+  <footer>Your rating and comment go only to JK Institute of Neurology.</footer>
+</main>
+<script>
+(function(){
+  'use strict';
+  const GOOGLE='https://search.google.com/local/writereview?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q';
+  const $=s=>document.querySelector(s),T=(new URLSearchParams(location.search).get('t')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const LAB=['','Poor · மோசம்','Fair · பரவாயில்லை','Good · நன்று','Very good · மிக நன்று','Excellent · மிகச் சிறப்பு'];
+  let API=null,stars=0;
+  const api=async body=>{
+    if(!API){try{API=(await (await fetch('config.json',{cache:'no-store'})).json()).apiUrl}catch(e){}}
+    if(!API||!T)return null;
+    const r=await fetch(API,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,t:T})});
+    return r.json();
+  };
+  const star='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z"/></svg>';
+  $('#stars').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" role="radio" aria-checked="false" aria-label="${n} star${n>1?'s':''}" data-n="${n}">${star}</button>`).join('');
+  const paint=n=>document.querySelectorAll('#stars button').forEach(b=>{const k=+b.dataset.n;b.classList.toggle('on',k<=n);b.setAttribute('aria-checked',k===stars)});
+  document.querySelectorAll('#stars button').forEach(b=>{
+    b.onclick=()=>{stars=+b.dataset.n;paint(stars);$('#lab').textContent=LAB[stars];$('#send').disabled=false};
+    b.onmouseenter=()=>paint(+b.dataset.n);b.onmouseleave=()=>paint(stars);
+  });
+  const toGoogle=e=>{e&&e.preventDefault();try{api({action:'rvGoogle'})}catch(x){}setTimeout(()=>{location.href=GOOGLE},250)};
+  $('#goo').onclick=toGoogle;$('#skip').onclick=toGoogle;
+  $('#send').onclick=async()=>{
+    $('#send').disabled=true;$('#err').textContent='';
+    try{const r=T?await api({action:'rvRate',stars,comment:$('#cm').value.trim()}):{ok:true};
+      if(r&&r.ok===false&&r.error!=='link')throw 0;
+      $('#rate').hidden=true;$('#done').hidden=false;window.scrollTo(0,0);
+    }catch(e){$('#err').textContent='Could not send. Check your internet and try again.';$('#send').disabled=false}
+  };
+  api({action:'rvOpen'}).then(r=>{if(r&&r.ok&&r.name)$('#hi').textContent=`Hello ${r.name}, how was your visit?`;
+    if(r&&r.ok&&r.rated){$('#rate').hidden=true;$('#done').hidden=false}}).catch(()=>{});
+})();
+</script>
+</body>
+</html>
