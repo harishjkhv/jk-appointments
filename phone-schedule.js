@@ -70,6 +70,8 @@
   .jks-wa{white-space:pre-wrap;font:13.5px/1.45 system-ui,sans-serif;background:#E7F6E4;border-radius:12px;padding:10px 12px;margin:8px 0;max-height:320px;overflow:auto;border:1px solid #CFE6CA}
   .jks-seg{display:inline-flex;background:#EDE4D0;border-radius:999px;padding:3px}.jks-seg button{border:0;background:none;border-radius:999px;height:30px;padding:0 12px;font:inherit;font-weight:700;font-size:13px}.jks-seg button[aria-pressed=true]{background:#fff;color:#1F5C42}
   .jks-badge{display:inline-block;border-radius:999px;color:#fff;font-weight:800;font-size:12px;padding:2px 8px;margin-left:4px}
+  .jks-tap{cursor:pointer;text-decoration:underline dotted #9FC7AE;text-underline-offset:3px}
+  .jks-pbar{background:#EAF4EE;border:1px solid #CFE6CA;border-radius:12px;padding:8px 10px;margin:-2px 0 8px}
   .jks-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1F4A36;color:#fff;padding:10px 16px;border-radius:14px;z-index:40;font-size:14px;max-width:90vw}
   `;
 
@@ -85,14 +87,23 @@
     const r = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, pin: st.pin }) } : {});
     return r.json();
   }
+  // days already seen on this phone open at once from the saved copy; the fresh list replaces it a moment later
+  const dayCache = () => LS.get('cacheD', {}) || {};
+  function keepDay(d, r) { const c = dayCache(); c[d] = r; const ks = Object.keys(c).sort(); while (ks.length > 8) delete c[ks.shift()];
+    try { LS.set('cacheD', c); } catch (e) { LS.set('cacheD', { [d]: r }); } }
   async function load(quiet) {
     if (!st.pin) return askPin();
-    if (!quiet) setBody('<p class="jks-mut" style="padding:20px">Loading…</p>');
+    const d = st.tab === 'today' ? (st.viewDate || today()) : today(), saved = dayCache()[d];
+    if (!quiet) { if (saved) { st.data = saved; draw(); quiet = true; } else setBody('<p class="jks-mut" style="padding:20px">Loading…</p>'); }
+    const ticket = st.ticket = (st.ticket || 0) + 1;
     try {
-      const r = await api({ action: 'day', pin: st.pin, date: st.tab === 'today' ? (st.viewDate || today()) : today() });
+      const r = await api({ action: 'day', pin: st.pin, date: d });
       if (!r.ok) { if (r.error === 'pin') { st.pin = ''; LS.set('pin', ''); return askPin('Wrong PIN.'); } throw new Error(r.error); }
-      st.data = r; LS.set('cache', r);
-      draw();
+      keepDay(d, r); LS.set('cache', r);
+      if (ticket !== st.ticket) return;                    // the doctor moved to another day meanwhile
+      st.data = r;
+      if (!st.openBar) draw();                             // don't close a patient's bar while it is open
+      if (!st.pre) { st.pre = 1; const y = addD(today(), -1); if (!dayCache()[y]) api({ action: 'day', pin: st.pin, date: y }).then(x => x && x.ok && keepDay(y, x)).catch(() => {}); }
     } catch (e) {
       const c = LS.get('cache', null);
       if (c && !st.data) { st.data = c; draw(); toast('Offline - showing the last saved schedule'); }
@@ -150,7 +161,8 @@
   function open() {
     $('#jks').classList.add('open'); history.pushState({ jks: 1 }, '');
     if (!st.month) { const t = new Date(); st.month = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`; st.day = today(); }
-    load();
+    const c = dayCache()[st.tab === 'today' ? (st.viewDate || today()) : today()];
+    if (c && st.pin) { st.data = c; draw(); load(true); } else load();
   }
   function close() { $('#jks').classList.remove('open'); }
   function askPin(msg) {
@@ -201,8 +213,42 @@
     } catch (e) { box.innerHTML = '<p class="jks-mut">Could not load. Check the internet.</p>'; }
   }
 
+  /* ---- tap a patient's name: Case sheet / Prescription / Visits (from the phone's copy of Patient Search) ---- */
+  function findRec(b) {
+    let idx = []; try { idx = (typeof S !== 'undefined' && S.index) || []; } catch (e) {}
+    if (!idx.length) return null;
+    const hd = String(b.hosp || '').replace(/\D/g, '').replace(/^0+/, ''), jk = /^JKION/i.test(b.hosp || ''), ph = String(b.phone || '').replace(/\D/g, '').slice(-10);
+    const nm = String(b.name || '').toLowerCase().replace(/[^a-z]/g, '');
+    const latest = a => a.sort((x, y) => (y.l || '').localeCompare(x.l || ''))[0];
+    let hit = hd ? idx.filter(p => p._hd && p._hd.replace(/^0+/, '') === hd && (!jk || /jk/i.test(p.h || ''))) : [];
+    if (hit.length > 1 && ph) hit = hit.filter(p => (p._ph || '').endsWith(ph)).concat(hit).slice(0, hit.length);
+    if (!hit.length && ph) hit = idx.filter(p => (p._ph || '').endsWith(ph));
+    if (hit.length > 1 && nm) { const h2 = hit.filter(p => (p._n || '').replace(/[^a-z]/g, '').slice(0, 4) === nm.slice(0, 4)); if (h2.length) hit = h2; }
+    return hit.length ? latest(hit.slice()) : null;
+  }
+  function openRec(p, tab) {
+    st.inDetail = true; $('#detail').style.zIndex = 35; const ed = $('#editor'); if (ed) ed.style.zIndex = 36;
+    Promise.resolve(openPatient(p, [])).then(() => { if (tab && tab !== 'cs') { curTab = tab; buildTabs([]); } }).catch(() => {});
+  }
+  function wirePatientBar(list) {
+    $$('.jks-tap').forEach(el => el.onclick = e => {
+      if (e.target.closest('button')) return;
+      const row = +el.dataset.pt, b = list.find(x => x.row === row), card = el.closest('.jks-pt'); if (!b || !card) return;
+      const old = $('.jks-pbar'); const same = old && old.dataset.row === String(row); if (old) old.remove(); st.openBar = false; if (same) return;
+      const p = findRec(b), bar = document.createElement('div'); bar.className = 'jks-pbar'; bar.dataset.row = row;
+      bar.innerHTML = p ? `<div class="mt" style="margin-bottom:6px">${esc(p.n)} · ${esc(p.h || '')}${p.l ? ' · last seen ' + esc(p.l) : ''}${p.v ? ' · ' + p.v + ' visit' + (p.v > 1 ? 's' : '') : ''}</div>
+          <div class="jks-row" style="flex-wrap:wrap;gap:6px"><button class="jks-btn p s" data-o="cs">📄 Case sheet</button><button class="jks-btn p s" data-o="rx">💊 Prescription</button>
+          <button class="jks-btn s" data-o="visits">🗓 Visits</button>${b.phone ? `<a class="jks-btn s" style="text-decoration:none" href="tel:+91${esc(b.phone)}">📞 Call</a>` : ''}</div>`
+        : `<div class="mt">No case sheet for ${esc(b.name)} in this phone's copy yet${b.hosp ? ' (' + esc(b.hosp) + ')' : ''}. New case sheets reach the phone at the next PC sync.</div>
+          ${b.phone ? `<a class="jks-btn s" style="text-decoration:none;margin-top:6px;display:inline-block" href="tel:+91${esc(b.phone)}">📞 Call</a>` : ''}`;
+      card.after(bar); st.openBar = true;
+      bar.querySelectorAll('[data-o]').forEach(x => x.onclick = () => openRec(p, x.dataset.o));
+    });
+  }
+
   /* ---- Today: appointments ---- */
   function drawToday() {
+    st.openBar = false;
     const date = st.data.date, list = (st.data.bookings || []).filter(b => b.cid === st.doc).sort((a, b) => a.s - b.s || a.start - b.start);
     const live = list.filter(b => ['booked', 'arrived', 'with doctor'].includes(b.status));
     const nN = live.filter(b => b.type === 'new').length;
@@ -212,7 +258,7 @@
       const stl = { 'with doctor': '▶ With you', arrived: 'Arrived', booked: 'Not here yet', seen: 'Seen', 'no-show': 'No-show' }[b.status] || b.status;
       return `<div class="jks-pt ${b.status === 'with doctor' ? 'wd' : ''} ${done ? 'done' : ''}">
         <span class="jks-nr" style="background:${isN ? '#C62828' : '#2E7D32'}">${isN ? 'N' : 'R'}</span>
-        <div style="flex:1;min-width:0"><div class="nm">${b.star ? '<span style="color:#D32F2F;font-weight:900">★ </span>' : ''}${esc(b.name)}
+        <div style="flex:1;min-width:0"><div class="nm">${b.star ? '<span style="color:#D32F2F;font-weight:900">★ </span>' : ''}<span class="jks-tap" data-pt="${b.row}">${esc(b.name)}</span>
             ${['booked', 'arrived'].includes(b.status) ? `<button class="jks-btn p s jks-cf" data-call="${b.row}">▶ Call</button>` : ''}
             ${b.status === 'with doctor' ? `<button class="jks-btn s jks-cf" data-uncall="${b.row}">↩ Uncall</button>` : ''}
             ${['arrived', 'with doctor'].includes(b.status) ? `<button class="jks-btn s jks-cf jks-fin" data-seen="${b.row}">■ Finish</button>` : ''}
@@ -223,9 +269,9 @@
     }).join('');
     const gone = list.filter(b => ['cancelled', 'inform', 'informed'].includes(b.status));
     const goneHtml = gone.length ? `<div class="jks-card"><h3 style="color:#9c6b5c">Cancelled (${gone.length})</h3>${gone.map(b =>
-      `<div class="mt" style="padding:4px 0">${fmt(b.start)} · ${esc(b.name)} · ${esc(b.phone)}</div>`).join('')}</div>` : '';
+      `<div class="jks-pt" style="padding:4px 0"><div class="mt jks-tap" data-pt="${b.row}">${fmt(b.start)} · ${esc(b.name)} · ${esc(b.phone)}</div></div>`).join('')}</div>` : '';
     const seenHtml = `<div class="jks-card"><button class="jks-btn s" id="jksSeenT">✓ Seen (${seenL.length}) ${st.showSeen ? '▲' : '▼'}</button>${st.showSeen ? (seenL.length ? seenL.map(b =>
-      `<div class="jks-pt"><div style="flex:1;min-width:0"><div class="nm">${esc(b.name)}</div><div class="mt">${fmt(b.start)} · ${esc(b.token)} · ${esc(b.hosp || '')}</div></div>
+      `<div class="jks-pt"><div style="flex:1;min-width:0"><div class="nm jks-tap" data-pt="${b.row}">${esc(b.name)}</div><div class="mt">${fmt(b.start)} · ${esc(b.token)} · ${esc(b.hosp || '')}</div></div>
         <button class="jks-btn s" data-unseen="${b.row}">↺ Undo</button></div>`).join('') : '<p class="jks-mut">Nobody finished yet.</p>') : ''}</div>`;
     setBody(`<div class="jks-card"><div class="jks-row" style="justify-content:space-between">
         <button class="jks-btn s" id="jksPrev">◀</button><b>${nice(date)}</b><button class="jks-btn s" id="jksNext">▶</button></div>
@@ -238,6 +284,7 @@
     if (st.showRv) drawReviews();
     $('#jksPrev').onclick = () => { st.viewDate = addD(date, -1); load(); };
     $('#jksNext').onclick = () => { st.viewDate = addD(date, 1); load(); };
+    wirePatientBar(list);
     const one = (row, st2) => { const x = list.find(y => y.row === row); if (x) x.status = st2; };
     $$('[data-call]').forEach(b => b.onclick = () => { const cur = list.find(x => x.status === 'with doctor'), row = +b.dataset.call;
       if (cur && !confirm(`${cur.name} is still with you. Finish ${cur.name} and call the next one?`)) return;
@@ -401,7 +448,10 @@
       <div class="jks-b" id="jksBody"></div>`;
     document.body.appendChild(sec);
     $('#jksClose').onclick = () => history.back();
-    window.addEventListener('popstate', () => { if ($('#jks').classList.contains('open')) close(); });
+    window.addEventListener('popstate', () => {
+      if (st.inDetail) { setTimeout(() => { if ($('#detail').classList.contains('open')) return; st.inDetail = false;      // back from a case sheet: stay in My schedule
+        setTimeout(() => { $('#detail').style.zIndex = ''; const ed = $('#editor'); if (ed) ed.style.zIndex = ''; }, 300); }, 0); return; }
+      if ($('#jks').classList.contains('open')) close(); });
     $('#jksDoc').onchange = e => { st.doc = e.target.value; LS.set('doc', st.doc); draw(); };
     $$('.jks-tabs button').forEach(b => b.onclick = () => { st.tab = b.dataset.t; if (st.data) draw(); load(true); });
     setInterval(() => { if ($('#jks').classList.contains('open') && !document.hidden && !st.busy) load(true); }, 30000);
