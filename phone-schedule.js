@@ -214,9 +214,11 @@
         <span class="jks-nr" style="background:${isN ? '#C62828' : '#2E7D32'}">${isN ? 'N' : 'R'}</span>
         <div style="flex:1;min-width:0"><div class="nm">${b.star ? '<span style="color:#D32F2F;font-weight:900">★ </span>' : ''}${esc(b.name)}
             ${['booked', 'arrived'].includes(b.status) ? `<button class="jks-btn p s jks-cf" data-call="${b.row}">▶ Call</button>` : ''}
+            ${b.status === 'with doctor' ? `<button class="jks-btn s jks-cf" data-uncall="${b.row}">↩ Uncall</button>` : ''}
             ${['arrived', 'with doctor'].includes(b.status) ? `<button class="jks-btn s jks-cf jks-fin" data-seen="${b.row}">■ Finish</button>` : ''}
             <span class="jks-mut">${esc(b.age)}/${esc(b.sex)}${b.avg ? ' · ~' + b.avg + ' min' : ''}</span></div>
-          <div class="mt">${fmt(b.start)} · ${esc(b.token)} · ${esc(b.hosp || 'no hosp. no.')} · ${stl}${b.low ? ' · ⏬ low priority' : ''}</div></div>
+          <div class="mt">${fmt(b.start)} · ${esc(b.token)} · ${esc(b.hosp || 'no hosp. no.')} · ${stl}${b.low ? ' · ⏬ low priority' : ''}</div>
+          ${b.type === 'new' && b.oldHint ? `<div class="mt" style="color:#8a5a12;font-weight:600">⚠ Entered NEW but already in our records${b.oldHint.hosp ? ' (' + esc(b.oldHint.hosp) + ')' : ''}</div>` : ''}</div>
         ${b.hosp || b.phone ? `<button class="jks-btn s" data-low="${b.row}" title="Low priority: booked in the last hour of the session">${b.low ? '⏬ on' : '⏬'}</button>` : ''}</div>`;
     }).join('');
     const gone = list.filter(b => ['cancelled', 'inform', 'informed'].includes(b.status));
@@ -241,6 +243,7 @@
       if (cur && !confirm(`${cur.name} is still with you. Finish ${cur.name} and call the next one?`)) return;
       if (cur) { one(cur.row, 'seen'); api({}, { action: 'seen', row: cur.row }); }
       one(row, 'with doctor'); drawToday(); post('Called in', { action: 'call', row }); });
+    $$('[data-uncall]').forEach(b => b.onclick = () => { const row = +b.dataset.uncall; one(row, 'arrived'); drawToday(); post('Uncalled - back to waiting', { action: 'uncall', row }); });
     $$('[data-seen]').forEach(b => b.onclick = () => { const row = +b.dataset.seen; one(row, 'seen'); drawToday(); post('Finished - moved to ✓ Seen', { action: 'seen', row }); });
     $$('[data-unseen]').forEach(b => b.onclick = () => { const row = +b.dataset.unseen; one(row, 'arrived'); drawToday(); post('Back to waiting', { action: 'unseen', row }); });
     $('#jksSeenT').onclick = () => { st.showSeen = !st.showSeen; drawToday(); };

@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Tamil:wght@500;700&display=swap" rel="stylesheet">
 <style>
+.oldh{margin:3px 0;padding:3px 6px;border-radius:6px;background:#FFF1D6;color:#8a5a12;font-size:12px;font-weight:600}.oldh .btn{padding:1px 8px;font-size:11px;margin-left:4px}
 .rvCell input{width:100%}.rvNm{display:block;font-size:11px;line-height:1.2;color:#1F5C42;font-weight:600;min-height:13px;margin:1px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rvCell.cur input{outline:2px solid #2F7D5B}.rvCell.done .rvNm::after{content:' \2713 sent';color:#6F695C;font-weight:400}
 /* VOICE  calm, fast, clinical — a desk tool used 100 times a day
    IDEA   the OPD token register: one row per token, in seeing order
@@ -547,7 +548,7 @@ async function act(body){
   switch(body.action){
     case 'arrive': if(!body.hosp)return {ok:false,error:'hosp'}; b.status='arrived';b.hosp=body.hosp;b.caseNo=body.hosp;break;
     case 'cancel': b.status='cancelled';break; case 'noshow': b.status='no-show';break; case 'seen': b.status='seen';break;
-    case 'call': b.status='with doctor';break; case 'unseen': b.status='arrived';break;
+    case 'call': b.status='with doctor';break; case 'unseen': case 'uncall': b.status='arrived';break; case 'setType': b.type=body.type;break;
     case 'undo': b.status='booked';break; case 'informed': b.status='informed';break; case 'confirmed': b.status='confirmed';break;
     case 'caseno': b.caseNo=body.caseNo;break;
     case 'verified': break;
@@ -683,17 +684,17 @@ function rowHtml(b,k){
   const shift=st==='booked'&&nS>1?`<button class="btn b-grey b-sm" data-shift="${b.row}" type="button">${b.s===0?'→ Evening':'→ Afternoon'}</button>`:'';
   const isCallDoc=(DOCS.find(d=>d.id===b.cid)||{}).mode==='call';
   const chg=['booked','arrived','with doctor','request','confirmed'].includes(st)?`<button class="btn b-grey b-sm" data-chg="${b.row}" type="button" title="Booked under the wrong doctor">Change doctor</button>`:'';
-  const rs=['booked','request','confirmed','no-show','cancelled','inform','informed'].includes(st)?`<button class="btn b-grey b-sm" data-rs="${b.row}" type="button" title="Same doctor, another date">Reschedule</button>`:'';
+  const rs=['booked','request','confirmed','no-show','cancelled','inform','informed','with doctor'].includes(st)?`<button class="btn b-grey b-sm" data-rs="${b.row}" type="button" title="Same doctor, another date">Reschedule</button>`:'';
   const acts=(st==='request'?`<button class="btn b-ok b-sm" data-act="confirmed" data-row="${b.row}" type="button">Confirmed</button><button class="btn b-red b-sm" data-act="cancel" data-row="${b.row}" type="button">Not needed</button>`
     :st==='confirmed'?`<button class="btn b-ok b-sm" data-act="arrive" data-row="${b.row}" type="button">Arrived</button><button class="btn b-grey b-sm" data-act="seen" data-row="${b.row}" type="button" title="Already seen by the doctor">✓ Seen</button><button class="btn b-grey b-sm" data-act="noshow" data-row="${b.row}" type="button">No-show</button><button class="btn b-red b-sm" data-act="cancel" data-row="${b.row}" type="button">Cancel</button>`
     :st==='booked'?`${shift}<button class="btn b-ok b-sm" data-act="arrive" data-row="${b.row}" type="button">Arrived</button><button class="btn b-grey b-sm" data-act="seen" data-row="${b.row}" type="button" title="Already seen by the doctor">✓ Seen</button><button class="btn b-grey b-sm" data-act="noshow" data-row="${b.row}" type="button">No-show</button><button class="btn b-red b-sm" data-act="cancel" data-row="${b.row}" type="button">Cancel</button>`
     :st==='arrived'?`<button class="btn b-ok b-sm" data-act="call" data-row="${b.row}" type="button">▶ Call in</button><button class="btn b-grey b-sm" data-act="seen" data-row="${b.row}" type="button" title="Already seen by the doctor">✓ Seen</button>${isCallDoc?'':`<button class="btn b-grey b-sm" data-move="${b.row}" type="button">Move up</button>`}<button class="btn b-grey b-sm" data-act="undo" data-row="${b.row}" type="button">Undo</button>`
-    :st==='with doctor'?`<button class="btn b-ok b-sm" data-act="seen" data-row="${b.row}" type="button">■ Finish</button><button class="btn b-grey b-sm" data-act="unseen" data-row="${b.row}" type="button">Back to waiting</button>`
+    :st==='with doctor'?`<button class="btn b-ok b-sm" data-act="seen" data-row="${b.row}" type="button">■ Finish</button><button class="btn b-grey b-sm" data-act="uncall" data-row="${b.row}" type="button" title="Called by mistake: back to waiting, the clock is cancelled">↩ Uncall</button>`
     :st==='seen'?`<button class="btn b-grey b-sm" data-act="unseen" data-row="${b.row}" type="button">Undo finish</button>`
     :['no-show','cancelled'].includes(st)?`<button class="btn b-grey b-sm" data-act="undo" data-row="${b.row}" type="button">Undo</button>`:'')+rs+chg;
   const caseCell=b.hosp?`<span class="case">${esc(b.hosp)}</span>`:`<span class="sub">at arrival</span>`;
   return `<tr class="st-${st.replace(' ','-')}"><td class="time">${['cancelled','no-show','inform','informed'].includes(st)?'':k}</td><td class="tok">${esc(b.token)||'—'}</td><td class="time">${b.start>0?fmtMin(b.start):'—'}</td>
-   <td><span class="nr ${isNew?'n':'r'}">${isNew?'N':'R'}</span><span class="nm">${esc(b.name)}</span>${b.star?'<span class="star" title="Usually takes longer with the doctor. A gentle word in private before the consultation helps keep the queue moving.">★</span>':''} <span class="sub">${esc(b.age)}/${esc(b.sex)}</span><br><span class="chip ${isNew?'c-new':'c-old'}">${isNew?'New':'Review'}</span> ${b.source==='walk-in'?'<span class="chip c-walk">Walk-in</span>':b.source==='vip'?'<span class="chip c-walk" style="background:#FFE2B8;color:#7a4f06">VIP</span>':''} <span class="sub">${esc(b.place)}</span></td>
+   <td><span class="nr ${isNew?'n':'r'}">${isNew?'N':'R'}</span><span class="nm">${esc(b.name)}</span>${b.star?'<span class="star" title="Usually takes longer with the doctor. A gentle word in private before the consultation helps keep the queue moving.">★</span>':''} <span class="sub">${esc(b.age)}/${esc(b.sex)}</span><br>${isNew&&b.oldHint?`<div class="oldh" title="Found by ${esc(b.oldHint.how)}">⚠ Already in our records${b.oldHint.hosp?' · '+esc(b.oldHint.hosp):''}${b.oldHint.last?' · last '+esc(niceDate(b.oldHint.last)):''} <button class="btn b-pri b-sm" data-retype="${b.row}" type="button">Make it Review</button></div>`:''}<span class="chip ${isNew?'c-new':'c-old'}">${isNew?'New':'Review'}</span> ${b.source==='walk-in'?'<span class="chip c-walk">Walk-in</span>':b.source==='vip'?'<span class="chip c-walk" style="background:#FFE2B8;color:#7a4f06">VIP</span>':''} <span class="sub">${esc(b.place)}</span></td>
    <td><a class="ph" href="tel:+91${esc(b.phone)}">${esc(b.phone)}</a></td><td>${caseCell}</td>
    <td><span class="chip c-${st.replace(' ','-')}">${st==='inform'?'to inform':st==='seen'?'finished':st}</span></td><td class="acts-td"><div class="acts">${acts}</div></td></tr>`;
 }
@@ -702,6 +703,9 @@ function bindRows(){
   $$('[data-vip]').forEach(b=>b.onclick=()=>{const[s,f]=b.dataset.vip.split('|');openWalk({session:s,start:+f})});
   $$('[data-move]').forEach(b=>b.onclick=()=>moveDlg(+b.dataset.move));
   $$('[data-chg]').forEach(b=>b.onclick=()=>chgDlg(+b.dataset.chg));
+  $$('[data-retype]').forEach(b=>b.onclick=async()=>{const row=+b.dataset.retype,x=S.data.bookings.find(y=>y.row===row);if(!x)return;
+    if(!confirm(`${x.name} was entered as NEW but is already in our records${x.oldHint&&x.oldHint.hosp?' ('+x.oldHint.hosp+')':''}.\n\nChange to REVIEW?`))return;
+    b.disabled=true;try{const r=await act({action:'setType',row,type:'old'});if(r&&r.ok===false)throw 0;x.type='old';delete x.oldHint;toast(`${x.name}: changed to Review`);render()}catch(e){b.disabled=false;toast('Could not save - check the internet')}});
   $$('[data-shift]').forEach(b=>b.onclick=()=>{const x=S.data.bookings.find(y=>y.row===+b.dataset.shift);if(!x)return;const to=x.s===0?1:0;
     confirmBox(`Move ${x.name} to the ${sessName(to,S.date).toLowerCase()} session (end of that queue)? Tell the patient the new time.`,async()=>{
       try{const r=await act({action:'shiftSess',row:x.row,toSession:to});if(!r.ok)throw 0;toast(`${x.name} moved · about ${fmtMin(r.start)}`);
