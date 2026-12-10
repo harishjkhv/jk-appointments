@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Tamil:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 .oldh{margin:3px 0;padding:3px 6px;border-radius:6px;background:#FFF1D6;color:#8a5a12;font-size:12px;font-weight:600}.oldh .btn{padding:1px 8px;font-size:11px;margin-left:4px}
 .rvCell input{width:100%}.rvNm{display:block;font-size:11px;line-height:1.2;color:#1F5C42;font-weight:600;min-height:13px;margin:1px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rvCell.cur input{outline:2px solid #2F7D5B}.rvCell.done .rvNm::after{content:' \2713 sent';color:#6F695C;font-weight:400}
@@ -20,7 +20,7 @@
    COLOUR JK teal + deep teal ink; amber = needs action; red = call the patient
    LAYOUT queue left, "act now" column right; stacks on a phone */
 :root{--teal:#2F7D5B;--ink:#1F4A36;--mist:#F4EEE1;--paper:#fff;--amber:#F2A541;--slate:#6B665A;--line:#E2D7BF;--red:#C2412D;--green:#1E8E5A;
-  --body:'Manrope','Noto Sans Tamil',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+  --body:'Google Sans',system-ui,sans-serif;--mono:'Google Sans Code',ui-monospace,monospace}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--mist);color:var(--ink);font:15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
@@ -144,9 +144,9 @@ a.ph:hover{color:var(--teal)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 details.done{margin-top:14px;opacity:.85}details.done summary{cursor:pointer;list-style:none}details.done summary::-webkit-details-marker{display:none}details.done summary h2:before{content:'▸ ';color:var(--muted,#888)}details.done[open] summary h2:before{content:'▾ '}
 </style>
-<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&display=swap" rel="stylesheet">
+
 <style id="jk-theme">
-/* Obsidian Aurora theme (Design 1): near-black page, emerald aurora, bright glass cards, Almarai */
+/* Obsidian Aurora theme (Design 1): near-black page, emerald aurora, bright glass cards, Google Sans */
 html{background:#040807}
 body{background:radial-gradient(900px 520px at 12% -6%,rgba(18,163,122,.32) 0,transparent 62%),radial-gradient(760px 480px at 96% 0%,rgba(64,120,200,.20) 0,transparent 60%),radial-gradient(700px 600px at 50% 110%,rgba(18,163,122,.12) 0,transparent 60%),#040807 fixed!important}
 .card,.tab,.panel{backdrop-filter:blur(6px) saturate(1.25);-webkit-backdrop-filter:blur(6px) saturate(1.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(255,255,255,.4),0 0 0 1px rgba(18,163,122,.18),0 24px 48px -28px rgba(0,0,0,.85)}
@@ -161,7 +161,7 @@ h2:not(.card h2) small{color:rgba(255,255,255,.6)!important}
  .jkfade{opacity:0;filter:blur(10px);animation:jkIn .6s ease forwards;animation-delay:.8s}
 }
 @keyframes jkIn{to{opacity:1;filter:none;transform:none}}
-:root{--teal:#12A37A;--ink:#071711;--mist:#E6EDEA;--paper:rgba(255,255,255,.94);--amber:#F0B34A;--slate:#56645E;--line:rgba(7,23,17,.12);--green:#12A37A;--body:'Almarai','Noto Sans Tamil',system-ui,sans-serif}
+:root{--teal:#12A37A;--ink:#071711;--mist:#E6EDEA;--paper:rgba(255,255,255,.94);--amber:#F0B34A;--slate:#56645E;--line:rgba(7,23,17,.12);--green:#12A37A;--body:'Google Sans',system-ui,sans-serif}
 header{background:rgba(4,8,7,.62)!important;backdrop-filter:blur(50px) saturate(1.4);-webkit-backdrop-filter:blur(50px) saturate(1.4);box-shadow:inset 0 -1px 0 rgba(255,255,255,.10),0 20px 40px -30px #000}
 header h1{font-weight:800!important;font-size:19px!important}
 .stats:not(.card .stats),.hint:not(.card *),.muted:not(.card *){color:rgba(255,255,255,.7)!important}
