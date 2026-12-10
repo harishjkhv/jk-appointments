@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Front desk · JK appointments</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#1F4A36">
+<meta name="theme-color" content="#040807">
 <link rel="manifest" href="desk.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -143,6 +143,28 @@ a.ph:hover{color:var(--teal)}
 .login input{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:12px;font-size:20px;letter-spacing:.3em;text-align:center;margin:10px 0}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 details.done{margin-top:14px;opacity:.85}details.done summary{cursor:pointer;list-style:none}details.done summary::-webkit-details-marker{display:none}details.done summary h2:before{content:'▸ ';color:var(--muted,#888)}details.done[open] summary h2:before{content:'▾ '}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&display=swap" rel="stylesheet">
+<style id="jk-theme">
+/* Obsidian Aurora theme (Design 1): near-black page, emerald aurora, bright glass cards, Almarai */
+html{background:#040807}
+body{background:radial-gradient(900px 520px at 12% -6%,rgba(18,163,122,.32) 0,transparent 62%),radial-gradient(760px 480px at 96% 0%,rgba(64,120,200,.20) 0,transparent 60%),radial-gradient(700px 600px at 50% 110%,rgba(18,163,122,.12) 0,transparent 60%),#040807 fixed!important}
+.card,.tab,.panel{backdrop-filter:blur(6px) saturate(1.25);-webkit-backdrop-filter:blur(6px) saturate(1.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(255,255,255,.4),0 0 0 1px rgba(18,163,122,.18),0 24px 48px -28px rgba(0,0,0,.85)}
+.btn{border-radius:999px!important;letter-spacing:.01em}
+.b-pri{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 24px -12px #12A37A!important}
+h1,h2{letter-spacing:-.01em}
+h2:not(.card h2):not(.card *){color:rgba(255,255,255,.94)!important}
+h2:not(.card h2) small{color:rgba(255,255,255,.6)!important}
+.demo{background:rgba(255,255,255,.07)!important;color:rgba(255,255,255,.78)!important;border-color:rgba(240,179,74,.45)!important}
+@media (prefers-reduced-motion:no-preference){
+ .jkw{display:inline-block;opacity:0;filter:blur(10px);transform:translateY(24px);animation:jkIn .7s cubic-bezier(.2,.7,.2,1) forwards}
+ .jkfade{opacity:0;filter:blur(10px);animation:jkIn .6s ease forwards;animation-delay:.8s}
+}
+@keyframes jkIn{to{opacity:1;filter:none;transform:none}}
+:root{--teal:#12A37A;--ink:#071711;--mist:#E6EDEA;--paper:rgba(255,255,255,.94);--amber:#F0B34A;--slate:#56645E;--line:rgba(7,23,17,.12);--green:#12A37A;--body:'Almarai','Noto Sans Tamil',system-ui,sans-serif}
+header{background:rgba(4,8,7,.62)!important;backdrop-filter:blur(50px) saturate(1.4);-webkit-backdrop-filter:blur(50px) saturate(1.4);box-shadow:inset 0 -1px 0 rgba(255,255,255,.10),0 20px 40px -30px #000}
+header h1{font-weight:800!important;font-size:19px!important}
+.stats:not(.card .stats),.hint:not(.card *),.muted:not(.card *){color:rgba(255,255,255,.7)!important}
 </style>
 </head>
 <body>

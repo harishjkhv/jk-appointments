@@ -1,5 +1,5 @@
 // Offline shell: the page itself keeps working without internet (data is cached separately in IndexedDB).
-const C = 'psx-shell-5';
+const C = 'psx-shell-6';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'jk-logo.png'])));
   self.skipWaiting();
