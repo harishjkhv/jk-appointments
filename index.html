@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Book an appointment · JK Institute of Neurology</title>
 <meta name="description" content="Book your token for an OPD visit at JK Institute of Neurology, Shenoy Nagar, Madurai.">
-<meta name="theme-color" content="#1F4A36">
+<meta name="theme-color" content="#040807">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -288,6 +288,29 @@ dl.rev dd{margin:0;font-weight:600;text-align:right}
 footer.ft{font-size:12.5px;color:var(--slate);text-align:center;margin-top:28px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.eeg .draw{stroke-dashoffset:0}}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&display=swap" rel="stylesheet">
+<style id="jk-theme">
+/* Obsidian Aurora theme (Design 1): near-black page, emerald aurora, bright glass cards, Almarai */
+html{background:#040807}
+body{background:radial-gradient(900px 520px at 12% -6%,rgba(18,163,122,.32) 0,transparent 62%),radial-gradient(760px 480px at 96% 0%,rgba(64,120,200,.20) 0,transparent 60%),radial-gradient(700px 600px at 50% 110%,rgba(18,163,122,.12) 0,transparent 60%),#040807 fixed!important}
+.card,.tab,.panel{backdrop-filter:blur(6px) saturate(1.25);-webkit-backdrop-filter:blur(6px) saturate(1.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(255,255,255,.4),0 0 0 1px rgba(18,163,122,.18),0 24px 48px -28px rgba(0,0,0,.85)}
+.btn{border-radius:999px!important;letter-spacing:.01em}
+.b-pri{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 24px -12px #12A37A!important}
+h1,h2{letter-spacing:-.01em}
+h2:not(.card h2):not(.card *){color:rgba(255,255,255,.94)!important}
+h2:not(.card h2) small{color:rgba(255,255,255,.6)!important}
+.demo{background:rgba(255,255,255,.07)!important;color:rgba(255,255,255,.78)!important;border-color:rgba(240,179,74,.45)!important}
+@media (prefers-reduced-motion:no-preference){
+ .jkw{display:inline-block;opacity:0;filter:blur(10px);transform:translateY(24px);animation:jkIn .7s cubic-bezier(.2,.7,.2,1) forwards}
+ .jkfade{opacity:0;filter:blur(10px);animation:jkIn .6s ease forwards;animation-delay:.8s}
+}
+@keyframes jkIn{to{opacity:1;filter:none;transform:none}}
+:root{--teal:#12A37A;--ink:#071711;--mist:#E6EDEA;--paper:rgba(255,255,255,.95);--amber:#F0B34A;--slate:#56645E;--line:rgba(7,23,17,.12);--display:'Almarai','Noto Sans Tamil',system-ui,sans-serif;--body:'Almarai','Noto Sans Tamil',system-ui,sans-serif}
+body.ta{--display:'Noto Sans Tamil',system-ui,sans-serif;--body:'Noto Sans Tamil',system-ui,sans-serif}
+.hero h1{font-weight:800!important;color:#fff;letter-spacing:-.025em}
+.hero p{color:rgba(255,255,255,.7)!important}
+</style>
+<script>(function(){function go(){var h=document.querySelector('.hero h1');if(!h||h.dataset.jkw)return;h.dataset.jkw=1;var i=0;(function walk(n){[].slice.call(n.childNodes).forEach(function(c){if(c.nodeType===3){var f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(function(w){if(!w)return;if(/^\s+$/.test(w)){f.appendChild(document.createTextNode(w));return}var s=document.createElement('span');s.className='jkw';s.style.animationDelay=(i++*0.1)+'s';s.textContent=w;f.appendChild(s)});c.replaceWith(f)}else if(c.nodeType===1)walk(c)})})(h);var p=document.querySelector('.hero p');if(p)p.classList.add('jkfade')}if(document.readyState!=='loading')setTimeout(go,60);else document.addEventListener('DOMContentLoaded',function(){setTimeout(go,60)})})();</script>
 </head>
 <body>
 
