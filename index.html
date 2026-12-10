@@ -568,7 +568,8 @@ const T = {
   waitT:'Not sent yet',waitP:'Your booking has NOT reached JK Institute yet, so there is no token. Keep this page open (or come back to it) — it sends automatically as soon as internet is back.',
   waitTry:'Try again now',waitSent:'Booking reached JK Institute',waitNo:'No internet',
   days:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
-  err_limit:'This mobile number already has 3 upcoming bookings. Please call the clinic to change them.',
+  err_limit:'You already have 3 upcoming bookings (same mobile or hospital number). Please attend or cancel one first, or call the clinic.',
+  asOld:'We found your earlier visit, so this is booked as a Review (follow-up) visit.',
   err_paused:'Online booking is paused right now. Please call the clinic.',
   err_blocked:'Online booking is not available for this number. Please call the clinic.',
   err_busy:'Too many bookings at this moment. Please try again in a few minutes.',
@@ -605,7 +606,8 @@ const T = {
   waitT:'இன்னும் அனுப்பப்படவில்லை',waitP:'உங்கள் முன்பதிவு இன்னும் JK மருத்துவமனையை அடையவில்லை; டோக்கன் இல்லை. இந்தப் பக்கத்தைத் திறந்தே வைத்திருங்கள் — இணையம் வந்தவுடன் தானாக அனுப்பப்படும்.',
   waitTry:'இப்போது மீண்டும் முயலவும்',waitSent:'முன்பதிவு JK மருத்துவமனையை அடைந்தது',waitNo:'இணையம் இல்லை',
   days:['ஞா','தி','செ','பு','வி','வெ','ச'],
-  err_limit:'இந்த எண்ணில் ஏற்கனவே 3 முன்பதிவுகள் உள்ளன. மாற்ற மருத்துவமனையை அழைக்கவும்.',
+  err_limit:'உங்களுக்கு ஏற்கனவே 3 முன்பதிவுகள் உள்ளன (அதே கைபேசி அல்லது மருத்துவமனை எண்). ஒன்றை முடித்த பின் அல்லது ரத்து செய்த பின் பதிவு செய்யவும், அல்லது மருத்துவமனையை அழைக்கவும்.',
+  asOld:'உங்கள் முந்தைய வருகை கண்டறியப்பட்டது; இது மறுபரிசோதனை (Review) வருகையாக பதிவு செய்யப்பட்டது.',
   err_paused:'ஆன்லைன் முன்பதிவு தற்போது நிறுத்தப்பட்டுள்ளது. மருத்துவமனையை அழைக்கவும்.',
   err_blocked:'இந்த எண்ணுக்கு ஆன்லைன் முன்பதிவு இல்லை. மருத்துவமனையை அழைக்கவும்.',
   err_busy:'இப்போது அதிக முன்பதிவுகள். சில நிமிடங்களில் மீண்டும் முயலவும்.',
@@ -1113,6 +1115,7 @@ $('#next').onclick=async()=>{
       if(!r.ok){
         if(['limit','paused','blocked','busy','spam'].includes(r.error)){toast(t('err_'+r.error));nb.disabled=false;nb.innerHTML=`<span>${isCall()?t('confirmCall'):t('confirm')}</span>`;return}
         toast(t('gone'));S.date=null;S.sess=null;show(3);renderDates();return}
+      if(r.asOld){p.type='old';p.hosp=r.hosp||p.hosp;p.last=r.last||p.last;setTimeout(()=>toast(t('asOld')),600)}
       S.result={...r,p};S.waiting=false;saveTicket(S.doc.id,S.result);
       renderTicket();show(5);
     }catch(e){
