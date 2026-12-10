@@ -116,9 +116,9 @@ textarea.input{height:84px;padding:12px 14px;resize:none}
 .xbtn{flex:none;width:34px;height:34px;border-radius:50%;background:var(--beige);display:grid;place-items:center;color:var(--warn);font-weight:700}
 .ebar{position:fixed;left:0;right:0;bottom:0;z-index:4;background:linear-gradient(transparent,var(--bg) 28%);padding:22px 14px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 </style>
-<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;500;700&display=swap" rel="stylesheet">
 <style id="jk-theme">
-/* Obsidian Aurora theme (Design 1): near-black page, emerald aurora, bright glass cards, Almarai */
+/* Obsidian Aurora theme (Design 1): near-black page, emerald aurora, bright glass cards, Google Sans */
 html{background:#040807}
 body{background:radial-gradient(900px 520px at 12% -6%,rgba(18,163,122,.32) 0,transparent 62%),radial-gradient(760px 480px at 96% 0%,rgba(64,120,200,.20) 0,transparent 60%),radial-gradient(700px 600px at 50% 110%,rgba(18,163,122,.12) 0,transparent 60%),#040807 fixed!important}
 .card,.tab,.panel{backdrop-filter:blur(6px) saturate(1.25);-webkit-backdrop-filter:blur(6px) saturate(1.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(255,255,255,.4),0 0 0 1px rgba(18,163,122,.18),0 24px 48px -28px rgba(0,0,0,.85)}
@@ -134,7 +134,7 @@ h2:not(.card h2) small{color:rgba(255,255,255,.6)!important}
 }
 @keyframes jkIn{to{opacity:1;filter:none;transform:none}}
 :root{--bg:#040807;--surface:rgba(255,255,255,.95);--green:#12A37A;--green-h:#18B98B;--green-d:#0B6E52;--tonal:#D8F1E7;--beige:#E6ECE9;--beige2:#D2DCD7;--text:#071711;--muted:#56645E}
-html,body,button,input,select,textarea{font-family:'Almarai','Noto Sans Tamil',system-ui,sans-serif!important}
+html,body,button,input,select,textarea{font-family:'Google Sans',system-ui,sans-serif!important}
 </style>
 </head>
 <body>
@@ -557,7 +557,7 @@ const PAD_SIG=/^\s*(Dr\.\s*Harish|DNB\s*\(|FACP|FRCP|PDF\s*\(|MD\s*\(Int|MRCP|FE
 async function renderRxPages(blocks){
   const [lp]=await Promise.all([loadLetterpad(),loadPadFont()]);
   const meta=await lpTop();
-  const FONT='PadFont,Bahnschrift,"Segoe UI",Roboto,"Noto Sans Tamil","Noto Sans",system-ui,sans-serif';
+  const FONT='PadFont,Bahnschrift,"Segoe UI",Roboto,"Google Sans","Noto Sans",system-ui,sans-serif';
   const PWpx=lp?lp.width:1241,PHpx=lp?lp.height:1577,top=lp?(meta.top||106):0,K=PWpx/612;
   const mc=document.createElement("canvas").getContext("2d");
   const fnt=(sz,w)=>`${w||400} ${sz}px ${FONT}`;
