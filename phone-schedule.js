@@ -243,6 +243,15 @@
           <button class="jks-btn s" data-o="visits">🗓 Visits</button>${b.phone ? `<a class="jks-btn s" style="text-decoration:none" href="tel:+91${esc(b.phone)}">📞 Call</a>` : ''}</div>`
         : `<div class="mt">No case sheet for ${esc(b.name)} in this phone's copy yet${b.hosp ? ' (' + esc(b.hosp) + ')' : ''}. New case sheets reach the phone at the next PC sync.</div>
           ${b.phone ? `<a class="jks-btn s" style="text-decoration:none;margin-top:6px;display:inline-block" href="tel:+91${esc(b.phone)}">📞 Call</a>` : ''}`;
+      if (b.status === 'seen' && b.phone) {            // which Google review link the desk sends for this patient
+        const rv = document.createElement('div'); rv.className = 'jks-row'; rv.style.cssText = 'flex-wrap:wrap;gap:6px;margin-top:8px';
+        const lab = m => m === 'google' ? '⭐ Google link' : m === 'tracked' ? '🔗 Rating page' : '';
+        const draw = () => { rv.innerHTML = `<span class="jks-mut" style="align-self:center">Review link:</span>` +
+          ['google', 'tracked', ''].map(m => `<button class="jks-btn s ${(b.rvMode || '') === m ? 'p' : ''}" data-rv="${m}">${m ? lab(m) : 'Desk decides'}</button>`).join('');
+          rv.querySelectorAll('[data-rv]').forEach(x => x.onclick = () => { b.rvMode = x.dataset.rv; draw();
+            post(b.rvMode ? `Desk will send the ${lab(b.rvMode)}` : 'Left to the desk', { action: 'reviewMode', row: b.row, mode: b.rvMode }); }); };
+        draw(); bar.appendChild(rv);
+      }
       card.after(bar); st.openBar = true;
       bar.querySelectorAll('[data-o]').forEach(x => x.onclick = () => openRec(p, x.dataset.o));
     });
@@ -275,7 +284,7 @@
     const goneHtml = gone.length ? `<div class="jks-card"><h3 style="color:#9c6b5c">Cancelled (${gone.length})</h3>${gone.map(b =>
       `<div class="jks-pt" style="padding:4px 0"><div class="mt jks-tap" data-pt="${b.row}">${fmt(b.start)} · ${esc(b.name)} · ${esc(b.phone)}</div></div>`).join('')}</div>` : '';
     const seenHtml = `<div class="jks-card"><button class="jks-btn s" id="jksSeenT">✓ Seen (${seenL.length}) ${st.showSeen ? '▲' : '▼'}</button>${st.showSeen ? (seenL.length ? seenL.map(b =>
-      `<div class="jks-pt"><div style="flex:1;min-width:0"><div class="nm jks-tap" data-pt="${b.row}">${esc(b.name)}</div><div class="mt">${fmt(b.start)} · ${esc(b.token)} · ${esc(b.hosp || '')}</div></div>
+      `<div class="jks-pt"><div style="flex:1;min-width:0"><div class="nm jks-tap" data-pt="${b.row}">${esc(b.name)}</div><div class="mt">${fmt(b.start)} · ${esc(b.token)} · ${esc(b.hosp || '')}${b.rvMode === 'google' ? ' · ⭐ Google link' : b.rvMode === 'tracked' ? ' · 🔗 Rating page' : ''}</div></div>
         <button class="jks-btn s" data-unseen="${b.row}">↺ Undo</button></div>`).join('') : '<p class="jks-mut">Nobody finished yet.</p>') : ''}</div>`;
     setBody(`<div class="jks-card"><div class="jks-row" style="justify-content:space-between">
         <button class="jks-btn s" id="jksPrev">◀</button><b>${nice(date)}</b><button class="jks-btn s" id="jksNext">▶</button></div>

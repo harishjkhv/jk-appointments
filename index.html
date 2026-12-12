@@ -280,6 +280,12 @@ dl.rev dd{margin:0;font-weight:600;text-align:right}
 .testbar{position:sticky;top:0;z-index:30;background:#B3261E;color:#fff;text-align:center;font-weight:800;letter-spacing:.08em;padding:6px;font-size:13px}
 .modal{position:fixed;inset:0;background:rgba(31,74,54,.5);display:grid;place-items:end center;z-index:20;padding:16px}
 .modal[hidden]{display:none}
+.who{margin-top:10px;background:#EEF5EF;border:1px solid rgba(18,163,122,.28);border-radius:14px;padding:10px 12px}
+.who .whoT{font-size:13px;font-weight:700;color:var(--ink);margin:0 0 8px}
+.who .chips{display:flex;flex-wrap:wrap;gap:6px}
+.who .wchip{border:1.5px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;line-height:1.25;max-width:100%;text-align:left}
+.who .wchip[aria-pressed=true]{border-color:var(--teal);background:var(--teal);color:#fff}
+.who .whoH{margin:8px 0 0;font-size:12.5px;font-weight:600;color:var(--teal)}
 .mbox{background:var(--paper);border-radius:22px;padding:22px;width:min(520px,100%);display:grid;gap:10px;animation:rise .25s both}
 .mbox h3{font-family:var(--display);font-size:22px;margin:0}
 .mbox p{margin:0 0 6px;color:var(--slate)}
@@ -389,7 +395,8 @@ body.ta{--display:'Google Sans',system-ui,sans-serif;--body:'Google Sans',system
       <div class="field" data-f="phone"><label class="l" for="f-phone"><span data-t="fPhone">Mobile number</span> <i>*</i></label>
         <div class="phonewrap"><span>+91</span><input class="in" id="f-phone" inputmode="numeric" autocomplete="tel-national" maxlength="10"></div>
         <div class="err" data-t="ePhone">Enter a 10-digit mobile number.</div>
-        <p class="warn" id="phoneWarn" data-t="wPhone"></p></div>
+        <p class="warn" id="phoneWarn" data-t="wPhone"></p>
+        <div class="who" id="whoBox" hidden aria-live="polite"></div></div>
       <div class="field" data-f="phone2"><label class="l" for="f-phone2"><span data-t="fPhone2">Type the mobile number again</span> <i>*</i></label>
         <div class="phonewrap"><span>+91</span><input class="in" id="f-phone2" inputmode="numeric" autocomplete="off" maxlength="10"></div>
         <div class="err" data-t="ePhone2">The two numbers don't match.</div></div>
@@ -487,6 +494,19 @@ body.ta{--display:'Google Sans',system-ui,sans-serif;--body:'Google Sans',system
     <button class="btn ghost" type="button" id="chgBack" data-t="chgBack">Keep my appointment</button>
   </div>
 </div>
+<div class="modal" id="dbM" hidden role="dialog" aria-modal="true" aria-labelledby="dbMH">
+  <div class="mbox" style="border-top:6px solid var(--amber)">
+    <h3 id="dbMH" data-t="dbMT">Doctor may not be available</h3>
+    <p id="dbMP" style="line-height:1.55"></p>
+    <div class="field" id="dbMField" style="margin-bottom:4px">
+      <label class="l" for="dbM-ph" data-t="dbMPhoneL">WhatsApp mobile number</label>
+      <div class="phonewrap"><span>+91</span><input class="in" id="dbM-ph" inputmode="numeric" maxlength="10"></div>
+      <div class="err" data-t="ePhone">Enter a 10-digit mobile number.</div>
+    </div>
+    <button class="btn pri" type="button" id="dbMYes" data-t="dbMYes">Yes, inform me</button>
+    <button class="btn ghost" type="button" id="dbMNo" data-t="dbMNo">No thanks</button>
+  </div>
+</div>
 <canvas id="cv" hidden></canvas>
 
 <script>
@@ -573,7 +593,9 @@ const T = {
   err_paused:'Online booking is paused right now. Please call the clinic.',
   err_blocked:'Online booking is not available for this number. Please call the clinic.',
   err_busy:'Too many bookings at this moment. Please try again in a few minutes.',
-  err_spam:'Please take a moment to check the details, then tap again.'},
+  err_spam:'Please take a moment to check the details, then tap again.',
+  dbMT:'Doctor may not be available',dbMP:'{doc} may or may not be available on {d}. Would you like a WhatsApp message when it is confirmed?',dbMPhoneL:'WhatsApp mobile number',dbMYes:'Yes, inform me',dbMNo:'No thanks',
+  whoT:'This mobile number is already registered for:',whoOther:'Someone else (new patient)',whoHint:"Please type this person's full name as registered"},
  ta:{heroTitle:'உங்கள் <em>OPD டோக்கன்</em> பதிவு',heroSub:'மருத்துவர் மற்றும் நாளைத் தேர்ந்தெடுங்கள். டோக்கன் எண்ணும் எதிர்பார்க்கும் நேரமும் கிடைக்கும்.',
   sDoc:'மருத்துவரைத் தேர்ந்தெடுக்கவும்',sType:'இது உங்கள் முதல் வருகையா?',sDet:'நோயாளி விவரங்கள்',sDate:'நாளைத் தேர்ந்தெடுக்கவும்',sDateCall:'விரும்பும் நாள்',sRev:'சரிபார்த்து உறுதிசெய்யவும்',sDone:'பதிவு செய்யப்பட்டது',sDoneCall:'கோரிக்கை அனுப்பப்பட்டது',
   back:'பின்',cont:'தொடரவும்',confirm:'பதிவை உறுதிசெய்',confirmCall:'கோரிக்கையை அனுப்பு',booking:'அனுப்புகிறது…',
@@ -611,7 +633,9 @@ const T = {
   err_paused:'ஆன்லைன் முன்பதிவு தற்போது நிறுத்தப்பட்டுள்ளது. மருத்துவமனையை அழைக்கவும்.',
   err_blocked:'இந்த எண்ணுக்கு ஆன்லைன் முன்பதிவு இல்லை. மருத்துவமனையை அழைக்கவும்.',
   err_busy:'இப்போது அதிக முன்பதிவுகள். சில நிமிடங்களில் மீண்டும் முயலவும்.',
-  err_spam:'விவரங்களைச் சரிபார்த்து மீண்டும் அழுத்தவும்.'}
+  err_spam:'விவரங்களைச் சரிபார்த்து மீண்டும் அழுத்தவும்.',
+  dbMT:'மருத்துவர் இருப்பது உறுதியில்லை',dbMP:'{d} அன்று {doc} இருப்பாரா இல்லையா என்பது உறுதியில்லை. உறுதி செய்யப்பட்டவுடன் WhatsApp செய்தி அனுப்ப வேண்டுமா?',dbMPhoneL:'WhatsApp கைபேசி எண்',dbMYes:'ஆம், எனக்குத் தெரிவிக்கவும்',dbMNo:'வேண்டாம்',
+  whoT:'இந்த கைபேசி எண் ஏற்கனவே இவர்களுக்காக பதிவு செய்யப்பட்டுள்ளது:',whoOther:'வேறொருவர் (புதிய நோயாளி)',whoHint:'பதிவு செய்தபடி இந்த நபரின் முழுப் பெயரை உள்ளிடவும்'}
 };
 let L='en';
 const t=k=>(T[L][k]??T.en[k]??k);
@@ -794,6 +818,36 @@ const val=id=>$('#'+id).value.trim();
 /* drop a leading Mr / Mrs, capital first letters ("mr. r.k. kumar" -> "R.K. Kumar") — same rule as the desk and the sheet */
 function cleanName(v){return String(v||'').replace(/\s+/g,' ').trim().replace(/^(mrs|mr)(\.\s*|\s+)/i,'').toLowerCase().replace(/(^|[\s.'-])(\S)/g,(m,a,c)=>a+c.toUpperCase())}
 $('#f-name').addEventListener('blur',e=>{e.target.value=cleanName(e.target.value)});
+/* "Who is this for?": check registered masked people once per valid 10-digit mobile */
+const ppCache={},ppInflight=new Set();let ppSelected=null;
+function renderWho(ph,people){
+  const box=$('#whoBox');
+  if(!people||!people.length||val('f-phone')!==ph){box.hidden=true;box.innerHTML='';ppSelected=null;return}
+  ppSelected=null;
+  box.innerHTML=`<p class="whoT" data-t="whoT">${esc(t('whoT'))}</p><div class="chips">${people.map((p,i)=>`<button type="button" class="wchip" data-who="${i}" aria-pressed="false">${esc(p.label)}</button>`).join('')}<button type="button" class="wchip" data-who="other" aria-pressed="false" data-t="whoOther">${esc(t('whoOther'))}</button></div><p class="whoH" id="whoHint" hidden data-t="whoHint">${esc(t('whoHint'))}</p>`;
+  box.hidden=false;
+  $$('[data-who]').forEach(b=>b.onclick=()=>{
+    ppSelected=b.dataset.who;
+    $$('[data-who]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+    const isOther=ppSelected==='other';
+    $('#whoHint').hidden=isOther;
+    if(!isOther)$('#f-name').focus();
+  });
+}
+async function checkPhonePeople(ph){
+  if(!/^[6-9]\d{9}$/.test(ph)||!CONFIG.apiUrl||navigator.onLine===false)return;
+  if(Object.prototype.hasOwnProperty.call(ppCache,ph)){renderWho(ph,ppCache[ph]);return}
+  if(ppInflight.has(ph))return;
+  ppInflight.add(ph);
+  try{
+    const r=await api({action:'phonePeople',phone:ph});
+    ppCache[ph]=(r&&r.ok&&Array.isArray(r.people))?r.people:[];
+  }catch(e){ppCache[ph]=[]}
+  finally{ppInflight.delete(ph)}
+  if(val('f-phone')===ph)renderWho(ph,ppCache[ph]);
+}
+$('#f-phone').addEventListener('input',()=>{const ph=val('f-phone');if(!/^[6-9]\d{9}$/.test(ph)){$('#whoBox').hidden=true;$('#whoBox').innerHTML='';ppSelected=null}else checkPhonePeople(ph)});
+$('#f-phone').addEventListener('blur',()=>{const ph=val('f-phone');if(/^[6-9]\d{9}$/.test(ph))checkPhonePeople(ph)});
 /* returning patient: details from the clinic's records — only when hospital no. + mobile (or name + mobile) both match */
 $('#lkNo').onchange=e=>{S.nohosp=e.target.checked;S.askName=false;$('#lkHospRow').hidden=S.nohosp;$('#lkNameRow').hidden=!S.nohosp;$('#lkRes').innerHTML=''};
 ['#lk-hosp','#lk-phone'].forEach(id=>$(id).addEventListener('input',e=>e.target.value=e.target.value.replace(/\D/g,'')));
@@ -884,8 +938,15 @@ function leaveDates(doc){
   return LVC.p.then(m=>new Set(m[doc.id]||[]));
 }
 function doubtDates(doc){
+  if(!CONFIG.apiUrl||!doc)return Promise.resolve(new Set());
   leaveDates(doc);
   return LVC.p.then(m=>new Set((m.__db||{})[doc.id]||[]));
+}
+async function isDoubtfulDate(doc,date){
+  if(!doc||!date)return false;
+  const a=S.avail.find(x=>x.date===date);
+  if(a&&a.doubt)return true;
+  try{const db=await doubtDates(doc);return db.has(date)}catch(e){return false}
 }
 /* doctor leave dates (3 months) */
 async function showLeaves(doc){
@@ -1104,36 +1165,62 @@ async function shareImg(){
 function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),4200)}
 
 /* ---------- navigation ---------- */
+let pendingDbPayload=null;
+$('#dbM-ph').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'');$('#dbMField').classList.remove('bad')});
+$('#dbM').onclick=e=>{if(e.target.id==='dbM'){$('#dbM').hidden=true;pendingDbPayload=null}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dbM').hidden){$('#dbM').hidden=true;pendingDbPayload=null}});
+$('#dbMYes').onclick=async()=>{
+  if(!pendingDbPayload)return;
+  const ph=val('dbM-ph');
+  if(!/^[6-9]\d{9}$/.test(ph)){$('#dbMField').classList.add('bad');$('#dbM-ph').focus();return}
+  const p=pendingDbPayload;pendingDbPayload=null;$('#dbM').hidden=true;p.notify=ph;
+  await submitBooking(p);
+};
+$('#dbMNo').onclick=async()=>{
+  if(!pendingDbPayload)return;
+  const p=pendingDbPayload;pendingDbPayload=null;$('#dbM').hidden=true;delete p.notify;
+  await submitBooking(p);
+};
+async function submitBooking(p){
+  const nb=$('#next');nb.disabled=true;nb.innerHTML=`<span class="spin"></span><span>${t('booking')}</span>`;
+  try{
+    const r=await book(S.doc,p);
+    if(!r.ok){
+      if(['limit','paused','blocked','busy','spam'].includes(r.error)){toast(t('err_'+r.error));nb.disabled=false;nb.innerHTML=`<span>${isCall()?t('confirmCall'):t('confirm')}</span>`;return}
+      toast(t('gone'));S.date=null;S.sess=null;show(3);renderDates();return}
+    if(r.asOld){p.type='old';p.hosp=r.hosp||p.hosp;p.last=r.last||p.last;setTimeout(()=>toast(t('asOld')),600)}
+    S.result={...r,p};S.waiting=false;saveTicket(S.doc.id,S.result);
+    renderTicket();show(5);
+  }catch(e){
+    // no internet / clinic not reachable: keep it on this phone and send it automatically later
+    setPending({docId:S.doc.id,p,at:Date.now()});S.result={p};S.waiting=true;renderWait();show(5);
+  }
+}
 $('#next').onclick=async()=>{
   if(cur===2){if(validate()){show(3);renderDates()}return}
   if(cur===3){renderReview();show(4);return}
   if(cur===4){
-    const nb=$('#next');nb.disabled=true;nb.innerHTML=`<span class="spin"></span><span>${t('booking')}</span>`;
     const p=payload();
-    try{
-      const r=await book(S.doc,p);
-      if(!r.ok){
-        if(['limit','paused','blocked','busy','spam'].includes(r.error)){toast(t('err_'+r.error));nb.disabled=false;nb.innerHTML=`<span>${isCall()?t('confirmCall'):t('confirm')}</span>`;return}
-        toast(t('gone'));S.date=null;S.sess=null;show(3);renderDates();return}
-      if(r.asOld){p.type='old';p.hosp=r.hosp||p.hosp;p.last=r.last||p.last;setTimeout(()=>toast(t('asOld')),600)}
-      S.result={...r,p};S.waiting=false;saveTicket(S.doc.id,S.result);
-      renderTicket();show(5);
-    }catch(e){
-      // no internet / clinic not reachable: keep it on this phone and send it automatically later
-      setPending({docId:S.doc.id,p,at:Date.now()});S.result={p};S.waiting=true;renderWait();show(5);
+    if(await isDoubtfulDate(S.doc,S.date)){
+      pendingDbPayload=p;
+      $('#dbMP').textContent=t('dbMP').replace('{doc}',S.doc.name).replace('{d}',niceDate(S.date));
+      $('#dbM-ph').value=p.phone||'';$('#dbMField').classList.remove('bad');$('#dbM').hidden=false;
+      setTimeout(()=>$('#dbM-ph').focus(),50);
+      return;
     }
+    await submitBooking(p);
   }
 };
 $$('[data-back]').forEach(b=>b.onclick=()=>show(cur-1));
 $('#bSave').onclick=saveImg;$('#bShare').onclick=shareImg;
-$('#bAgain').onclick=()=>{S.waiting=false;$('#form').reset();S.sex=null;S.date=null;S.sess=null;S.result=null;$$('#f-sex button').forEach(x=>x.setAttribute('aria-pressed','false'));show(0)};
+$('#bAgain').onclick=()=>{S.waiting=false;$('#form').reset();S.sex=null;S.date=null;S.sess=null;S.result=null;$('#whoBox').hidden=true;$('#whoBox').innerHTML='';ppSelected=null;$$('#f-sex button').forEach(x=>x.setAttribute('aria-pressed','false'));show(0)};
 
 function applyLang(){
   document.body.classList.toggle('ta',L==='ta');document.documentElement.lang=L;
   $$('[data-t]').forEach(e=>{const k=e.dataset.t;if(k==='heroTitle')e.innerHTML=t(k);else e.textContent=t(k)});
   $$('[data-ph]').forEach(e=>e.placeholder=t(e.dataset.ph));
   $$('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===L));
-  renderDocs();updateMine();if(cur===3)renderDates();if(cur===4)renderReview();if(cur===5)(S.waiting?renderWait():renderTicket());if(cur===6)renderMine();show(cur);
+  renderDocs();updateMine();if(cur===3)renderDates();if(cur===4)renderReview();if(cur===5)(S.waiting?renderWait():renderTicket());if(cur===6)renderMine();if(!$('#dbM').hidden&&S.doc&&S.date)$('#dbMP').textContent=t('dbMP').replace('{doc}',S.doc.name).replace('{d}',niceDate(S.date));show(cur);
 }
 $$('[data-lang]').forEach(b=>b.onclick=()=>{L=b.dataset.lang;try{localStorage.setItem('jkLang',L)}catch(e){}applyLang()});
 try{L=localStorage.getItem('jkLang')||'en'}catch(e){}

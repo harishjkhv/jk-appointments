@@ -14,6 +14,7 @@
 <style>
 .oldh{margin:3px 0;padding:3px 6px;border-radius:6px;background:#FFF1D6;color:#8a5a12;font-size:12px;font-weight:600}.oldh .btn{padding:1px 8px;font-size:11px;margin-left:4px}
 .rvCell input{width:100%}.rvNm{display:block;font-size:11px;line-height:1.2;color:#1F5C42;font-weight:600;min-height:13px;margin:1px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rvCell.cur input{outline:2px solid #2F7D5B}.rvCell.done .rvNm::after{content:' \2713 sent';color:#6F695C;font-weight:400}
+.rvMode{display:inline-block;max-width:100%;margin:2px 0 0;border:0;cursor:pointer;font-size:10.5px;line-height:1.2;padding:2px 7px;border-radius:6px;font-weight:700;text-transform:none;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#E6ECE9;color:var(--slate)}.rvMode.g{background:#D8F1E3;color:#1F5C42}
 /* VOICE  calm, fast, clinical — a desk tool used 100 times a day
    IDEA   the OPD token register: one row per token, in seeing order
    PICTURE the live queue itself, grouped by session
@@ -124,8 +125,9 @@ a.ph:hover{color:var(--teal)}
 .tm input[type=time]{width:118px;border:1.5px solid var(--line);border-radius:8px;padding:5px 6px}
 .tm input[type=number]{width:64px;border:1.5px solid var(--line);border-radius:8px;padding:5px 6px}
 .tm .off input{opacity:.35}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30}
-.toast.on{opacity:1}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;display:flex;align-items:center;gap:10px;max-width:92vw}
+.toast.on{opacity:1;pointer-events:auto}
+.toast .t-undo{background:none;border:0;color:var(--amber);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:0;white-space:nowrap}
 .wa-t{white-space:pre-wrap;font:14px/1.45 system-ui,sans-serif;background:#E7F6E4;border:1px solid #CFE6CA;border-radius:12px;padding:10px 12px;margin:8px 0;max-height:300px;overflow:auto}
 .dl-nav{display:flex;justify-content:space-between;align-items:center;margin:4px 0 6px}.dl-nav b{font-size:15px;color:var(--teal-d,#1F5C42)}
 .dl-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
@@ -257,9 +259,15 @@ header h1{font-weight:800!important;font-size:19px!important}
       <div id="noshow"></div>
     </div>
     <div class="card" id="informCard">
-      <h3>Patients to inform <span class="n" id="informN">0</span></h3>
+      <h3><span>Call patients – confirm or cancel<span class="sub" style="display:block;font-weight:500">நோயாளிகளை அழைக்கவும் – உறுதி அல்லது ரத்து</span></span> <span class="n" id="informN" style="margin-left:auto">0</span></h3>
       <p class="hint">Their slot was cancelled by the clinic. Call or WhatsApp each one, then tap Informed.</p>
       <div id="inform"></div>
+    </div>
+    <div class="card" id="notifyCard">
+      <h3>WhatsApp updates – doubtful days <span class="n" id="notifyN" style="background:var(--teal);margin-left:auto">0</span></h3>
+      <div class="seg" style="display:inline-flex;margin-bottom:8px" id="ntLang"><button type="button" data-ntl="en" aria-pressed="true">English</button><button type="button" data-ntl="ta" aria-pressed="false">தமிழ்</button><button type="button" data-ntl="both" aria-pressed="false">Both</button></div>
+      <div id="notifyList"></div>
+      <div id="notifyWait" class="sub" style="margin-top:6px" hidden></div>
     </div>
     <div class="card" id="vfCard">
       <h3>Verify far bookings <span class="n" id="vfN" style="background:var(--teal)">0</span></h3>
@@ -491,6 +499,7 @@ const cleanName=v=>String(v||'').replace(/\s+/g,' ').trim().replace(/^(mrs|mr)(\
 const hospOk=v=>/^[1-9]\d{2,4}$/.test(v);
 const hospFull=v=>v?'JKION'+v:'';
 const toast=m=>{const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3000)};
+const toastUndo=(m,fn)=>{const e=$('#toast');e.innerHTML=`<span>${esc(m)}</span><button type="button" class="t-undo">Undo</button>`;e.querySelector('.t-undo').onclick=()=>{e.classList.remove('on');clearTimeout(toast.t);fn()};e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),6000)};
 let PIN='';try{PIN=localStorage.getItem('jkDeskPin')||''}catch(e){}
 
 /* ========== data: Google Sheet, or sample data for preview ========== */
@@ -509,7 +518,24 @@ function makeDemo(){
   t=750;[3,0,4].forEach((i,k)=>{const d=names[i][3]==='new'?15:7.5;add('VJ',0,i,t,d,k+1,k===0?'arrived':'booked');t+=d});
   const toInform=[{row:row++,date:today,cid:'HJ',token:'PK2719',name:'Senthil Kumar',phone:'9876501234',status:'inform',start:810}];
   const requests=[{row:row++,date:today,cid:'RS',name:'Meena J',age:41,sex:'F',phone:'9790012345',place:'Madurai',status:'request',type:'new'},{row:row++,date:today,cid:'VK',name:'Prakash N',age:58,sex:'M',phone:'9443012345',place:'Theni',status:'request',type:'old'}];
-  return {bookings:rows,toInform,requests,settings:{},paused:false,blockedPhones:[],nextRow:row,caseNext:5120};
+  const d1=iso(new Date(Date.now()+2*864e5)),d2=iso(new Date(Date.now()+3*864e5));
+  const notify={
+    ready:[
+      {id:'N1',date:d1,cid:'HJ',doctor:'Dr Harish',row:row++,token:'HJ1042',name:'Kavitha R',phone:'9842100112',outcome:'open',
+       msg_en:`Dear Kavitha R, good news — Dr Harish Jayakumar is available on ${niceDate(d1)}. Your appointment (token HJ1042) is confirmed. — ${CONFIG.clinicName}`,
+       msg_ta:`வணக்கம் Kavitha R, ${niceDate(d1)} அன்று Dr Harish Jayakumar மருத்துவமனையில் இருப்பார். உங்கள் முன்பதிவு (டோக்கன் HJ1042) உறுதி செய்யப்பட்டது. — ${CONFIG.clinicName}`},
+      {id:'N2',date:d2,cid:'VJ',doctor:'Prof. Dr VJ',row:row++,token:'VJ1018',name:'Sundar M',phone:'9443100223',outcome:'leave',
+       msg_en:`Dear Sundar M, Prof. Dr V Jayakumar is on leave on ${niceDate(d2)}. Please call ${CONFIG.clinicPhone} to reschedule your appointment (token VJ1018). — ${CONFIG.clinicName}`,
+       msg_ta:`வணக்கம் Sundar M, ${niceDate(d2)} அன்று Prof. Dr V Jayakumar விடுப்பில் உள்ளார். உங்கள் முன்பதிவை (டோக்கன் VJ1018) மாற்ற ${CONFIG.clinicPhone} அழைக்கவும். — ${CONFIG.clinicName}`}
+    ],
+    waiting:3,
+    sent:[]
+  };
+  const rvRows=[
+    {phone:'9842199001',name:'Anand K',sent:today+' 10:15',mode:'google'},
+    {phone:'9842199002',name:'Priya S',sent:today+' 10:20',opened:today+' 11:05',stars:5,google:today+' 11:06',mode:'tracked'}
+  ];
+  return {bookings:rows,toInform,requests,notify,rvRows,settings:{},paused:false,blockedPhones:[],nextRow:row,caseNext:5120};
 }
 let TRIAL=false;try{TRIAL=localStorage.getItem('jkDeskTrial')==='1'||/[?&]test=1/.test(location.search)}catch(e){}
 async function api(params,body){
@@ -549,9 +575,10 @@ function applyLocal(body){
   if(b&&st)b.status=st;
   if(body.action==='informed'&&S.data)S.data.toInform=S.data.toInform.filter(x=>x.row!==body.row);
   if(['confirmed','cancel'].includes(body.action)&&S.data)S.data.requests=(S.data.requests||[]).filter(x=>x.row!==body.row);
+  if(body.action==='notifySent'&&S.data&&S.data.notify&&S.data.notify.ready&&!body.undo)S.data.notify.ready=S.data.notify.ready.filter(x=>String(x.id)!==String(body.id));
 }
 async function load(date){
-  if(DEMO){if(!demo)demo=makeDemo();return {ok:true,date,bookings:demo.bookings.filter(b=>b.date===date),toInform:demo.toInform.filter(b=>b.status==='inform'),requests:demo.requests.filter(b=>b.status==='request'),settings:demo.settings[date]||{},paused:demo.paused,blockedPhones:demo.blockedPhones,leaves:demo.leaves||{},toVerify:[]}}
+  if(DEMO){if(!demo)demo=makeDemo();return {ok:true,date,bookings:demo.bookings.filter(b=>b.date===date),toInform:demo.toInform.filter(b=>b.status==='inform'),requests:demo.requests.filter(b=>b.status==='request'),notify:{ready:demo.notify.ready.slice(),waiting:demo.notify.waiting},settings:demo.settings[date]||{},paused:demo.paused,blockedPhones:demo.blockedPhones,leaves:demo.leaves||{},toVerify:[]}}
   const r=await api({action:'day',date,pin:PIN});
   if(r.ok) r.settings=r.settings||{};
   return r;
@@ -572,6 +599,11 @@ async function act(body){
     case 'cancel': b.status='cancelled';break; case 'noshow': b.status='no-show';break; case 'seen': b.status='seen';break;
     case 'call': b.status='with doctor';break; case 'unseen': case 'uncall': b.status='arrived';break; case 'setType': b.type=body.type;break;
     case 'undo': b.status='booked';break; case 'informed': b.status='informed';break; case 'confirmed': b.status='confirmed';break;
+    case 'notifySent': {
+      if(body.undo){const ix=(demo.notify.sent||[]).findIndex(x=>String(x.id)===String(body.id));if(ix>=0)demo.notify.ready.unshift(demo.notify.sent.splice(ix,1)[0])}
+      else{const ix=demo.notify.ready.findIndex(x=>String(x.id)===String(body.id));if(ix>=0)(demo.notify.sent=demo.notify.sent||[]).push(demo.notify.ready.splice(ix,1)[0])}
+      break;
+    }
     case 'caseno': b.caseNo=body.caseNo;break;
     case 'verified': break;
     case 'leaveRange': {demo.leaves=demo.leaves||{};const L2=new Set(demo.leaves[body.consultant]||[]);for(let d=body.from;d<=body.to;d=addDays(d,1)){if(body.leave)L2.add(d);else L2.delete(d)}demo.leaves[body.consultant]=[...L2].sort();return {ok:true,days:Math.round((new Date(body.to)-new Date(body.from))/864e5)+1,toInform:[],callAgain:[]}}
@@ -685,6 +717,8 @@ function render(){
   $('#inform').innerHTML=inf.length?inf.map(b=>{const d=DOCS.find(x=>x.id===b.cid);const msg=`Dear ${b.name}, your appointment (token ${b.token}) with ${d?d.name:''} on ${niceDate(b.date)} has been cancelled because the doctor is unavailable. Please call ${CONFIG.clinicPhone} to rebook. Sorry for the trouble. — ${CONFIG.clinicName}\n\nவணக்கம் ${b.name}, ${niceDate(b.date)} அன்று உங்கள் முன்பதிவு (டோக்கன் ${b.token}) மருத்துவர் இல்லாததால் ரத்து செய்யப்பட்டது. மீண்டும் பதிவு செய்ய ${CONFIG.clinicPhone} அழைக்கவும்.`;
     return `<div class="item"><div class="row"><span><span class="nm">${esc(b.name)}</span> <span class="sub">${esc(b.token)} · ${d?d.short:''} · ${niceDate(b.date)}</span></span><a class="ph" href="tel:+91${esc(b.phone)}">${esc(b.phone)}</a></div>
       <div class="acts" style="justify-content:flex-start"><a class="btn b-ok b-sm" target="_blank" rel="noopener" href="https://wa.me/91${esc(b.phone)}?text=${encodeURIComponent(msg)}">WhatsApp</a><button class="btn b-grey b-sm" type="button" data-act="informed" data-row="${b.row}">Informed</button><button class="btn b-pri b-sm" type="button" data-rs="${b.row}">Reschedule</button></div></div>`}).join(''):`<p class="empty">Nobody to inform.</p>`;
+  // doubtful days WhatsApp updates
+  renderNotify();
   // far bookings to verify
   const vf=D.toVerify||[];$('#vfN').textContent=vf.length;$('#vfCard').hidden=!vf.length;
   $('#verify').innerHTML=vf.map(b=>{const d=DOCS.find(x=>x.id===b.cid);return `<div class="item"><div class="row"><span><span class="nm">${esc(b.name)}</span> <span class="sub">${esc(b.token)} · ${d?d.short:''} · ${niceDate(b.date)} · ${fmtMin(b.start)}</span></span><a class="ph" href="tel:+91${esc(b.phone)}">${esc(b.phone)}</a></div>
@@ -697,6 +731,52 @@ function render(){
   $('#blocked').textContent=(D.blockedPhones||[]).length?'Blocked: '+D.blockedPhones.join(', '):'';
   $$('.side [data-act]').forEach(b=>b.onclick=()=>doAct(b.dataset.act,+b.dataset.row));
   $$('[data-rs]').forEach(b=>b.onclick=()=>rsDlg(+b.dataset.rs));
+}
+let ntLang=LS.get('jkNtLang')||'en';
+function ntMsg(x){
+  if(ntLang==='ta')return x.msg_ta||x.msg_en||'';
+  if(ntLang==='both')return [x.msg_en,x.msg_ta].filter(Boolean).join('\n\n');
+  return x.msg_en||x.msg_ta||'';
+}
+function renderNotify(){
+  const nt=(S.data&&S.data.notify)||{},ntReady=nt.ready||[],ntWait=+nt.waiting||0;
+  $('#notifyN').textContent=ntReady.length;
+  $$('[data-ntl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ntl===ntLang));
+  $('#notifyList').innerHTML=ntReady.length?ntReady.map(x=>{
+    const docObj=DOCS.find(d=>d.id===x.cid),docName=x.doctor||(docObj?docObj.short:x.cid)||'';
+    const chip=x.outcome==='open'?'<span class="chip c-arrived">Doctor available</span>':'<span class="chip c-inform">Doctor on leave</span>';
+    return `<div class="item"><div class="row"><span><span class="nm">${esc(x.name)}</span> <span class="sub">${x.token?esc(x.token)+' · ':''}${esc(docName)}${x.date?' · '+niceDate(x.date):''}</span></span><a class="ph" href="tel:+91${esc(x.phone)}">${esc(x.phone)}</a></div>
+      <div class="row">${chip}<div class="acts" style="justify-content:flex-start"><button class="btn b-ok b-sm" type="button" data-nt="${esc(x.id)}">Send on WhatsApp</button></div></div></div>`;
+  }).join(''):`<p class="empty">No updates to send</p>`;
+  $('#notifyWait').hidden=!ntWait;
+  if(ntWait)$('#notifyWait').textContent=`${ntWait} patient${ntWait===1?'':'s'} ${ntWait===1?'is':'are'} waiting for the doctor to confirm '?' days`;
+  $$('[data-nt]').forEach(b=>b.onclick=()=>sendNotify(b.dataset.nt));
+}
+$$('[data-ntl]').forEach(b=>b.onclick=()=>{ntLang=b.dataset.ntl;LS.set('jkNtLang',ntLang);renderNotify()});
+async function sendNotify(id){
+  const nt=S.data&&S.data.notify;if(!nt||!nt.ready)return;
+  const ix=nt.ready.findIndex(x=>String(x.id)===String(id));if(ix<0)return;
+  const item=nt.ready[ix],msg=ntMsg(item);
+  window.open(`https://wa.me/91${item.phone}?text=${encodeURIComponent(msg)}`,'_blank');
+  nt.ready.splice(ix,1);
+  renderNotify();
+  try{
+    const r=await act({action:'notifySent',id:item.id});
+    if(r&&r.ok===false){nt.ready.splice(ix,0,item);renderNotify();toast('Could not save. Tap Refresh and try again.');return}
+    toastUndo(`Update sent to ${item.name}`,async()=>{
+      if(S.data&&S.data.notify&&S.data.notify.ready&&!S.data.notify.ready.some(x=>String(x.id)===String(item.id))){
+        S.data.notify.ready.splice(Math.min(ix,S.data.notify.ready.length),0,item);
+        renderNotify();
+      }
+      try{
+        const ur=await act({action:'notifySent',id:item.id,undo:1});
+        if(ur&&ur.ok===false){toast('Could not undo. Tap Refresh.');refresh(true);return}
+        toast(`Restored ${item.name}`);
+      }catch(e){toast('Could not undo. Tap Refresh.');refresh(true)}
+    });
+  }catch(e){
+    nt.ready.splice(ix,0,item);renderNotify();toast('Could not save. Tap Refresh and try again.');
+  }
 }
 function gapHtml(g,s){return `<tr class="gap"><td>＋</td><td colspan="5"><b>Open slot</b> <span class="time">${fmtMin(g.from)}</span> <span class="sub">kept free for VIP / known patients · ${Math.round(g.to-g.from)} min</span></td><td></td>
   <td class="acts-td"><div class="acts"><button class="btn b-amb b-sm" type="button" data-vip="${s}|${g.from}">Add patient here</button></div></td></tr>`}
@@ -1175,27 +1255,38 @@ window.__jkReg={parseRegLines,pdfLines};
 /* ========== Google review link: up to 10 numbers, one WhatsApp chat each (browsers only allow one new window per click) ========== */
 const GOOGLE_REVIEW='https://search.google.com/local/writereview?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q';
 const REVIEW_MSG="*Thank you for visiting JK Institute of Neurology* 🙏\n\nWe hope you are feeling better. Your feedback helps other patients find the right care.\n\n⭐ *Please share your experience on Google (takes 1 minute):*\nhttps://search.google.com/local/writereview?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q\n\n---------------------------\n\n*JK இன்ஸ்டிடியூட் ஆஃப் நியூராலஜிக்கு வருகை தந்தமைக்கு நன்றி* 🙏\n\nநீங்கள் நலமாக இருப்பீர்கள் என நம்புகிறோம். உங்கள் கருத்து மற்ற நோயாளிகளுக்கு சரியான சிகிச்சையைக் கண்டறிய உதவும்.\n\n⭐ *உங்கள் அனுபவத்தை Google-இல் பகிரவும் (1 நிமிடம் மட்டுமே):*\nhttps://search.google.com/local/writereview?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q";
-const RV={list:[],i:0,links:{},used:{},filt:'all'};
+const RV={list:[],i:0,links:{},modes:{},used:{},filt:'all'};
 (function(){
-  $('#rvBoxes').innerHTML=Array.from({length:20},(_,k)=>`<div class="rvCell"><input type="tel" inputmode="numeric" class="rvPh" maxlength="16" placeholder="${k+1}. Mobile"><span class="rvNm"></span></div>`).join('');
+  $('#rvBoxes').innerHTML=Array.from({length:20},(_,k)=>`<div class="rvCell"><input type="tel" inputmode="numeric" class="rvPh" maxlength="16" placeholder="${k+1}. Mobile"><span class="rvNm"></span><button type="button" class="rvMode" hidden></button></div>`).join('');
   RV.names=RV.names||{};
+  RV.modes=RV.modes||{};
   const nmOf=ph=>RV.names[ph]||(((S.data&&S.data.bookings)||[]).filter(x=>x.phone===ph).pop()||{}).name||'';
+  const modeOf=ph=>RV.modes[ph]==='google'?'google':'tracked';
   const setNm=(inp,nm)=>{const sp=inp.nextElementSibling;if(sp)sp.textContent=nm||''};
+  const setModeChip=inp=>{const ph=clean(inp.value),btn=inp.parentNode.querySelector('.rvMode');if(!btn)return;
+    if(!/^[6-9]\d{9}$/.test(ph)){btn.hidden=true;return}
+    const g=modeOf(ph)==='google';btn.hidden=false;btn.classList.toggle('g',g);
+    btn.textContent=g?'Google review (direct)':'Rating page (tracked)'};
+  const syncChips=()=>$$('.rvPh').forEach(setModeChip);
   const marks=()=>{const bx=$$('.rvPh');bx.forEach((x,k)=>{const c=x.parentNode,ph=clean(x.value),pos=RV.list.indexOf(ph);
     c.classList.toggle('done',RV.list.length>0&&pos>=0&&pos<RV.i);c.classList.toggle('cur',RV.list.length>0&&pos===RV.i)})};
-  $('#rvBoxes').addEventListener('change',e=>{if(e.target.classList.contains('rvPh'))setNm(e.target,nmOf(clean(e.target.value)))});
+  $('#rvBoxes').addEventListener('change',e=>{if(e.target.classList.contains('rvPh')){setNm(e.target,nmOf(clean(e.target.value)));setModeChip(e.target)}});
+  $('#rvBoxes').addEventListener('input',e=>{if(e.target.classList.contains('rvPh')){const ph=clean(e.target.value);if(/^[6-9]\d{9}$/.test(ph))setNm(e.target,nmOf(ph));setModeChip(e.target)}});
+  $('#rvBoxes').addEventListener('click',e=>{const mb=e.target.closest('.rvMode');if(!mb)return;
+    const inp=mb.parentNode.querySelector('.rvPh'),ph=clean(inp&&inp.value);if(!/^[6-9]\d{9}$/.test(ph))return;
+    RV.modes[ph]=modeOf(ph)==='google'?'tracked':'google';setModeChip(inp);save()});
   const dIso=k=>{const d=new Date();d.setDate(d.getDate()-k);return iso(d)};
   $('#rvDay').value=dIso(0);$('#rvDay').max=dIso(0);
   $('#rvToday').onclick=()=>{$('#rvDay').value=dIso(0)};$('#rvYday').onclick=()=>{$('#rvDay').value=dIso(1)};
   const clean=v=>{let d=String(v||'').replace(/\D/g,'');if(d.length===12&&d.startsWith('91'))d=d.slice(2);if(d.length===11&&d.startsWith('0'))d=d.slice(1);return d};
   // the batch in progress is kept on this computer: a refresh / closing the page / the next day's login continues where it stopped
-  const save=()=>LS.set('jkRvBatch',RV.list.length&&RV.i<RV.list.length?{day:iso(new Date()),list:RV.list,i:RV.i,links:RV.links,names:RV.names}:null);
+  const save=()=>LS.set('jkRvBatch',RV.list.length&&RV.i<RV.list.length?{day:iso(new Date()),list:RV.list,i:RV.i,links:RV.links,names:RV.names,modes:RV.modes}:null);
   const label=()=>{setTimeout(marks,0);$('#rvSkip').hidden=!RV.list.length;if(!RV.list.length){$('#rvGo').textContent='Start';$('#rvSt').textContent='';save();return}
     if(RV.i<RV.list.length){$('#rvGo').textContent=`Next: ${RV.i+1} of ${RV.list.length} · ${nmOf(RV.list[RV.i])||RV.list[RV.i]}`;$('#rvSt').textContent=RV.i?`${RV.i} done · ${RV.list.length-RV.i} left`:''}
-    else{$('#rvGo').textContent='Start';$('#rvSt').textContent=`All ${RV.list.length} done ✓`;RV.list=[];RV.i=0;$('#rvSkip').hidden=true;$$('.rvPh').forEach(x=>{x.value='';x.style.borderColor='';setNm(x,'')})}
+    else{$('#rvGo').textContent='Start';$('#rvSt').textContent=`All ${RV.list.length} done ✓`;RV.list=[];RV.i=0;RV.modes={};$('#rvSkip').hidden=true;$$('.rvPh').forEach(x=>{x.value='';x.style.borderColor='';setNm(x,'');setModeChip(x)})}
     save()};
   {const B=LS.get('jkRvBatch');if(B&&B.list&&B.i<B.list.length&&B.day===iso(new Date())){RV.list=B.list;RV.i=B.i;RV.links=B.links||{};
-    RV.names=B.names||{};const bx=$$('.rvPh');B.list.forEach((ph,k)=>{if(bx[k]){bx[k].value=ph;setNm(bx[k],RV.names[ph]||'')}});label();$('#rvSt').textContent=`Unfinished from before: ${RV.i} done, ${RV.list.length-RV.i} left - press Next to continue, or Clear`}
+    RV.names=B.names||{};RV.modes=B.modes||{};const bx=$$('.rvPh');B.list.forEach((ph,k)=>{if(bx[k]){bx[k].value=ph;setNm(bx[k],RV.names[ph]||'')}});syncChips();label();$('#rvSt').textContent=`Unfinished from before: ${RV.i} done, ${RV.list.length-RV.i} left - press Next to continue, or Clear`}
    else LS.set('jkRvBatch',null)}
   $('#rvGo').onclick=()=>{
     $('#rvErr').textContent='';
@@ -1208,16 +1299,17 @@ const RV={list:[],i:0,links:{},used:{},filt:'all'};
       // personal links (who opened / rated / went to Google); the WhatsApp chats open on the next clicks
       const nm=ph=>{const b=((S.data&&S.data.bookings)||[]).filter(x=>x.phone===ph).pop();return b?b.name:''};
       $('#rvGo').disabled=true;$('#rvSt').textContent='Preparing links…';
-      (DEMO?Promise.resolve({ok:true,links:RV.list.map((ph,k)=>({phone:ph,token:'DEMO00'+k}))}):api({action:'reviewLinks'},{action:'reviewLinks',people:RV.list.map(ph=>({phone:ph,name:nmOf(ph)||nm(ph)}))}))
-        .then(r=>{(r&&r.ok?r.links:[]).forEach(l=>RV.links[l.phone]=l.token)})
+      (DEMO?Promise.resolve({ok:true,links:RV.list.map((ph,k)=>({phone:ph,token:'DEMO00'+k,name:nmOf(ph)||nm(ph),mode:modeOf(ph)}))}):api({action:'reviewLinks'},{action:'reviewLinks',people:RV.list.map(ph=>({phone:ph,name:nmOf(ph)||nm(ph),mode:RV.modes[ph]}))}))
+        .then(r=>{(r&&r.ok?r.links:[]).forEach(l=>{RV.links[l.phone]=l.token;if(l.mode)RV.modes[l.phone]=l.mode})})
         .catch(()=>{}).finally(()=>{$('#rvGo').disabled=false;
           $('#rvSt').textContent=Object.keys(RV.links).length?'Links ready - press Next for each patient':'Offline: the plain Google link will be sent (not tracked)';
-          label();$('#rvSt').textContent=Object.keys(RV.links).length?'Links ready - press Next for each patient':'Offline: the plain Google link will be sent (not tracked)'});
+          syncChips();label();$('#rvSt').textContent=Object.keys(RV.links).length?'Links ready - press Next for each patient':'Offline: the plain Google link will be sent (not tracked)'});
       return;
     }
-    const ph=RV.list[RV.i],tk=RV.links[ph],url=tk?`https://harishjkhv.github.io/jk-appointments/review.html?t=${tk}`:GOOGLE_REVIEW;
+    const ph=RV.list[RV.i],tk=RV.links[ph],isG=modeOf(ph)==='google',url=isG?GOOGLE_REVIEW:(tk?`https://harishjkhv.github.io/jk-appointments/review.html?t=${tk}`:GOOGLE_REVIEW);
     window.open(`https://wa.me/91${ph}?text=${encodeURIComponent(REVIEW_MSG.split(GOOGLE_REVIEW).join(url))}`,'_blank');
     if(tk&&!DEMO)api({action:'rvSent'},{action:'rvSent',t:tk}).catch(()=>{});      // counted as sent only now
+    if(DEMO&&demo){demo.rvRows=demo.rvRows||[];demo.rvRows.unshift({phone:ph,name:nmOf(ph)||'',sent:iso(new Date())+' '+new Date().toTimeString().slice(0,5),mode:modeOf(ph)})}
     RV.i++;label();
   };
   $('#rvSkip').onclick=()=>{if(RV.i<RV.list.length){RV.i++;label()}};
@@ -1225,13 +1317,13 @@ const RV={list:[],i:0,links:{},used:{},filt:'all'};
   const hm=t=>t?String(t).slice(5,16).replace(/^(\d\d)-(\d\d) /,'$2/$1 '):'';
   async function rvLoad(){
     $('#rvList').textContent='Loading…';
-    try{const r=DEMO?{ok:true,rows:[]}:await api({action:'reviewList'},{action:'reviewList',days:30});
+    try{const r=DEMO?{ok:true,rows:(demo&&demo.rvRows)||[]}:await api({action:'reviewList'},{action:'reviewList',days:30});
       const all=(r&&r.rows)||[];RV.rows=all;
       const nO=all.filter(x=>x.opened).length,nR=all.filter(x=>x.stars),nG=all.filter(x=>x.google).length,avg=nR.length?(nR.reduce((a,x)=>a+x.stars,0)/nR.length).toFixed(1):'';
       $('#rvSum').innerHTML=all.length?`<b>${all.length}</b> sent · <b>${nO}</b> opened · <b>${nR.length}</b> rated${avg?` (avg ${avg}★)`:''} · <b style="color:#1F5C42">${nG}</b> went to Google · <b style="color:#B5523F">${all.length-nO}</b> not opened yet`:'';
       $$('[data-rf]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rf===RV.filt));
       const rows=all.filter(x=>RV.filt==='no'?!x.opened:RV.filt==='op'?(x.opened&&!x.google):RV.filt==='g'?!!x.google:true);
-      $('#rvList').innerHTML=rows.length?rows.map(x=>`<div style="padding:5px 0;border-top:1px solid var(--mist)"><b>${esc(x.name||x.phone)}</b> <span class="sub">${esc(x.phone)} · sent ${hm(x.sent)}</span><br>
+      $('#rvList').innerHTML=rows.length?rows.map(x=>`<div style="padding:5px 0;border-top:1px solid var(--mist)"><b>${esc(x.name||x.phone)}</b>${x.mode==='google'?' <span class="chip c-arrived">Direct</span>':''} <span class="sub">${esc(x.phone)} · sent ${hm(x.sent)}</span><br>
         ${x.opened?`opened ${hm(x.opened)}`:`<b style="color:#B5523F">not opened</b> <button class="btn b-grey b-sm" style="padding:1px 8px;font-size:11px" data-unsend="${esc(x.phone)}" type="button" title="WhatsApp was not actually sent - fill this patient again">Not actually sent</button>`}${x.stars?` · <span style="color:#E8A317">${stars(x.stars)}</span>`:''}${x.google?` · <b style="color:#1F5C42">Google ${hm(x.google)}</b>`:''}
         ${x.comment?`<br><i>"${esc(x.comment)}"</i>`:''}</div>`).join(''):'Nothing sent in the last 30 days.';
     }catch(e){$('#rvList').textContent='Could not load. Check the internet.'}
@@ -1251,19 +1343,19 @@ const RV={list:[],i:0,links:{},used:{},filt:'all'};
     const day=$('#rvDay').value||iso(new Date()),dl=day===iso(new Date())?'today':niceDate(day);
     $('#rvErr').textContent='';$('#rvSt').textContent=`Looking up ${dl}'s patients…`;
     try{
-      const r=DEMO?{ok:true,rows:[],visited:((S.data&&S.data.bookings)||[]).filter(b=>['seen','arrived','with doctor'].includes(b.status)).map(b=>({phone:b.phone,name:b.name,cid:b.cid}))}
+      const r=DEMO?{ok:true,rows:[],visited:((S.data&&S.data.bookings)||[]).filter(b=>['seen','arrived','with doctor'].includes(b.status)).map((b,idx)=>({phone:b.phone,name:b.name,cid:b.cid,mode:idx===0?'google':'tracked'}))}
         :await api({action:'reviewList'},{action:'reviewList',days:90,visited:1,date:day});
       const sent=new Set(((r&&r.rows)||[]).map(x=>x.phone)),boxes=$$('.rvPh'),inBox=new Set(boxes.map(x=>clean(x.value)).filter(Boolean));
       if(r&&!r.ok)throw 0;const cand=((r&&r.visited)||[]).filter(v=>/^[6-9]\d{9}$/.test(v.phone)&&!sent.has(v.phone)&&!inBox.has(v.phone));
       let put=0;
-      for(const b of boxes){if(put>=n||!cand.length)break;if(b.value.trim())continue;const v=cand.shift();b.value=v.phone;RV.names[v.phone]=v.name||'';setNm(b,v.name||'');put++}
+      for(const b of boxes){if(put>=n||!cand.length)break;if(b.value.trim())continue;const v=cand.shift();b.value=v.phone;RV.names[v.phone]=v.name||'';RV.modes[v.phone]=v.mode==='google'?'google':'tracked';setNm(b,v.name||'');setModeChip(b);put++}
       const left=cand.length;
       $('#rvSt').textContent=put?`Filled ${put} from ${dl}${left?` · ${left} more not sent yet - press Fill again after these`:' · that is everyone'}`:
         (boxes.every(b=>b.value.trim())?'All 20 boxes are full - press Start':`Nobody left from ${dl}: everyone has been sent a link already, or no patient came that day.`);
     }catch(e){$('#rvErr').textContent='Could not load today\'s patients. Check the internet.';$('#rvSt').textContent=''}
   }
   $('#rvFill10').onclick=()=>rvFill(10);$('#rvFill20').onclick=()=>rvFill(20);
-  $('#rvClear').onclick=()=>{RV.list=[];RV.i=0;$$('.rvPh').forEach(x=>{x.value='';x.style.borderColor='';setNm(x,'')});$('#rvErr').textContent='';label()};
+  $('#rvClear').onclick=()=>{RV.list=[];RV.i=0;RV.modes={};$$('.rvPh').forEach(x=>{x.value='';x.style.borderColor='';setNm(x,'');setModeChip(x)});$('#rvErr').textContent='';label()};
   $('#rvBoxes').addEventListener('keydown',e=>{if(e.key==='Enter'){const a=$$('.rvPh'),k=a.indexOf(e.target);if(k>=0&&k<a.length-1)a[k+1].focus();else $('#rvGo').click()}});
 })();
 /* ========== reschedule (same doctor, another date) ========== */
