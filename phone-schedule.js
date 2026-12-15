@@ -268,7 +268,7 @@
       const isN = b.type === 'new', done = b.status === 'seen' || b.status === 'no-show';
       const stl = { 'with doctor': '▶ With you', arrived: 'Arrived', booked: 'Not here yet', seen: 'Seen', 'no-show': 'No-show' }[b.status] || b.status;
       return `<div class="jks-pt ${b.status === 'with doctor' ? 'wd' : ''} ${done ? 'done' : ''}">
-        <span class="jks-nr" style="background:${isN ? '#C62828' : '#2E7D32'}">${isN ? 'N' : 'R'}</span>
+        <span class="jks-nr" style="background:${isN && b.doubt ? '#E0A040' : isN ? '#C62828' : '#2E7D32'}" title="${isN && b.doubt ? 'New or old? The desk is checking' : ''}">${isN && b.doubt ? '?' : isN ? 'N' : 'R'}</span>
         <div style="flex:1;min-width:0"><div class="nm">${b.star ? '<span style="color:#D32F2F;font-weight:900">★ </span>' : ''}<span class="jks-tap" data-pt="${b.row}">${esc(b.name)}</span>
             ${['booked', 'arrived'].includes(b.status) ? `<button class="jks-btn p s jks-cf" data-call="${b.row}">▶ Call</button>` : ''}
             ${b.status === 'with doctor' ? `<button class="jks-btn s jks-cf" data-uncall="${b.row}">↩ Uncall</button>` : ''}
@@ -277,6 +277,7 @@
             ${b.status === 'no-show' ? `<button class="jks-btn s jks-cf" data-unns="${b.row}">↺ Not a no-show</button>` : ''}
             <span class="jks-mut">${esc(b.age)}/${esc(b.sex)}${b.avg ? ' · ~' + b.avg + ' min' : ''}</span></div>
           <div class="mt">${fmt(b.start)} · ${esc(b.token)} · ${esc(b.hosp || 'no hosp. no.')} · ${stl}${b.low ? ' · ⏬ low priority' : ''}</div>
+          ${isN && b.doubt && (b.maybe || []).length ? `<div class="mt" style="color:#8a5a12;font-weight:600">? May be ${esc(b.maybe.map(m => m.name + (m.hosp ? ' (' + m.hosp + ')' : '')).join(', '))}</div>` : ''}
           ${b.type === 'new' && b.oldHint ? `<div class="mt" style="color:#8a5a12;font-weight:600">⚠ Entered NEW but already in our records${b.oldHint.hosp ? ' (' + esc(b.oldHint.hosp) + ')' : ''}</div>` : ''}</div>
         ${b.hosp || b.phone ? `<button class="jks-btn s" data-low="${b.row}" title="Low priority: booked in the last hour of the session">${b.low ? '⏬ on' : '⏬'}</button>` : ''}</div>`;
     }).join('');
