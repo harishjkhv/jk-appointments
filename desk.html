@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Front desk · JK appointments</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#040807">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="manifest" href="desk.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -119,13 +119,13 @@ a.ph:hover{color:var(--teal)}
 .hdr-more-btn{position:relative}
 .hdr-more-dot{width:7px;height:7px;border-radius:50%;background:var(--amber);display:inline-block;margin-left:2px}
 .hdr-more-menu{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:3px 10px}
-@media(max-width:1419px){
+@media(max-width:1719px){
   .hdr-more-menu{display:none;position:absolute;right:0;top:calc(100% + 8px);z-index:25;flex-direction:column;align-items:stretch;gap:8px;background:#0D1E18;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:12px;min-width:230px;box-shadow:0 18px 36px -12px rgba(0,0,0,.85);animation:fadeSlide .18s ease both}
   .hdr-more-wrap.open .hdr-more-menu{display:flex}
   .hdr-more-menu .btn{justify-content:flex-start;width:100%}
   .hdr-more-menu .pause{padding:4px 2px;justify-content:space-between}
 }
-@media(min-width:1420px){.hdr-more-btn{display:none}}
+@media(min-width:1720px){.hdr-more-btn{display:none}}
 @media(max-width:640px){
   header{gap:6px;padding:7px 10px}
   header .lg{padding:3px 6px}
@@ -254,27 +254,158 @@ tr.menu-open{position:relative;z-index:16}
 details.done{margin-top:14px;opacity:.85}details.done summary{cursor:pointer;list-style:none}details.done summary::-webkit-details-marker{display:none}details.done summary h2:before{content:'▸ ';color:var(--muted,#888)}details.done[open] summary h2:before{content:'▾ '}
 </style>
 
-<style id="jk-theme">
-/* Obsidian Aurora theme (Design 1): near-black page, emerald aurora, bright glass cards, Google Sans */
-html{background:#040807}
-body{background:radial-gradient(900px 520px at 12% -6%,rgba(18,163,122,.32) 0,transparent 62%),radial-gradient(760px 480px at 96% 0%,rgba(64,120,200,.20) 0,transparent 60%),radial-gradient(700px 600px at 50% 110%,rgba(18,163,122,.12) 0,transparent 60%),#040807 fixed!important}
-.card,.tab,.panel{backdrop-filter:blur(6px) saturate(1.25);-webkit-backdrop-filter:blur(6px) saturate(1.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(255,255,255,.4),0 0 0 1px rgba(18,163,122,.18),0 24px 48px -28px rgba(0,0,0,.85)}
-.btn{border-radius:999px!important;letter-spacing:.01em}
-.b-pri{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 24px -12px #12A37A!important}
-h1,h2{letter-spacing:-.01em}
-h2:not(.card h2):not(.card *){color:rgba(255,255,255,.94)!important}
-h2:not(.card h2) small{color:rgba(255,255,255,.6)!important}
-.demo{background:rgba(255,255,255,.07)!important;color:rgba(255,255,255,.78)!important;border-color:rgba(240,179,74,.45)!important}
-@media (prefers-reduced-motion:no-preference){
- .jkw{display:inline-block;opacity:0;filter:blur(10px);transform:translateY(24px);animation:jkIn .7s cubic-bezier(.2,.7,.2,1) forwards}
- .jkfade{opacity:0;filter:blur(10px);animation:jkIn .6s ease forwards;animation-delay:.8s}
-}
-@keyframes jkIn{to{opacity:1;filter:none;transform:none}}
-:root{--teal:#12A37A;--ink:#071711;--mist:#E6EDEA;--paper:rgba(255,255,255,.94);--amber:#F0B34A;--slate:#56645E;--line:rgba(7,23,17,.12);--green:#12A37A;--body:'Google Sans',system-ui,sans-serif}
-header{background:rgba(4,8,7,.76)!important;backdrop-filter:blur(50px) saturate(1.4);-webkit-backdrop-filter:blur(50px) saturate(1.4);box-shadow:inset 0 -1px 0 rgba(255,255,255,.12),0 16px 32px -24px #000}
-header h1{font-weight:800!important;font-size:18px!important}
-.card:has(.row-more-menu:not([hidden])){position:relative;z-index:12}
-.stats:not(.card .stats),.hint:not(.card *),.muted:not(.card *){color:rgba(255,255,255,.7)!important}
+<style id="jk-theme" data-v="hospital">
+/* Hospital look: shared colours and controls (design only) */
+:root{--teal:#0A7A5C;--ink:#0B2A38;--mist:#EEF6F4;--paper:#fff;--amber:#FFB648;--slate:#4A6470;--line:#D3E3DE;--danger:#B3261E;--display:'Google Sans',system-ui,sans-serif;--body:'Google Sans',system-ui,sans-serif;--mono:'Google Sans',system-ui,sans-serif}
+.btn{border-radius:999px!important;letter-spacing:0;transition:transform .18s cubic-bezier(.2,1.4,.4,1),background-color .25s,box-shadow .25s,filter .2s}
+.btn:active{transform:scale(.96)!important}
+@media(hover:hover){.btn:hover{filter:brightness(.97)}}
+:focus-visible{outline:3px solid #0A7A5C!important;outline-offset:2px;box-shadow:0 0 0 6px rgba(255,255,255,.9)}
+::selection{background:#BFE8D6}
+/* Hospital look: sky that follows the time of day + the JK building (each window is a patient) */
+.jkS{--h1:#8FD3AE;--h2:#5DB58A;--bd:#fff;--tw:#D9EDF0;--gl:#8CCAE0;--tr:#3F9E72;--on:#0B2A38;--win:#A6D8EA;--ac:#0A7A5C;--sun:#FFD84F;--sy:0;--my:260%;position:relative;overflow:hidden;color:var(--on)}
+.jkS[data-sky="1"]{--h1:#8ACDA8;--h2:#58AE85;--tw:#DDEDE8;--sy:18%}
+.jkS[data-sky="2"]{--h1:#C9B870;--h2:#9A9A55;--bd:#FFF5E6;--tw:#FADDBB;--tr:#7E8F45;--sun:#FF8A3D;--sy:55%}
+.jkS[data-sky="3"]{--h1:#3A477F;--h2:#2A3568;--bd:#C3C8E8;--tw:#A3A9D6;--gl:#FFD982;--tr:#22406A;--on:#fff;--win:#FFD982;--ac:#2B3A80;--sy:420%;--my:20%}
+.jkS[data-sky="4"]{--h1:#1F3266;--h2:#152450;--bd:#93A1D3;--tw:#7584BE;--gl:#FFD982;--tr:#17305A;--on:#fff;--win:#FFD982;--ac:#2B3A80;--sy:460%;--my:0%}
+.jkS .sk{position:absolute;inset:0;opacity:0;transition:opacity 1.1s}
+.jkS .s0{background:linear-gradient(#7CCDF0,#D8F2FA);opacity:1}.jkS .s1{background:linear-gradient(#93D6EE,#E6F6EE)}.jkS .s2{background:linear-gradient(#FFBE73,#FFE9C6)}.jkS .s3{background:linear-gradient(#3C4490,#B58ABF)}.jkS .s4{background:linear-gradient(#0F1D47,#30488C)}
+.jkS[data-sky="1"] .s1,.jkS[data-sky="2"] .s2,.jkS[data-sky="3"] .s3,.jkS[data-sky="4"] .s4{opacity:1}
+.jkS .stars{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.2s}.jkS[data-sky="3"] .stars{opacity:.45}.jkS[data-sky="4"] .stars{opacity:1}
+.jkS .stars circle{fill:#fff;animation:jkTw 3.6s infinite}
+.jkS .orb,.jkS .moon{position:absolute;width:var(--oz,52px);height:var(--oz,52px);left:var(--ol,30px);top:var(--ot,30px)}
+.jkS .orb{border-radius:50%;background:var(--sun);box-shadow:0 0 0 calc(var(--oz,52px)/5) rgba(255,255,255,.28);transform:translateY(var(--sy));transition:transform 1.2s cubic-bezier(.4,0,.2,1),background-color 1s,opacity .8s}
+.jkS[data-sky="3"] .orb,.jkS[data-sky="4"] .orb{opacity:0}
+.jkS .moon{transform:translateY(var(--my));opacity:0;transition:transform 1.2s cubic-bezier(.3,1,.3,1),opacity .6s}.jkS[data-sky="3"] .moon,.jkS[data-sky="4"] .moon{opacity:1}
+.jkS .cl{position:absolute;opacity:.92;transition:opacity 1s;animation:jkDr 40s ease-in-out infinite alternate}.jkS .cl.b{animation-duration:54s;animation-direction:alternate-reverse}
+.jkS[data-sky="2"] .cl{opacity:.65}.jkS[data-sky="3"] .cl,.jkS[data-sky="4"] .cl{opacity:.1}
+.jkS .hill{position:absolute;left:0;bottom:0;width:100%;height:var(--hh,54px)}
+.jkS .h1{fill:var(--h1)}.jkS .h2{fill:var(--h2)}.jkS .bd{fill:var(--bd)}.jkS .tw{fill:var(--tw)}.jkS .gl{fill:var(--gl)}.jkS .tr{fill:var(--tr)}.jkS .ln{stroke:var(--tw)}.jkS .lb{stroke:var(--bd)}
+.jkS .h1,.jkS .h2,.jkS .bd,.jkS .tw,.jkS .gl,.jkS .tr{transition:fill 1s}.jkS .ln,.jkS .lb{transition:stroke 1s}
+.jkS .bld{position:absolute;overflow:visible;font-family:'Google Sans',system-ui,sans-serif}
+.jkS .w{fill:var(--win);transition:fill .7s,stroke .3s;stroke:transparent;stroke-width:3}.jkS .w.off{fill:#5B6AA8}
+.jkS .w.now{fill:#FF8A3D!important}.jkS .w.arr{fill:#12A37A}.jkS .w.seen{fill:#C7D9DD}.jkS .w.none{fill:#EAF4F7}.jkS .w.sel{stroke:#0B2A38}
+.jkS[data-sky="3"] .w.seen,.jkS[data-sky="4"] .w.seen{fill:#7C88BF}.jkS[data-sky="3"] .w.none,.jkS[data-sky="4"] .w.none{fill:#56659F}.jkS[data-sky="3"] .w.arr,.jkS[data-sky="4"] .w.arr{fill:#4FE0AE}.jkS[data-sky="3"] .w.sel,.jkS[data-sky="4"] .w.sel{stroke:#fff}
+.jkS .w[role=button]{cursor:pointer}.jkS .w[role=button]:hover{stroke:#0B2A38}
+.jkS .bub{position:absolute;transform:translate(-50%,-100%);margin-top:-7px;background:#0B2A38;color:#fff;border-radius:12px;padding:5px 11px;font-size:14px;font-weight:500;line-height:1.25;white-space:nowrap;pointer-events:none;transition:left .6s cubic-bezier(.2,1.2,.3,1),top .6s cubic-bezier(.2,1.2,.3,1)}
+.jkS .bub:after{content:"";position:absolute;left:50%;bottom:-4px;width:10px;height:10px;margin-left:-5px;background:#0B2A38;transform:rotate(45deg)}.jkS .bub:empty{display:none}
+@keyframes jkDr{from{transform:translateX(-26px)}to{transform:translateX(26px)}}
+@keyframes jkTw{0%,100%{opacity:1}50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.jkS *{animation:none!important;transition:none!important}}
+:root{--red:#B3261E;--green:#0A7A5C}
+html{background:#EEF6F4}
+body{background:#EEF6F4!important;color:#0B2A38}
+header{background:#fff!important;color:#0B2A38!important;box-shadow:0 1px 0 #D3E3DE;padding-top:10px;padding-bottom:10px}
+header .lg{padding:0}header .lg img{height:44px}
+header h1{font-weight:700!important;font-size:21px!important;letter-spacing:-.02em}
+header input[type=date]{background:#EEF6F4;border:0;color:#0B2A38;color-scheme:light;border-radius:999px;padding:8px 14px;min-height:40px;font-weight:500}
+.btn{font-weight:500;min-height:42px;padding:9px 18px}.b-sm{min-height:36px;padding:6px 14px;font-size:14px}
+.b-ghost{box-shadow:none;background:#EEF6F4;color:#0B2A38}
+.b-grey{background:#E2EFEB;color:#0B2A38}.b-amb{background:#0B2A38;color:#fff}.b-ok,.b-pri{background:#0A7A5C;color:#fff}.b-red{background:#FBDDD8;color:#8E1D13}
+.issues-pill{background:#FFE9B8!important;color:#5F3F00!important;box-shadow:none}
+.hdr-more-menu{background:none;border:0;padding:0}
+.hdr-more-dot{background:#C2412D}
+@media(max-width:1719px){.hdr-more-menu{background:#fff;color:#0B2A38;border:0;border-radius:24px;box-shadow:0 26px 50px -20px rgba(11,42,56,.45);padding:16px}}
+.pause{font-weight:500;font-size:14px}.pause input{accent-color:#0A7A5C}
+.tabs{gap:8px}
+#jkDocs{background:#fff;padding:4px max(2vw,14px) 12px;box-shadow:0 1px 0 #D3E3DE}#jkDocs .tabs{margin:0;max-width:1472px;margin:0 auto}
+.tab{border:0;border-radius:999px;background:#F4FAF8;padding:5px 16px 5px 5px;font-weight:500;transition:background-color .3s,transform .2s cubic-bezier(.2,1.5,.4,1)}
+.tab:hover{transform:none;box-shadow:none;background:#E2EFEB}.tab:active{transform:scale(.96)}
+.tab img{width:40px;height:40px}.tab[aria-selected=true]{background:#CFEBDF;font-weight:700}.tab .ct{background:#fff;border-radius:999px;padding:1px 9px;font-size:13px}
+/* the band with the hospital: every window is a patient */
+#jkHero{height:206px;--hh:60px;--oz:52px;--ol:47%;--ot:26px}
+#jkHero .in{position:relative;max-width:1500px;height:100%;margin:0 auto;padding:0 max(2vw,14px)}
+#jkHero .bw{position:absolute;right:max(3vw,24px);bottom:18px;width:352px;height:180px}#jkHero .bld{inset:0;width:100%;height:100%}
+#jkHero>.jkArt{position:absolute;inset:0}
+#jkCard{position:absolute;left:max(2vw,14px);top:18px;bottom:18px;width:min(560px,46vw);background:#fff;color:#0B2A38;border-radius:30px;padding:16px 22px;display:flex;flex-direction:column;justify-content:space-between}
+#jkWho{display:flex;align-items:center;gap:12px;font-size:15px;color:#4A6470;min-width:0}#jkWho img{width:44px;height:44px;border-radius:50%;object-fit:cover}#jkWho b{display:block;color:#0B2A38;font-size:20px;line-height:1.2;letter-spacing:-.01em}
+#jkCard .nowdoc{margin:0}#jkCard .stats{margin:0;gap:4px 16px;font-size:14px}
+.stats{color:#4A6470}.stats b{color:#0B2A38;font-size:16px}
+.nowdoc{background:#FFE5D0;color:#0B2A38;border-radius:18px;font-weight:500;padding:9px 16px;animation:jkPop .5s cubic-bezier(.2,1.3,.4,1)}.nowdoc b{color:#A33F00;font-size:17px}
+@keyframes jkPop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+#jkSes{position:absolute;left:calc(max(2vw,14px) + min(560px,46vw) + 24px);bottom:18px;display:flex;background:rgba(255,255,255,.94);border-radius:999px;padding:4px}
+#jkSes button{border:0;background:none;color:#0B2A38;height:42px;padding:0 18px;border-radius:999px;font-weight:500;cursor:pointer;transition:background-color .5s,color .4s}#jkSes button[aria-pressed=true]{background:#0A7A5C;color:#fff}
+#jkHero[data-sky="3"] #jkSes [aria-pressed=true],#jkHero[data-sky="4"] #jkSes [aria-pressed=true]{background:#2B3A80}
+#jkLeg{position:absolute;left:calc(max(2vw,14px) + min(560px,46vw) + 26px);bottom:72px;display:grid;grid-template-columns:auto auto;gap:2px 14px;font-size:13.5px;font-weight:500;color:var(--on)}
+#jkLeg span::before{content:"";display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+main{padding-top:20px}
+.card,.panel{background:#fff;border-radius:28px;box-shadow:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:20px}
+h2:not(.card h2):not(.card *){color:#0B2A38!important}
+h2{font-size:18px;font-weight:700;letter-spacing:-.01em}h2 small{font-size:14px;font-weight:400}
+.coltop{border:0;padding:0;margin:0 0 14px}.coltop .btn{font-size:16px;padding:12px 22px}
+.ctrl{background:#F4FAF8;border-radius:22px;padding:12px 16px}.ctrl label{font-weight:500;font-size:14px}
+.ctrl input[type=number],.ctrl input[type=time],.fg input,.fg select,.fg textarea,.tm input[type=time],.tm input[type=number],.wa-r select,.side input,.side select,.iss-form input{border:2px solid #C9DDD7!important;border-radius:14px!important;background:#fff}
+.side input[type=checkbox],.side input[type=radio]{border:0!important}
+table{border-collapse:separate;border-spacing:0 6px}
+th{border:0;font-weight:500;font-size:13.5px;padding:2px 10px}
+#queue td{border:0;background:#F4FAF8;padding:11px 10px;transition:background-color .5s}
+#queue tr td:first-child{border-radius:20px 0 0 20px;padding-left:16px}#queue tr td:last-child{border-radius:0 20px 20px 0;padding-right:14px}
+#queue tr.st-arrived td{background:#D9F1E6}#queue tr.st-with-doctor{outline:0}#queue tr.st-with-doctor td{background:#FFE5D0}
+#queue tr:hover td{background:#EAF5F1}#queue tr.st-arrived:hover td{background:#CDEBDE}#queue tr.st-with-doctor:hover td{background:#FFDDC2}
+#queue tr.gap td{background:#FFF4DF;border:0;border-radius:20px}#queue tr.gap td:not(:only-child):not(:first-child):not(:last-child){border-radius:0}#queue tr.gap td:first-child:not(:only-child){border-radius:20px 0 0 20px}#queue tr.gap td:last-child:not(:only-child){border-radius:0 20px 20px 0}
+#queue tr.jkHit td{animation:jkHit 1.8s ease}
+@keyframes jkHit{0%,60%{background:#FFD9B8}}
+.tok-col .tok{font-size:16px;font-weight:700}.tok-col .time,.pt-meta{font-size:14px;color:#4A6470}
+td .nm{font-size:17px}a.ph{font-weight:500}
+.chip{text-transform:none;letter-spacing:0;font-weight:500;font-size:13px;border-radius:9px;padding:3px 10px}
+.chip{display:inline-block}.chip:first-letter{text-transform:uppercase}
+.c-new{background:#FBDDD8;color:#8E1D13}.c-old{background:#CFEBDF;color:#0A5F47}.c-arrived{background:#0A7A5C;color:#fff}.c-with-doctor{background:#A33F00;color:#fff}.c-booked{background:#E2EFEB;color:#33505C}
+.nr{box-shadow:none;width:24px;height:24px;font-size:13px;font-weight:700}
+.row-more-menu,.old-hit,.iss-card{border-radius:20px}.row-more-menu{border:0;padding:8px;box-shadow:0 26px 50px -18px rgba(11,42,56,.5)}
+.side .card{padding:0}.side h3{font-size:16px;font-weight:700}.side-head{padding:15px 18px}.side-body{padding:12px 18px 18px;border-top:0;padding-top:0}.side-head .n{font-size:13px}
+.side-head:hover{background:#F4FAF8}
+.hint,.side .hint{font-size:14px}.sub{font-size:14px;color:#4A6470}
+.stats:not(.card .stats),.hint:not(.card *),.muted:not(.card *){color:#4A6470!important}
+.seg{border-radius:999px;background:#E2EFEB}.seg button{border-radius:999px;font-weight:500;padding:8px 14px;transition:background-color .3s}.seg button[aria-pressed=true]{background:#0A7A5C;color:#fff;box-shadow:none}
+.hosp>b{border-radius:14px 0 0 14px;background:#0A7A5C;font-weight:500}.hosp input{border-radius:0 14px 14px 0!important}
+.dlg{background:rgba(11,42,56,.45);backdrop-filter:blur(3px)}.dlg .box{border-radius:32px;padding:26px;animation:jkUpD .4s cubic-bezier(.2,1.15,.3,1) both}.dlg h3{font-size:23px;letter-spacing:-.02em}
+@keyframes jkUpD{from{opacity:0;transform:translateY(40px) scale(.97)}to{opacity:1;transform:none}}
+.fg label{font-weight:500;font-size:14.5px}
+.docpick button{background:#F4FAF8;border-radius:22px;font-weight:500}.docpick button[aria-pressed=true]{background:#CFEBDF;border-color:transparent}
+.bigtok b{color:#0A7A5C;letter-spacing:-.03em;font-size:60px}
+.drawer{background:#fff;border-radius:32px 0 0 32px;overflow:hidden}.drawer-bg{background:rgba(11,42,56,.4)}
+.wa-t,#shPrev{border:0!important;border-radius:18px!important;background:#E3F5DF!important;padding:12px 14px!important}
+.dl-c{border-radius:12px;font-weight:700}.dl-cal{gap:5px}
+.dl-c.pick{cursor:pointer}
+.toast{border-radius:999px;background:#0B2A38;padding:12px 22px;font-size:15px}.toast .t-undo{color:#FFD982}
+.banner,.eod-bar{background:#FFD98F;font-weight:500;box-shadow:none}@keyframes eodPulse{0%,100%{background:#FFD98F}50%{background:#FFECC4}}
+.demo{background:#FFF4DF}
+.login{margin:0;max-width:none;min-height:100vh;display:grid;place-items:center;position:relative;overflow:hidden}
+.login .card{width:min(400px,92vw);border-radius:34px;padding:30px;position:relative;z-index:2;margin-bottom:22vh}.login input{border:2px solid #C9DDD7;border-radius:18px;font-size:24px}
+.login .card img{max-width:220px;height:auto}
+#jkLogin{position:absolute;inset:0;--hh:120px;--oz:80px;--ol:14%;--ot:80px}#jkLogin .bw{position:absolute;left:50%;bottom:44px;width:470px;height:240px;transform:translateX(-50%)}#jkLogin .bld{inset:0;width:100%;height:100%}
+/* Doctor schedule screen */
+#jkSched{position:fixed;inset:0;z-index:18;background:#EEF6F4;overflow:auto;animation:jkUpD .4s cubic-bezier(.2,1.1,.3,1) both}
+#jkSched .bar{position:sticky;top:0;z-index:3;background:#fff;box-shadow:0 1px 0 #D3E3DE;display:flex;align-items:center;gap:14px;padding:12px max(2vw,14px);flex-wrap:wrap}
+#jkSched .bar h1{font-size:23px;margin:0;letter-spacing:-.02em;flex:1;min-width:200px}
+#jkSched .bar select{height:44px;border-radius:999px;border:2px solid #C9DDD7;padding:0 16px;font-weight:500;background:#fff}
+#jkSched .g{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(330px,1fr);gap:16px;max-width:1360px;margin:0 auto;padding:16px max(2vw,14px) 40px;align-items:start}
+#jkSched .g>div{display:grid;gap:16px}
+#jkSched h3{margin:0 0 6px;font-size:19px;letter-spacing:-.01em}
+#jkSched .rw{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+#jkSched input[type=date],#jkSched input[type=number]{border:2px solid #C9DDD7;border-radius:14px;padding:8px 12px;min-height:44px;background:#fff}
+#jkSched .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+#jkSched .cal .w{text-align:center;font-size:14px;font-weight:500;color:#4A6470;padding:4px}
+#jkSched .c{position:relative;height:74px;border:0;border-radius:18px;background:#EAF5F1;text-align:left;padding:9px 11px;font:inherit;color:#0B2A38;cursor:pointer;transition:transform .2s cubic-bezier(.2,1.5,.4,1),background-color .4s;overflow:hidden}
+#jkSched .c:active{transform:scale(.95)}#jkSched .c b{font-size:17px}#jkSched .c small{position:absolute;left:11px;right:6px;bottom:7px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#jkSched .c.out{visibility:hidden}#jkSched .c.past{opacity:.45}#jkSched .c.sel{box-shadow:inset 0 0 0 3px #0A7A5C}#jkSched .c.tod b{background:#0B2A38;color:#fff;border-radius:999px;padding:1px 8px;margin-left:-4px}
+#jkSched .c.hol{background:#FBE28C}#jkSched .c.sun{background:#F6E1DC}#jkSched .c.lv{background:#F08E76}#jkSched .c.dk{background:#F7B267}
+#jkSched .c i{position:absolute;right:9px;width:22px;height:7px;border-radius:4px}#jkSched .c i.a{top:11px;background:#5FBDE6}#jkSched .c i.e{top:21px;background:#3C4490}#jkSched .c i.x{background:#EF8A75}
+#jkSched .c .q{color:#B3261E;font-weight:700;margin-left:4px;font-size:17px}
+#jkSched .ses{border-radius:20px;padding:12px 16px;margin-top:10px;background:#CBE9F6}#jkSched .ses.ev{background:#DAD9F3}#jkSched .ses.cut{background:#FFE9B8}#jkSched .ses.off{background:#FBDDD8}
+#jkSched .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:14px}#jkSched .chips button{border:0;border-radius:999px;background:#fff;height:36px;padding:0 13px;font-weight:500;cursor:pointer;color:#0B2A38}
+#jkSched .lvw{display:flex;justify-content:space-between;align-items:center;gap:10px;border-radius:18px;background:#FDEBE7;padding:10px 14px;margin-top:8px;font-weight:500}
+#jkSched .leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:14px;color:#4A6470}#jkSched .leg span::before{content:"";display:inline-block;width:16px;height:11px;border-radius:4px;background:var(--c);margin-right:6px}
+@media(max-width:1000px){#jkCard{width:min(520px,calc(100vw - 28px));right:14px}#jkHero .bw{display:none}#jkLeg{display:none}#jkHero{height:250px}#jkSes{left:14px;bottom:10px}#jkCard{bottom:66px;top:12px}#jkSched .g{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:1001px) and (max-width:1240px){#jkHero .bw{width:270px;height:138px}#jkLeg{display:none}}
+@media(max-width:700px){#queue table.stack,#queue table.stack tbody{display:block}#queue .stack tr{background:#F4FAF8;border:0;border-radius:22px;padding:12px 14px;margin-bottom:8px}#queue .stack tr.st-arrived{background:#D9F1E6}#queue .stack tr.st-with-doctor{background:#FFE5D0}#queue .stack tr.gap{background:#FFF4DF}#queue .stack td,#queue .stack tr td{background:none!important;padding:2px 0!important}
+ #jkSched .c{height:58px;padding:6px 7px;border-radius:14px}#jkSched .c small{font-size:11px;left:7px;right:3px;bottom:4px}#jkSched .c i{width:14px;right:6px}#jkSched .cal{gap:4px}
+ header .lg img{height:30px}#jkDocs .tabs{flex-wrap:nowrap;overflow-x:auto}#jkDocs .tab{flex:none}}
+@media(prefers-reduced-motion:reduce){#jkSched,.dlg .box,.nowdoc{animation:none}}
+#jkSched .c b{position:absolute;left:11px;top:7px}#jkSched .c .q{position:absolute;left:38px;top:5px}
+@media(max-width:700px){#jkSched .c b{left:7px;top:4px;font-size:14px}#jkSched .c i{width:9px;right:5px}#jkSched .c i.a{top:7px}#jkSched .c i.e{top:16px}#jkSched .c .q{left:26px;top:1px}}
+@media(max-width:640px){#schedBtn{order:3}#jkSched .bar h1{min-width:0}#jkSched .bar label{width:100%;order:3}#jkSched .bar select{flex:1}}
+.seg button{flex:1 0 auto;min-width:max-content}#jkHero{height:214px}#jkCard{padding:14px 22px}#jkCard .stats{gap:2px 13px}
 </style>
 </head>
 <body>
@@ -2241,6 +2372,125 @@ fetch('config.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({})
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){
   navigator.serviceWorker.register('sw.js').then(reg=>setInterval(()=>reg.update(),30*60*1000)).catch(()=>{});
 }
+/* Hospital scene (drawing only: no booking logic in here) */
+const JKScene=(function(){
+ var G='#0A7A5C',cl='<path d="M18 40a16 16 0 0 1 4-31 22 22 0 0 1 41 3 15 15 0 0 1 3 28Z" fill="#fff"/>';
+ function stars(){var s='',r=7;function q(){r=(r*16807)%2147483647;return r/2147483647}for(var i=0;i<30;i++)s+='<circle cx="'+(1+q()*98).toFixed(1)+'%" cy="'+(2+q()*70).toFixed(1)+'%" r="'+[1.1,1.5,2][i%3]+'" style="animation-delay:'+(q()*3).toFixed(1)+'s"/>';return s}
+ function tree(x,b,r){return '<rect x="'+(x-3)+'" y="'+(b-r*1.5)+'" width="6" height="'+r*1.5+'" fill="#7A5B45"/><circle class="tr" cx="'+x+'" cy="'+(b-r*2)+'" r="'+r+'"/><circle class="tr" cx="'+(x+r*.6)+'" cy="'+(b-r*1.45)+'" r="'+r*.7+'"/>'}
+ function grid(n){var c=n<=18?6:n<=32?8:10,r=Math.max(3,Math.ceil(Math.min(n,40)/c)),W=306/c,H=84/r,o=[];for(var i=0;i<c*r;i++)o.push([132+W*(i%c)+W*.16,74+H*Math.floor(i/c)+H*.12,W*.68,H*.74]);return o}
+ function bld(n){return tree(22,232,17)+'<rect class="bd" x="112" y="50" width="342" height="184" rx="10"/><path d="M112 60a10 10 0 0 1 10-10h322a10 10 0 0 1 10 10v6H112Z" fill="'+G+'"/><rect x="126" y="164" width="314" height="22" rx="7" fill="'+G+'"/><text x="283" y="180.5" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">JK Institute of Neurology</text><rect class="tw" x="42" y="8" width="84" height="226" rx="10"/><circle cx="84" cy="50" r="26" fill="'+G+'"/><path d="M84 36v28M70 50h28" stroke="#fff" stroke-width="9" stroke-linecap="round"/><rect class="gl" x="62" y="92" width="44" height="126" rx="6"/><path class="ln" d="M84 92v126M62 123h44M62 155h44M62 187h44" stroke-width="4"/><rect class="gl" x="243" y="198" width="80" height="36"/><path class="lb" d="M283 198v36" stroke-width="4"/><rect x="226" y="190" width="114" height="9" rx="5" fill="'+G+'"/>'+tree(444,238,13)+'<g class="ws">'+wins(n)+'</g>'}
+ function wins(n){return grid(n||18).map(function(g,i){return '<rect class="w'+'" data-jw="'+i+'" x="'+g[0].toFixed(1)+'" y="'+g[1].toFixed(1)+'" width="'+g[2].toFixed(1)+'" height="'+g[3].toFixed(1)+'" rx="3.5"/>'}).join('')}
+ function sky(){return '<div class="sk s0"></div><div class="sk s1"></div><div class="sk s2"></div><div class="sk s3"></div><div class="sk s4"></div><svg class="stars" aria-hidden="true">'+stars()+'</svg>'}
+ function full(css){return sky()+'<svg class="cl" aria-hidden="true" viewBox="0 0 84 44" style="left:46%;top:14%;width:84px">'+cl+'</svg><svg class="cl b" aria-hidden="true" viewBox="0 0 84 44" style="left:78%;top:26%;width:58px">'+cl+'</svg><div class="orb"></div><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.8A9 9 0 1 1 9.2 3.5a7.4 7.4 0 0 0 11.3 11.3Z" fill="#FFF3C9"/></svg><svg class="hill" aria-hidden="true" viewBox="0 0 1200 64" preserveAspectRatio="none"><path class="h1" d="M0 26C200 2 420 8 640 20S1040 6 1200 18V64H0Z"/><path class="h2" d="M0 46C300 34 700 40 1200 36V64H0Z"/></svg><div class="bw"><svg class="bld" viewBox="0 0 470 240" aria-hidden="true">'+bld(18)+'</svg><div class="bub"></div></div>'}
+ /* 0 noon, 1 afternoon, 2 golden, 3 dusk, 4 night */
+ function tone(m){return m<825?0:m<930?1:m<1080?2:m<1190?3:4}
+ function bubble(el,i,n,t){var b=el.querySelector('.bub'),s=el.querySelector('.bld');if(!b||!s)return;b.textContent=t||'';var g=i==null?[283,50,0,0]:grid(n||18)[i];if(!g)g=[283,50,0,0];b.style.left=(g[0]+g[2]/2)/470*100+'%';b.style.top=g[1]/240*100+'%'}
+ function sim(el,t){el.querySelectorAll('.w').forEach(function(w,i){w.setAttribute('class','w'+(t>2&&i*7%5===0?' off':''))})}
+ function set(el,t){el.setAttribute('data-sky',t);sim(el,t)}
+ function pick(el,i,txt){var t=+el.getAttribute('data-sky')||0;sim(el,t);var w=el.querySelector('[data-jw="'+i+'"]');if(w)w.classList.add('now');bubble(el,i==null?null:i,18,txt)}
+ function patients(el,list,sel,txt,onPick){var n=Math.min(list.length,40),g=el.querySelector('.ws');g.innerHTML=wins(Math.max(18,n));
+  g.querySelectorAll('.w').forEach(function(w,i){var p=list[i];w.setAttribute('class','w '+(p?({'with doctor':'now',arrived:'arr',seen:'seen','no-show':'seen'}[p.status]||''):'none')+(i===sel?' sel':''));if(p&&onPick){w.setAttribute('role','button');w.addEventListener('click',function(){onPick(i)});var tt=document.createElementNS('http://www.w3.org/2000/svg','title');tt.textContent=p.label;w.appendChild(tt)}});
+  bubble(el,sel!=null&&sel>=0&&sel<n?sel:null,Math.max(18,n),txt)}
+ /* the same picture for the saved token image */
+ function svg(t,w,h){var V=[['#7CCDF0','#D8F2FA','#8FD3AE','#5DB58A','#FFFFFF','#D9EDF0','#8CCAE0','#3F9E72','#A6D8EA'],['#93D6EE','#E6F6EE','#8ACDA8','#58AE85','#FFFFFF','#DDEDE8','#8CCAE0','#3F9E72','#A6D8EA'],['#FFBE73','#FFE9C6','#C9B870','#9A9A55','#FFF5E6','#FADDBB','#8CCAE0','#7E8F45','#A6D8EA'],['#3C4490','#B58ABF','#3A477F','#2A3568','#C3C8E8','#A3A9D6','#FFD982','#22406A','#FFD982'],['#0F1D47','#30488C','#1F3266','#152450','#93A1D3','#7584BE','#FFD982','#17305A','#FFD982']][t];
+  var st='.h1{fill:'+V[2]+'}.h2{fill:'+V[3]+'}.bd{fill:'+V[4]+'}.tw{fill:'+V[5]+'}.gl{fill:'+V[6]+'}.tr{fill:'+V[7]+'}.w{fill:'+V[8]+'}.ln{stroke:'+V[5]+'}.lb{stroke:'+V[4]+'}text{font-family:Google Sans,Segoe UI,Roboto,sans-serif}.now{fill:#FF8A3D!important}',s=h*.8/240;
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+V[0]+'"/><stop offset="1" stop-color="'+V[1]+'"/></linearGradient><style>'+st+'</style></defs><rect width="100%" height="100%" fill="url(#g)"/>'+(t>2?'<g fill="#fff">'+[[90,60],[190,130],[820,60],[700,40],[60,180],[900,170],[300,40]].map(function(p){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4"/>'}).join('')+'</g><g transform="translate('+(w-190)+' 40) scale(4)"><path d="M20.5 14.8A9 9 0 1 1 9.2 3.5a7.4 7.4 0 0 0 11.3 11.3Z" fill="#FFF3C9"/></g>':'<circle cx="'+(w-130)+'" cy="'+(t===2?130:95)+'" r="62" fill="#fff" opacity=".28"/><circle cx="'+(w-130)+'" cy="'+(t===2?130:95)+'" r="46" fill="'+(t===2?'#FF8A3D':'#FFD84F')+'"/><g transform="translate(90 40) scale(1.6)">'+cl+'</g>')+'<g transform="translate(0 '+(h-80)+') scale('+w/1200+' 1.25)"><path class="h1" d="M0 26C200 2 420 8 640 20S1040 6 1200 18V64H0Z"/><path class="h2" d="M0 46C300 34 700 40 1200 36V64H0Z"/></g><g transform="translate('+(w/2-245*s)+' '+(h-240*s-14)+') scale('+s+')">'+bld(18).replace('data-jw="7"','data-jw="7" style="fill:#FF8A3D"')+'</g></svg>'}
+ return {sky:sky,full:full,tone:tone,set:set,pick:pick,patients:patients,bubble:bubble,svg:svg};
+})();
+/* ========== Hospital look (drawing) + Doctor schedule screen ========== */
+(function(){
+  const J=JKScene,hero=document.createElement('section'),docsBar=document.createElement('div');
+  docsBar.id='jkDocs';docsBar.append($('#tabs'));
+  hero.id='jkHero';hero.className='jkS';hero.setAttribute('aria-label','Hospital view');
+  hero.innerHTML=`<div class="jkArt">${J.full()}</div><div class="in"><div id="jkCard"><div id="jkWho"></div></div><div id="jkLeg"><span style="--c:#FF8A3D">With doctor</span><span style="--c:#12A37A">Arrived</span><span style="--c:#8CCAE0">Booked</span><span style="--c:#A9BEC4">Seen</span></div><div id="jkSes" role="group" aria-label="Session shown in the picture" hidden></div></div>`;
+  hero.querySelector('.in').append(hero.querySelector('.bw'));
+  $('main').before(docsBar,hero);$('#jkCard').append($('#nowDoc'),$('#stats'));
+  const lg=document.createElement('div');lg.id='jkLogin';lg.className='jkS';lg.innerHTML=J.full();lg.setAttribute('aria-hidden','true');$('#login').prepend(lg);
+  const clock=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+  {const m=clock(),t=m<360||m>1140?4:J.tone(m);J.set(lg,t);J.bubble(lg,null,18,'')}
+  let ses=null,key='',sel=null;
+  const paint=()=>{
+    const doc=DOCS.find(d=>d.id===S.doc);if(!doc||!S.data)return;
+    const ss=sessFor(doc,S.date),isT=S.date===iso(new Date()),m=clock(),k=S.doc+S.date;
+    if(k!==key){key=k;sel=null;ses=ss.length>1&&isT&&m>=toMin(ss[1][0])-60?1:0}
+    if(ses>=ss.length)ses=0;
+    const list=S.data.bookings.filter(b=>b.cid===doc.id&&(!ss.length||b.s===ses||ss.length<2)&&!['cancelled','inform','informed','request'].includes(b.status)).sort((a,b)=>a.start-b.start||a.n-b.n).map(b=>({status:b.status,token:b.token,label:(b.start>0?fmtMin(b.start)+'  ':'')+b.name}));
+    let t=0;if(ss.length){const a=toMin(ss[ses][0]),z=toMin(ss[ses][1]);t=J.tone(isT&&m>=a&&m<=z+60?m:a)}
+    hero.setAttribute('data-sky',t);
+    let i=sel!=null&&list[sel]?sel:list.findIndex(p=>p.status==='with doctor');if(i<0)i=list.findIndex(p=>p.status==='arrived');if(i<0)i=list.findIndex(p=>p.status==='booked');
+    J.patients(hero,list,i,i>=0?list[i].label:'',n=>{sel=n;paint();const tk=[...$$('#queue .tok')].find(x=>x.textContent===list[n].token),tr=tk&&tk.closest('tr');
+      if(tr){const dt=tr.closest('details');if(dt)dt.open=true;tr.scrollIntoView({behavior:'smooth',block:'center'});tr.classList.remove('jkHit');void tr.offsetWidth;tr.classList.add('jkHit')}});
+    $('#jkWho').innerHTML=`<img src="${doc.photo}" alt=""><span><b>${esc(doc.name)}</b>${esc(niceDate(S.date))}</span>`;
+    const sb=$('#jkSes');sb.hidden=ss.length<2;sb.innerHTML=ss.map((x,n)=>`<button type="button" aria-pressed="${n===ses}">${sessName(n,S.date)}</button>`).join('');
+    [...sb.children].forEach((b,n)=>b.onclick=()=>{ses=n;sel=null;paint()});
+  };
+  const r0=render;render=function(){const r=r0.apply(this,arguments);try{paint();if(!$('#jkSched').hidden)draw()}catch(e){console.error(e)}return r};
+
+  /* ---- Doctor schedule: the same screen as the doctor's My schedule. Leave marked by the doctor is locked here. ---- */
+  const btn=document.createElement('button');btn.className='btn b-ghost b-sm';btn.type='button';btn.id='schedBtn';btn.textContent='Doctor schedule';$('.hdr-actions').prepend(btn);
+  const box=document.createElement('div');box.id='jkSched';box.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Doctor schedule');$('#app').append(box);
+  const X={doc:'HJ',day:null,mon:null,from:null,to:null};
+  const mine={get:()=>LS.get('jkDeskSched')||{},add:(k,v)=>{const o=mine.get();o[k]=v;LS.set('jkDeskSched',o)},del:k=>{const o=mine.get();delete o[k];LS.set('jkDeskSched',o)}};
+  const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  const set=d=>(((S.data.daysets||{})[X.doc])||{})[d]||(d===S.date&&(S.data.settings||{})[X.doc])||{};
+  const lvs=()=>((S.data.leaves||{})[X.doc]||[]),dbs=()=>((S.data.doubts||{})[X.doc]||[]),hol=d=>(S.data.holidays||{})[d];
+  const stat=d=>{const doc=DOCS.find(x=>x.id===X.doc);return (doc.mode==='token'?sessFor(doc,d):[]).map((s,i)=>{const A=toMin(s[0]),Z=toMin(s[1]),b=(set(d).blocks||[]).filter(q=>q.from<Z&&q.to>A);return{i,n:sessName(i,d),A,Z,st:b.some(q=>q.from<=A&&q.to>=Z)?'off':b.length?'cut':'open',cut:b.length?Math.min(...b.map(q=>q.from)):0}})};
+  const span=(a,z)=>niceDate(a)+(z!==a?' to '+niceDate(z):'');
+  async function go(body,ok){try{const r=await act(body);if(!r||r.ok===false)throw 0;toast((r.locked||[]).length?`${r.locked.length} day(s) are the doctor's own leave and were not changed`:ok);await refresh(true);return true}catch(e){toast('Could not save. Check the connection.');return false}}
+  function open(){X.doc=S.doc;const t=iso(new Date());X.day=X.day&&X.day>=t?X.day:t;X.mon=X.day.slice(0,7);X.from=X.to=X.day;LV.doc=X.doc;box.hidden=false;draw();box.scrollTop=0}
+  function draw(){
+    const doc=DOCS.find(d=>d.id===X.doc),t=iso(new Date()),lim=addDays(t,365),[y,m]=X.mon.split('-').map(Number),f=new Date(y,m-1,1),n=new Date(y,m,0).getDate(),lv=new Set(lvs()),db=new Set(dbs()),mk=mine.get();
+    let c=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(w=>`<div class="w">${w}</div>`).join('')+'<div class="c out"></div>'.repeat(f.getDay());
+    for(let d=1;d<=n;d++){const ds=iso(new Date(y,m-1,d)),st=stat(ds),L=lv.has(ds),dk=L&&leaveBy(X.doc,ds)==='desk',h=hol(ds),su=wdOf(ds)===0,ch=st.filter(q=>q.st!=='open');
+      const lab=L?(dk?'Leave':'Locked'):ch.length?(ch.length===st.length&&ch.every(q=>q.st==='off')?'Off':ch.map(q=>q.st==='off'?(q.i?'Eve off':'Aft off'):'till '+fmtMin(q.cut).replace(':00','')).join(', ')):h||(!st.length&&doc.mode==='token'?'No OPD':'');
+      c+=`<button type="button" class="c ${L?(dk?'dk':'lv'):h?'hol':su&&!st.length?'sun':''} ${ds<t?'past':''} ${ds===t?'tod':''} ${ds===X.day?'sel':''}" data-jd="${ds}" ${ds<t||ds>lim?'disabled':''} title="${esc(niceDate(ds)+(lab?', '+lab:''))}"><b>${d}</b>${db.has(ds)&&!L?'<span class="q">?</span>':''}${L?'':st.map((q,i)=>`<i class="${st.length>1&&i?'e':'a'} ${q.st==='off'?'x':''}"></i>`).join('')}<small>${esc(lab)}</small></button>`}
+    const d=X.day,st=stat(d),L=lv.has(d),own=leaveBy(X.doc,d)==='desk',rs=leaveRanges(lvs().filter(x=>leaveBy(X.doc,x)!=='desk')).map(r=>({...r,lock:1})).concat(leaveRanges(lvs().filter(x=>leaveBy(X.doc,x)==='desk'))).sort((a,b)=>a.from<b.from?-1:1);
+    const byM={};lvs().forEach(x=>(byM[x.slice(0,7)]=byM[x.slice(0,7)]||[]).push(x));
+    const wa=((S.data.summaries||{})[X.doc]||[]),W=wa.find(x=>x.month===X.mon)||wa[0],txt=W?waMsg(W,LWA.l):'';
+    const day=L?`<div class="lvw"><span>On leave this day</span>${own?`<button class="btn b-grey b-sm" type="button" data-un="${d}|${d}">Undo</button>`:"<span class=\"sub\">Locked, marked by the doctor</span>"}</div>`:
+      (db.has(d)?`<div class="lvw" style="background:#FFE9B8"><span><b style="color:#B3261E">?</b> Doubtful, patients asked to confirm with the desk</span>${mk['q'+X.doc+d]?'<button class="btn b-grey b-sm" type="button" id="jxQ1">Clear ?</button>':''}</div>`:'')+
+      (st.length?st.map(q=>{let chips='';for(let v=(Math.floor(q.A/30)+2)*30;v<=q.Z-30;v+=30)chips+=`<button type="button" data-fe="${q.i}|${v}">${fmtMin(v).replace(':00','')}</button>`;const me=mk['b'+X.doc+d+q.i];
+        return `<div class="ses ${q.i?'ev':''} ${q.st}"><div class="rw" style="justify-content:space-between"><span><b>${q.n}</b> ${fmtMin(q.A)} to ${fmtMin(q.Z)}</span>${q.st==='open'?`<button class="btn b-red b-sm" type="button" data-cx="${q.i}">Cancel ${q.n.toLowerCase()} OPD</button>`:`<span><b>${q.st==='off'?'Cancelled':'Finishes at '+fmtMin(q.cut)}</b>${me?` <button class="btn b-pri b-sm" type="button" data-rs2="${q.i}">Restore full time</button>`:''}</span>`}</div>${q.st==='open'&&chips?`<div class="chips">Finish early at: ${chips}</div>`:''}${q.st!=='open'&&!me?'<div class="sub" style="margin-top:4px">Ask the doctor to change this back.</div>':''}</div>`}).join('')+
+        `<div class="rw" style="margin-top:14px"><label for="jxCap">Limit online bookings to</label><input id="jxCap" type="number" min="0" max="200" value="${set(d).stopAt||0}" style="width:92px"><span class="sub">0 = no limit</span><button class="btn b-grey b-sm" type="button" id="jxCapGo">Save</button></div>`:
+        `<p class="empty">${doc.mode==='token'?'No OPD on this day.':'By appointment. The clinic calls to confirm.'}</p>`);
+    const keep=box.scrollTop;
+    box.innerHTML=`<div class="bar"><h1>Doctor schedule</h1><label class="rw" style="font-weight:500">Doctor <select id="jxDoc">${DOCS.map(q=>`<option value="${q.id}" ${q.id===X.doc?'selected':''}>${esc(q.name)}</option>`).join('')}</select></label><button class="btn b-pri" type="button" id="jxBack">Back to the desk</button></div>
+    <div class="g"><div>
+      <div class="card"><h3>Mark leave</h3><p class="hint">First and last day. Online booking closes; booked patients go to the call list. Leave marked by the doctor is locked.</p>
+        <div class="rw"><label class="rw">From <input type="date" id="jxF" min="${t}" max="${lim}" value="${X.from}"></label><label class="rw">To <input type="date" id="jxT" min="${t}" max="${lim}" value="${X.to}"></label><button class="btn b-red" type="button" id="jxLv">Mark leave</button><button class="btn b-grey" type="button" id="jxQ">? Mark doubtful</button></div>
+        <p class="hint" style="margin:10px 0 0">Doubtful (?) = patients can still book, but are told the doctor may or may not be available and to confirm with the desk.</p></div>
+      <div class="card"><div class="rw" style="justify-content:space-between;margin-bottom:10px"><button class="btn b-grey b-sm" type="button" data-jm="-1" aria-label="Previous month">◀</button><h3 style="margin:0">${f.toLocaleDateString('en-IN',{month:'long',year:'numeric'})}</h3><button class="btn b-grey b-sm" type="button" data-jm="1" aria-label="Next month">▶</button></div>
+        <div class="cal">${c}</div>
+        <div class="leg"><span style="--c:#F08E76">Doctor's leave, locked</span><span style="--c:#F7B267">Desk-added leave</span><span style="--c:#5FBDE6">Afternoon OPD</span><span style="--c:#3C4490">Evening OPD</span><span style="--c:#EF8A75">Session off</span><span style="--c:#FBE28C">Holiday</span><span style="--c:#F6E1DC">Sunday, no OPD</span></div></div>
+    </div><div>
+      <div class="card"><div class="rw" style="justify-content:space-between"><h3 style="margin:0">Change one day</h3><input type="date" id="jxDay" aria-label="Day to change" min="${t}" max="${lim}" value="${d}"></div><p style="margin:8px 0 0;font-weight:500">${niceDate(d)}${hol(d)?', '+esc(hol(d)):''}</p>${day}</div>
+      <div class="card"><h3>Leave summary</h3>${Object.keys(byM).sort().map(k=>`<div class="rw" style="margin:4px 0"><b style="width:86px">${new Date(k+'-01T12:00').toLocaleDateString('en-IN',{month:'short',year:'numeric'})}</b><span class="chip c-new">${byM[k].length} day${byM[k].length>1?'s':''}</span></div>`).join('')||'<p class="empty">No leave marked.</p>'}
+        ${rs.map(r=>`<div class="lvw"><span>${span(r.from,r.to)}</span>${r.lock?'<span class="sub">Locked</span>':`<button class="btn b-grey b-sm" type="button" data-un="${r.from}|${r.to}">Undo</button>`}</div>`).join('')}</div>
+      <div class="card"><h3>Message for WhatsApp</h3>${W?`<div class="wa-r"><select id="jxM">${wa.map(x=>`<option value="${x.month}" ${x===W?'selected':''}>${esc(x.label)}</option>`).join('')}</select><div class="seg">${[['en','English'],['ta','தமிழ்'],['both','Both']].map(([k,q])=>`<button type="button" data-jl="${k}" aria-pressed="${LWA.l===k}">${q}</button>`).join('')}</div></div><div class="wa-t">${esc(txt)}</div><div class="rw"><button class="btn b-pri" type="button" id="jxCopy">Copy message</button><button class="btn b-grey" type="button" id="jxOpen">Open WhatsApp</button></div>`:'<p class="empty">No leave or OPD changes in the coming months.</p>'}</div>
+    </div></div>`;box.scrollTop=keep;
+    const q=s=>box.querySelector(s),qa=s=>[...box.querySelectorAll(s)],on=(s,fn)=>{const e=q(s);if(e)e.onclick=fn};
+    on('#jxBack',()=>box.hidden=true);q('#jxDoc').onchange=e=>{X.doc=e.target.value;LV.doc=X.doc;draw()};
+    qa('[data-jm]').forEach(b=>b.onclick=()=>{X.mon=iso(new Date(y,m-1+ +b.dataset.jm,1)).slice(0,7);draw()});
+    qa('[data-jd]').forEach(b=>b.onclick=()=>{X.day=X.from=X.to=b.dataset.jd;draw()});
+    q('#jxDay').onchange=e=>{if(e.target.value>=t&&e.target.value<=lim){X.day=e.target.value;X.mon=X.day.slice(0,7);draw()}};
+    q('#jxF').onchange=e=>{X.from=e.target.value;if(X.to<X.from)X.to=X.from;q('#jxT').value=X.to};q('#jxT').onchange=e=>X.to=e.target.value;
+    const ok=()=>{if(!X.from||!X.to||X.to<X.from||X.from<t){toast('Pick the first and last day');return false}return true};
+    on('#jxLv',()=>{if(ok())confirmBox(`${doc.name}: leave ${span(X.from,X.to)}? Booked patients go to the call list.`,()=>go({action:'leaveRange',consultant:X.doc,from:X.from,to:X.to,leave:true,by:'desk'},'Leave marked'))});
+    on('#jxQ',()=>{if(ok())confirmBox(`Mark ${span(X.from,X.to)} as doubtful for ${doc.name}? Patients can still book, but are asked to confirm.`,async()=>{const had=new Set(dbs()),a=X.from,z=X.to;if(await go({action:'doubt',consultant:X.doc,from:a,to:z,on:true},'Marked doubtful')){for(let v=a;v<=z;v=addDays(v,1))if(!had.has(v))mine.add('q'+X.doc+v,1);draw()}})});
+    on('#jxQ1',async()=>{const k='q'+X.doc+d;if(await go({action:'doubt',consultant:X.doc,from:d,to:d,on:false},'Doubtful mark removed')){mine.del(k);draw()}});
+    qa('[data-un]').forEach(b=>b.onclick=()=>{const[a,z]=b.dataset.un.split('|');confirmBox(`Remove the leave ${span(a,z)}? Online booking opens again.`,()=>go({action:'leaveRange',consultant:X.doc,from:a,to:z,leave:false,by:'desk'},'Leave removed'))});
+    const cut=(w,from,txt2,done)=>confirmBox(txt2,async()=>{const k='b'+X.doc+d+w.i;if(await go({action:'block',date:d,consultant:X.doc,from:hm(from),to:hm(w.Z)},done)){mine.add(k,1);draw()}});
+    qa('[data-cx]').forEach(b=>b.onclick=()=>{const w=st[+b.dataset.cx];cut(w,w.A,`Cancel the ${w.n.toLowerCase()} OPD of ${doc.name} on ${niceDate(d)}?`,`${w.n} OPD cancelled`)});
+    qa('[data-fe]').forEach(b=>b.onclick=()=>{const[i,v]=b.dataset.fe.split('|').map(Number),w=st[i];cut(w,v,`${doc.name} finishes at ${fmtMin(v)} on ${niceDate(d)} (instead of ${fmtMin(w.Z)})?`,`Finishes at ${fmtMin(v)}`)});
+    qa('[data-rs2]').forEach(b=>b.onclick=async()=>{const w=st[+b.dataset.rs2],k='b'+X.doc+d+w.i;if(await go({action:'unblock',date:d,consultant:X.doc,from:hm(w.A),to:hm(w.Z)},`${w.n} OPD restored`)){mine.del(k);draw()}});
+    on('#jxCapGo',()=>{const v=Math.max(0,+q('#jxCap').value||0);go({action:'stopAt',date:d,consultant:X.doc,stopAt:v},v?'Limit saved':'Limit removed')});
+    const wm=q('#jxM');if(wm)wm.onchange=()=>{X.mon=wm.value;draw()};qa('[data-jl]').forEach(b=>b.onclick=()=>{LWA.l=b.dataset.jl;LS.set('jkWaLang',LWA.l);draw()});
+    on('#jxCopy',async()=>{try{await navigator.clipboard.writeText(txt);toast('Copied. Paste it in WhatsApp')}catch(e){toast('Copy was blocked by the browser')}});
+    on('#jxOpen',()=>window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank'));
+  }
+  btn.onclick=open;
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!box.hidden&&$('#confirmDlg').hidden)box.hidden=true});
+})();
 }
 </script>
 </body>
