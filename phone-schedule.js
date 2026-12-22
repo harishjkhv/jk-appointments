@@ -238,6 +238,26 @@
     st.inDetail = true; $('#detail').style.zIndex = 35; const ed = $('#editor'); if (ed) ed.style.zIndex = 36;
     Promise.resolve(openPatient(p, [])).then(() => { if (tab && tab !== 'cs') { curTab = tab; buildTabs([]); } }).catch(() => {});
   }
+  /* Google review link from this phone: 'Send' makes the personal link, then the button opens WhatsApp with the message ready.
+     Again on a later day is fine; the server refuses a second one on the same day. */
+  const RV_GOOGLE = 'https://search.google.com/local/writereview?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q', RV_MSG = "*Thank you for visiting JK Institute of Neurology* 🙏\n\nWe hope you are feeling better. Your feedback helps other patients find the right care.\n\n⭐ *Please share your experience on Google (takes 1 minute):*\nhttps://search.google.com/local/writereview?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q\n\n---------------------------\n\n*JK இன்ஸ்டிடியூட் ஆஃப் நியூராலஜிக்கு வருகை தந்தமைக்கு நன்றி* 🙏\n\nநீங்கள் நலமாக இருப்பீர்கள் என நம்புகிறோம். உங்கள் கருத்து மற்ற நோயாளிகளுக்கு சரியான சிகிச்சையைக் கண்டறிய உதவும்.\n\n⭐ *உங்கள் அனுபவத்தை Google-இல் பகிரவும் (1 நிமிடம் மட்டுமே):*\nhttps://search.google.com/local/writereview?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q";
+  const SEND = t => `<button class="jks-btn s" data-rvsend="1">📨 ${t}</button>`;
+  function wireSend(root, b) {
+    const x = root.querySelector('[data-rvsend]'); if (!x || !b.phone) { if (x) x.remove(); return; }
+    x.onclick = async () => {
+      x.disabled = true; x.textContent = 'Preparing…';
+      try {
+        const r = await api({}, { action: 'reviewLinks', people: [{ phone: b.phone, name: b.name, hosp: b.hosp || '', again: 1 }] }), l = r && r.links && r.links[0];
+        if (!l) { x.textContent = (r && r.blocked && r.blocked[0] && r.blocked[0].why) || 'Not made, try again'; return; }
+        const a = document.createElement('a'), url = l.mode === 'google' ? RV_GOOGLE : 'https://harishjkhv.github.io/jk-appointments/review.html?t=' + l.token;
+        a.className = 'jks-btn p s'; a.style.textDecoration = 'none'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '📨 Open WhatsApp';
+        a.href = `https://wa.me/91${b.phone}?text=` + encodeURIComponent(RV_MSG.split(RV_GOOGLE).join(url));
+        a.onclick = () => { api({}, { action: 'rvSent', t: l.token }).then(q => { if (q && q.error === 'today') toast('Already sent today. Do not press Send.'); }).catch(() => {});
+          b.rvNo = { why: 'Link sent today', today: true }; setTimeout(() => a.replaceWith(Object.assign(document.createElement('span'), { className: 'mt', textContent: 'Link sent today' })), 400); };
+        x.replaceWith(a);
+      } catch (e) { x.disabled = false; x.textContent = '📨 Try again'; }
+    };
+  }
   function wirePatientBar(list, root) {
     Array.from((root || document).querySelectorAll('.jks-tap')).filter(el => list.some(x => String(x.row) === el.dataset.pt)).forEach(el => el.onclick = e => {
       if (e.target.closest('button')) return;
@@ -249,15 +269,17 @@
           <button class="jks-btn s" data-o="visits">🗓 Visits</button>${b.phone ? `<a class="jks-btn s" style="text-decoration:none" href="tel:+91${esc(b.phone)}">📞 Call</a>` : ''}</div>`
         : `<div class="mt">No case sheet for ${esc(b.name)} in this phone's copy yet${b.hosp ? ' (' + esc(b.hosp) + ')' : ''}. New case sheets reach the phone at the next PC sync.</div>
           ${b.phone ? `<a class="jks-btn s" style="text-decoration:none;margin-top:6px;display:inline-block" href="tel:+91${esc(b.phone)}">📞 Call</a>` : ''}`;
+      if (b.status === 'review' && b.phone) { const w = document.createElement('div'); w.className = 'jks-row'; w.style.marginTop = '8px'; w.innerHTML = SEND('Send review link again'); bar.append(w); wireSend(w, b); }
       if (b.status === 'seen' && b.phone) {            // which Google review link the desk sends for this patient
         const rv = document.createElement('div'); rv.className = 'jks-row'; rv.style.cssText = 'flex-wrap:wrap;gap:6px;margin-top:8px';
         const lab = m => m === 'google' ? '⭐ Google link' : m === 'tracked' ? '🔗 Rating page' : '';
         const NR = ['Sensitive / serious diagnosis', 'Bereavement', 'Staff, family or doctor', 'Asked not to be contacted', 'Other'];
         let pick = false;
         const draw = () => {
-          if (b.rvNo) {                                   // link already sent in 90 days, or marked 'no review': the desk cannot send one
-            rv.innerHTML = `<span class="mt" style="color:#9A3B2B;font-weight:600;align-self:center">🚫 ${esc(b.rvNo.why)}</span>` +
+          if (b.rvNo) {                                   // sent today or marked 'no review': nothing can be sent. Sent on an earlier day: may go again
+            rv.innerHTML = `<span class="mt" style="color:#9A3B2B;font-weight:600;align-self:center">${b.rvNo.again ? '' : '🚫 '}${esc(b.rvNo.why)}</span>` + (b.rvNo.again ? SEND('Send again') : '') +
               (b.rvNo.manual ? `<button class="jks-btn s" data-nrok="1">Allow again</button>` : '');
+            wireSend(rv, b);
             const a = rv.querySelector('[data-nrok]');
             if (a) a.onclick = () => { delete b.rvNo; draw(); post('Review link allowed again', { action: 'noReview', row: b.row, on: 0 }); };
           } else if (pick) {
@@ -270,7 +292,8 @@
           } else {
             rv.innerHTML = `<span class="jks-mut" style="align-self:center">Review link:</span>` +
               ['google', 'tracked', ''].map(m => `<button class="jks-btn s ${(b.rvMode || '') === m ? 'p' : ''}" data-rv="${m}">${m ? lab(m) : 'Desk decides'}</button>`).join('') +
-              `<button class="jks-btn s" data-nr="1" style="color:#9A3B2B">🚫 No review</button>`;
+              `<button class="jks-btn s" data-nr="1" style="color:#9A3B2B">🚫 No review</button>` + SEND('Send now');
+            wireSend(rv, b);
             rv.querySelectorAll('[data-rv]').forEach(x => x.onclick = () => { b.rvMode = x.dataset.rv; draw();
               post(b.rvMode ? `Desk will send the ${lab(b.rvMode)}` : 'Left to the desk', { action: 'reviewMode', row: b.row, mode: b.rvMode }); });
             rv.querySelector('[data-nr]').onclick = () => { pick = true; draw(); };
