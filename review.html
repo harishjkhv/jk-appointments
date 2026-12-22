@@ -73,16 +73,22 @@ body>*>p:last-child,.foot{color:rgba(255,255,255,.6)!important}
     <textarea id="cm" maxlength="600" placeholder="Anything you'd like to tell us? (optional) · உங்கள் கருத்து (விருப்பம்)"></textarea>
     <button class="btn pri" id="send" disabled>Submit · சமர்ப்பி</button>
     <div class="err" id="err"></div>
-    <a class="skip" href="#" id="skip">Go straight to Google review →</a>
+    <a class="skip" href="#" id="skip" hidden>Go straight to Google review →</a>
   </section>
 
   <section class="card thanks" id="done" hidden>
     <div class="big">🙏</div>
     <h1>Thank you!</h1>
     <p class="ta">நன்றி! உங்கள் கருத்து எங்களுக்கு மிகவும் முக்கியம்.</p>
+    <div id="gooBox" hidden>
     <p style="margin:6px 0 0">Would you also share your experience on Google? It helps other patients find the right care.</p>
     <p class="ta" style="margin-top:4px">உங்கள் அனுபவத்தை Google-இலும் பகிர்ந்தால், மற்ற நோயாளிகளுக்கு உதவியாக இருக்கும்.</p>
     <a class="btn goo" href="#" id="goo"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.8-2.1 5.1-4.4 6.7v5.5h7.1c4.2-3.8 6.5-9.5 6.5-16.2z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.7C8.1 41.1 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.8 28.3c-.4-1.3-.7-2.8-.7-4.3s.3-3 .7-4.3V14H4.5C3 17 2 20.4 2 24s1 7 2.5 10l7.3-5.7z"/><path fill="#EA4335" d="M24 10.7c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.1 29.9 2 24 2 15.5 2 8.1 6.9 4.5 14l7.3 5.7c1.7-5.2 6.5-9 12.2-9z"/></svg>Write a Google review</a>
+    </div>
+    <div id="lowBox" hidden>
+      <p style="margin:6px 0 0">We are sorry it was not better. Dr Harish and the clinic team will read this.</p>
+      <p class="ta" style="margin-top:4px">சிறப்பாக இல்லாததற்கு வருந்துகிறோம். டாக்டர் ஹரீஷ் மற்றும் மருத்துவமனைக் குழு இதைப் படிப்பார்கள்.</p>
+    </div>
   </section>
 
   <footer>Your rating and comment go only to JK Institute of Neurology.</footer>
@@ -109,15 +115,17 @@ body>*>p:last-child,.foot{color:rgba(255,255,255,.6)!important}
   });
   const toGoogle=e=>{e&&e.preventDefault();try{api({action:'rvGoogle'})}catch(x){}setTimeout(()=>{location.href=GOOGLE},250)};
   $('#goo').onclick=toGoogle;$('#skip').onclick=toGoogle;
+  /* Google review link only after 4 or 5 stars; 1-3 stars: thank you, the clinic reads the comment */
+  const showDone=n=>{$('#rate').hidden=true;$('#done').hidden=false;$('#gooBox').hidden=!(n>=4);$('#lowBox').hidden=!(n>0&&n<4)};
   $('#send').onclick=async()=>{
     $('#send').disabled=true;$('#err').textContent='';
     try{const r=T?await api({action:'rvRate',stars,comment:$('#cm').value.trim()}):{ok:true};
       if(r&&r.ok===false&&r.error!=='link')throw 0;
-      $('#rate').hidden=true;$('#done').hidden=false;window.scrollTo(0,0);
+      showDone(stars);window.scrollTo(0,0);
     }catch(e){$('#err').textContent='Could not send. Check your internet and try again.';$('#send').disabled=false}
   };
   api({action:'rvOpen'}).then(r=>{if(r&&r.ok&&r.name)$('#hi').textContent=`Hello ${r.name}, how was your visit?`;
-    if(r&&r.ok&&r.rated){$('#rate').hidden=true;$('#done').hidden=false}}).catch(()=>{});
+    if(r&&r.ok&&r.rated)showDone(r.stars||0)}).catch(()=>{});
 })();
 </script>
 </body>

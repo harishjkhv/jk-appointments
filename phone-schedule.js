@@ -207,11 +207,13 @@
       box.innerHTML = `<p class="jks-mut" style="margin:8px 0 6px"><b>${all.length}</b> sent · <b>${nO}</b> opened · <b>${rated.length}</b> rated${avg ? ` (avg ${avg}★)` : ''} · <b style="color:#1F5C42">${nG}</b> Google · <b style="color:#B5523F">${all.length - nO}</b> not opened</p>
         <div class="jks-row" style="flex-wrap:wrap;gap:4px;margin-bottom:6px">${[['all', 'All'], ['no', 'Not opened'], ['op', 'Opened, no Google'], ['g', 'Went to Google']].map(([k, l]) =>
           `<button class="jks-btn s${f === k ? ' p' : ''}" data-rvf="${k}">${l}</button>`).join('')}</div>` +
-        (rows.length ? rows.map(x => `<div class="jks-pt"><div style="flex:1;min-width:0"><div class="nm">${esc(x.name || x.phone)}</div>
+        (rows.length ? rows.map((x, i) => `<div class="jks-pt"><div style="flex:1;min-width:0"><div class="nm jks-tap" data-pt="${-(i + 1)}" style="cursor:pointer">${esc(x.name || x.phone)} <span class="jks-mut" style="font-weight:400">›</span></div>
           <div class="mt">${esc(x.phone)} · sent ${hm(x.sent)} · ${x.opened ? 'opened ' + hm(x.opened) : '<b style="color:#B5523F">not opened</b>'}${x.stars ? ` · <span style="color:#E8A317">${'★'.repeat(x.stars)}${'☆'.repeat(5 - x.stars)}</span>` : ''}${x.google ? ` · <b style="color:#1F5C42">Google ${hm(x.google)}</b>` : ''}</div>
           ${x.comment ? `<div class="mt"><i>"${esc(x.comment)}"</i></div>` : ''}</div></div>`).join('') : '<p class="jks-mut">Nobody in this list.</p>') +
         `<a class="jks-btn s" style="display:inline-block;margin-top:6px;text-decoration:none" target="_blank" rel="noopener" href="https://search.google.com/local/reviews?placeid=ChIJx0fvRL3FADsR2hYGjhLB_9Q">Open our Google reviews</a>`;
       $$('[data-rvf]').forEach(b => b.onclick = () => { st.rvF = b.dataset.rvf; drawReviews(); });
+      // tap a reviewer's name: Case sheet / Prescription / Visits / Call (same bar as the day list)
+      wirePatientBar(rows.map((x, i) => ({ row: -(i + 1), name: x.name, phone: x.phone, hosp: x.hosp, status: 'review' })), box);
     } catch (e) { box.innerHTML = '<p class="jks-mut">Could not load. Check the internet.</p>'; }
   }
 
@@ -222,18 +224,22 @@
     const hd = String(b.hosp || '').replace(/\D/g, '').replace(/^0+/, ''), jk = /^JKION/i.test(b.hosp || ''), ph = String(b.phone || '').replace(/\D/g, '').slice(-10);
     const nm = String(b.name || '').toLowerCase().replace(/[^a-z]/g, '');
     const latest = a => a.sort((x, y) => (y.l || '').localeCompare(x.l || ''))[0];
+    // name + hospital number decide; a mobile alone never picks (shared / changed mobiles)
+    const nmOk = p => { const a = String(p._n || p.n || '').toLowerCase().replace(/[^a-z]/g, ''); if (!nm || !a) return false;
+      return a.slice(0, 4) === nm.slice(0, 4) || a.indexOf(nm.slice(0, 5)) >= 0 || nm.indexOf(a.slice(0, 5)) >= 0; };
     let hit = hd ? idx.filter(p => p._hd && p._hd.replace(/^0+/, '') === hd && (!jk || /jk/i.test(p.h || ''))) : [];
-    if (hit.length > 1 && ph) hit = hit.filter(p => (p._ph || '').endsWith(ph)).concat(hit).slice(0, hit.length);
-    if (!hit.length && ph) hit = idx.filter(p => (p._ph || '').endsWith(ph));
-    if (hit.length > 1 && nm) { const h2 = hit.filter(p => (p._n || '').replace(/[^a-z]/g, '').slice(0, 4) === nm.slice(0, 4)); if (h2.length) hit = h2; }
+    if (hit.length) { const ok = hit.filter(nmOk); hit = ok.length ? ok : (nm ? [] : hit); }     // number of someone else: do not open it
+    if (!hit.length && ph) hit = idx.filter(p => (p._ph || '').endsWith(ph) && nmOk(p));
+    if (!hit.length && nm.length >= 5) { const h3 = idx.filter(p => String(p._n || p.n || '').toLowerCase().replace(/[^a-z]/g, '') === nm);
+      if (h3.length && new Set(h3.map(p => p._hd || p._ph || '')).size === 1) hit = h3; }
     return hit.length ? latest(hit.slice()) : null;
   }
   function openRec(p, tab) {
     st.inDetail = true; $('#detail').style.zIndex = 35; const ed = $('#editor'); if (ed) ed.style.zIndex = 36;
     Promise.resolve(openPatient(p, [])).then(() => { if (tab && tab !== 'cs') { curTab = tab; buildTabs([]); } }).catch(() => {});
   }
-  function wirePatientBar(list) {
-    $$('.jks-tap').forEach(el => el.onclick = e => {
+  function wirePatientBar(list, root) {
+    Array.from((root || document).querySelectorAll('.jks-tap')).filter(el => list.some(x => String(x.row) === el.dataset.pt)).forEach(el => el.onclick = e => {
       if (e.target.closest('button')) return;
       const row = +el.dataset.pt, b = list.find(x => x.row === row), card = el.closest('.jks-pt'); if (!b || !card) return;
       const old = $('.jks-pbar'); const same = old && old.dataset.row === String(row); if (old) old.remove(); st.openBar = false; if (same) return;
@@ -246,10 +252,29 @@
       if (b.status === 'seen' && b.phone) {            // which Google review link the desk sends for this patient
         const rv = document.createElement('div'); rv.className = 'jks-row'; rv.style.cssText = 'flex-wrap:wrap;gap:6px;margin-top:8px';
         const lab = m => m === 'google' ? '⭐ Google link' : m === 'tracked' ? '🔗 Rating page' : '';
-        const draw = () => { rv.innerHTML = `<span class="jks-mut" style="align-self:center">Review link:</span>` +
-          ['google', 'tracked', ''].map(m => `<button class="jks-btn s ${(b.rvMode || '') === m ? 'p' : ''}" data-rv="${m}">${m ? lab(m) : 'Desk decides'}</button>`).join('');
-          rv.querySelectorAll('[data-rv]').forEach(x => x.onclick = () => { b.rvMode = x.dataset.rv; draw();
-            post(b.rvMode ? `Desk will send the ${lab(b.rvMode)}` : 'Left to the desk', { action: 'reviewMode', row: b.row, mode: b.rvMode }); }); };
+        const NR = ['Sensitive / serious diagnosis', 'Bereavement', 'Staff, family or doctor', 'Asked not to be contacted', 'Other'];
+        let pick = false;
+        const draw = () => {
+          if (b.rvNo) {                                   // link already sent in 90 days, or marked 'no review': the desk cannot send one
+            rv.innerHTML = `<span class="mt" style="color:#9A3B2B;font-weight:600;align-self:center">🚫 ${esc(b.rvNo.why)}</span>` +
+              (b.rvNo.manual ? `<button class="jks-btn s" data-nrok="1">Allow again</button>` : '');
+            const a = rv.querySelector('[data-nrok]');
+            if (a) a.onclick = () => { delete b.rvNo; draw(); post('Review link allowed again', { action: 'noReview', row: b.row, on: 0 }); };
+          } else if (pick) {
+            rv.innerHTML = `<span class="jks-mut" style="flex-basis:100%">Why no review link?</span>` +
+              NR.map((r, k) => `<button class="jks-btn s" data-nrr="${k}">${esc(r)}</button>`).join('') + `<button class="jks-btn s" data-nrx="1">Cancel</button>`;
+            rv.querySelectorAll('[data-nrr]').forEach(x => x.onclick = () => { const reason = NR[+x.dataset.nrr]; pick = false;
+              b.rvNo = { why: 'No review: ' + reason + ' (Dr Harish)', manual: true }; draw();
+              post('No review link will be sent', { action: 'noReview', row: b.row, reason, by: 'Dr Harish' }); });
+            rv.querySelector('[data-nrx]').onclick = () => { pick = false; draw(); };
+          } else {
+            rv.innerHTML = `<span class="jks-mut" style="align-self:center">Review link:</span>` +
+              ['google', 'tracked', ''].map(m => `<button class="jks-btn s ${(b.rvMode || '') === m ? 'p' : ''}" data-rv="${m}">${m ? lab(m) : 'Desk decides'}</button>`).join('') +
+              `<button class="jks-btn s" data-nr="1" style="color:#9A3B2B">🚫 No review</button>`;
+            rv.querySelectorAll('[data-rv]').forEach(x => x.onclick = () => { b.rvMode = x.dataset.rv; draw();
+              post(b.rvMode ? `Desk will send the ${lab(b.rvMode)}` : 'Left to the desk', { action: 'reviewMode', row: b.row, mode: b.rvMode }); });
+            rv.querySelector('[data-nr]').onclick = () => { pick = true; draw(); };
+          } };
         draw(); bar.appendChild(rv);
       }
       card.after(bar); st.openBar = true;
@@ -278,6 +303,7 @@
             <span class="jks-mut">${esc(b.age)}/${esc(b.sex)}${b.avg ? ' · ~' + b.avg + ' min' : ''}</span></div>
           <div class="mt">${fmt(b.start)} · ${esc(b.token)} · ${esc(b.hosp || 'no hosp. no.')} · ${stl}${b.low ? ' · ⏬ low priority' : ''}</div>
           ${isN && b.doubt && (b.maybe || []).length ? `<div class="mt" style="color:#8a5a12;font-weight:600">? May be ${esc(b.maybe.map(m => m.name + (m.hosp ? ' (' + m.hosp + ')' : '')).join(', '))}</div>` : ''}
+          ${(b.probs || []).filter(x => x.kind !== 'name-match' && x.kind !== 'new-old').slice(0, 1).map(x => `<div class="mt" style="color:#9A3B2B;font-weight:600">⚠ ${esc(x.text)}</div>`).join('')}
           ${b.type === 'new' && b.oldHint ? `<div class="mt" style="color:#8a5a12;font-weight:600">⚠ Entered NEW but already in our records${b.oldHint.hosp ? ' (' + esc(b.oldHint.hosp) + ')' : ''}</div>` : ''}</div>
         ${b.hosp || b.phone ? `<button class="jks-btn s" data-low="${b.row}" title="Low priority: booked in the last hour of the session">${b.low ? '⏬ on' : '⏬'}</button>` : ''}</div>`;
     }).join('');
@@ -285,13 +311,14 @@
     const goneHtml = gone.length ? `<div class="jks-card"><h3 style="color:#9c6b5c">Cancelled (${gone.length})</h3>${gone.map(b =>
       `<div class="jks-pt" style="padding:4px 0"><div class="mt jks-tap" data-pt="${b.row}">${fmt(b.start)} · ${esc(b.name)} · ${esc(b.phone)}</div></div>`).join('')}</div>` : '';
     const seenHtml = `<div class="jks-card"><button class="jks-btn s" id="jksSeenT">✓ Seen (${seenL.length}) ${st.showSeen ? '▲' : '▼'}</button>${st.showSeen ? (seenL.length ? seenL.map(b =>
-      `<div class="jks-pt"><div style="flex:1;min-width:0"><div class="nm jks-tap" data-pt="${b.row}">${esc(b.name)}</div><div class="mt">${fmt(b.start)} · ${esc(b.token)} · ${esc(b.hosp || '')}${b.rvMode === 'google' ? ' · ⭐ Google link' : b.rvMode === 'tracked' ? ' · 🔗 Rating page' : ''}</div></div>
+      `<div class="jks-pt"><div style="flex:1;min-width:0"><div class="nm jks-tap" data-pt="${b.row}">${esc(b.name)}</div><div class="mt">${fmt(b.start)} · ${esc(b.token)} · ${esc(b.hosp || '')}${b.rvNo ? ' · <span style="color:#9A3B2B">🚫 ' + esc(b.rvNo.manual ? 'No review' : b.rvNo.why) + '</span>' : b.rvMode === 'google' ? ' · ⭐ Google link' : b.rvMode === 'tracked' ? ' · 🔗 Rating page' : ''}</div></div>
         <button class="jks-btn s" data-unseen="${b.row}">↺ Undo</button></div>`).join('') : '<p class="jks-mut">Nobody finished yet.</p>') : ''}</div>`;
     setBody(`<div class="jks-card"><div class="jks-row" style="justify-content:space-between">
         <button class="jks-btn s" id="jksPrev">◀</button><b>${nice(date)}</b><button class="jks-btn s" id="jksNext">▶</button></div>
         <div class="jks-row" style="margin-top:8px;gap:6px"><label class="jks-mut" for="jksDate">Go to date</label>
         <input type="date" id="jksDate" value="${date}" style="flex:1;min-width:0;padding:6px 8px;border-radius:10px;border:1px solid #C6D3CD;font:inherit">
         <button class="jks-btn s" id="jksToday">Today</button></div>
+        ${st.data.issues ? `<div class="mt" style="margin-top:8px;color:#7A4B06;font-weight:600">⚠ ${st.data.issues} entry problem${st.data.issues > 1 ? 's' : ''} today (list on the desk / Patient Search)</div>` : ''}
         <div style="margin-top:8px"><span class="jks-badge" style="background:#C62828">${nN}N</span><span class="jks-badge" style="background:#2E7D32">${live.length - nN}R</span>
         <span class="jks-mut">still to be seen</span></div></div>
       <div class="jks-card">${rows || '<p class="jks-mut">No appointments for this doctor on this day.</p>'}
