@@ -152,13 +152,34 @@ window.JKScene=(function(){
   function toast(t) { const d = document.createElement('div'); d.className = 'jks-toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
 
   /* ---------------- data ---------------- */
+  const DEV = LS.get('dev', '') || (() => { const d = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, '0')).join(''); LS.set('dev', d); return d; })();
+  /* pop-up: someone typed wrong front-desk PINs (once per event) */
+  function pinAlert(a) {
+    if (!a || LS.get('pinSeen', 0) >= a.id || document.getElementById('jksPA')) return;
+    const t = ms => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), dd = new Date(a.id).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), on = a.until > Date.now();
+    const el = document.createElement('div'); el.id = 'jksPA'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-label', 'Wrong front-desk PINs');
+    el.style.cssText = 'position:fixed;inset:0;z-index:90;background:rgba(11,42,56,.55);display:grid;place-items:center;padding:20px';
+    el.innerHTML = `<div class="jks-card" style="max-width:400px;margin:0;padding:22px"><h3 style="color:#A33F00;margin-top:0">Wrong front-desk PINs</h3>
+      <p style="line-height:1.5">${esc(a.n)} wrong PINs were typed, the last one at ${esc(t(a.id))} on ${esc(dd)}.${on ? ` New sign-ins are blocked until ${esc(t(a.until))}.` : ''} Computers already signed in keep working.</p>
+      <p class="jks-mut" style="line-height:1.5">If this wasn't your staff, change the front-desk PIN.</p>
+      <div class="jks-row"><button class="jks-btn p" data-ok>OK</button>${on ? '<button class="jks-btn" data-un>Allow sign-ins now</button>' : ''}</div></div>`;
+    const done = () => { LS.set('pinSeen', a.id); el.remove(); };
+    el.querySelector('[data-ok]').onclick = done;
+    if (on) el.querySelector('[data-un]').onclick = async () => { try { const r = await api({}, { action: 'pinUnlock' }); if (!r.ok) throw 0; done(); toast('Sign-ins are allowed again'); } catch (e) { toast("Couldn't reach the booking sheet. Try again."); } };
+    document.body.appendChild(el); el.querySelector('[data-ok]').focus();
+  }
+  let pinT = 0;
+  async function pinWatch() {                               // also when My schedule isn't opened
+    if (!st.pin || document.hidden || Date.now() - pinT < 300000) return; pinT = Date.now();
+    try { const d = today(), r = await api({ action: 'day', pin: st.pin, date: d }); if (r.ok) { keepDay(d, r); pinAlert(r.pinAlert); } } catch (e) {}
+  }
   async function api(params, body) {
     if (!st.api) {
       try { st.api = (await (await fetch(CFG_URL, { cache: 'no-store' })).json()).apiUrl || ''; LS.set('api', st.api); } catch (e) {}
     }
     if (!st.api) throw new Error('Booking sheet address not found');
-    const url = st.api + '?' + new URLSearchParams(params);
-    const r = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, pin: st.pin }) } : {});
+    const url = st.api + '?' + new URLSearchParams(params.pin ? { ...params, dev: DEV } : params);
+    const r = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, pin: st.pin, dev: DEV }) } : {});
     return r.json();
   }
   // days already seen on this phone open at once from the saved copy; the fresh list replaces it a moment later
@@ -172,8 +193,8 @@ window.JKScene=(function(){
     const ticket = st.ticket = (st.ticket || 0) + 1;
     try {
       const r = await api({ action: 'day', pin: st.pin, date: d });
-      if (!r.ok) { if (r.error === 'pin') { st.pin = ''; LS.set('pin', ''); return askPin('Wrong PIN.'); } throw new Error(r.error); }
-      keepDay(d, r); LS.set('cache', r);
+      if (!r.ok) { if (r.error === 'pin' || r.error === 'locked') { st.pin = ''; LS.set('pin', ''); return askPin(r.error === 'locked' ? `Too many wrong PINs. New sign-ins are blocked until ${r.until}.` : 'Wrong PIN.' + (r.left < 4 ? ` ${r.left} ${r.left === 1 ? 'try' : 'tries'} left.` : '')); } throw new Error(r.error); }
+      keepDay(d, r); LS.set('cache', r); pinAlert(r.pinAlert);
       if (ticket !== st.ticket) return;                    // the doctor moved to another day meanwhile
       st.data = r;
       if (!st.openBar) draw();                             // don't close a patient's bar while it is open
@@ -618,6 +639,7 @@ window.JKScene=(function(){
     $$('.jks-tabs button').forEach(b => b.onclick = () => { st.tab = b.dataset.t; if (st.data) draw(); load(true); });
     setInterval(() => { if ($('#jks').classList.contains('open') && !document.hidden && !st.busy) load(true); }, 30000);
     if (/[#&]schedule/.test(location.hash)) open();
+    setTimeout(pinWatch, 4000); document.addEventListener('visibilitychange', pinWatch);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();

@@ -115,6 +115,23 @@ textarea.input{height:84px;padding:12px 14px;resize:none}
 .dcard .lbl{font-size:11px;color:var(--muted);text-align:center;margin-top:2px}
 .xbtn{flex:none;width:34px;height:34px;border-radius:50%;background:var(--beige);display:grid;place-items:center;color:var(--warn);font-weight:700}
 .ebar{position:fixed;left:0;right:0;bottom:0;z-index:4;background:linear-gradient(transparent,var(--bg) 28%);padding:22px 14px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+/* sign and share */
+.seg{display:flex;background:var(--beige);border-radius:999px;padding:4px;gap:4px;margin:6px 0 0}
+.seg[hidden],.sgbox[hidden],#shA[hidden],#shFpR[hidden]{display:none}.sheetbg.open~.toast{bottom:calc(104px + env(safe-area-inset-bottom))}
+.seg button{flex:1;min-height:44px;border-radius:999px;font-weight:600;font-size:15px;color:var(--muted);transition:background-color .2s,color .2s}
+.seg button[aria-pressed=true]{background:#fff;color:var(--green-d);box-shadow:0 1px 4px rgba(11,42,56,.16)}
+.sgn{margin:8px 6px 12px;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.sgsw{width:100%;display:flex;align-items:center;gap:14px;text-align:left;background:#fff;border-radius:20px;padding:13px 16px;margin-bottom:12px}
+.sgsw span{flex:1;min-width:0}.sgsw b{display:block;font-size:16px}.sgsw small{display:block;font-size:13px;color:var(--muted);margin-top:2px;line-height:1.35}
+.sgsw i{flex:none;width:52px;height:32px;border-radius:16px;background:#B9CCC6;position:relative;transition:background-color .2s}
+.sgsw i:after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.sgsw[aria-checked=true] i{background:var(--green)}.sgsw[aria-checked=true] i:after{transform:translateX(20px)}
+#shA{margin:-2px 0 10px}.sg2{display:flex;gap:10px}.sg2 .input{flex:1;min-width:0}.sg2 .btn{flex:none;height:50px}
+.sgbox{background:#fff;border-radius:20px;padding:14px;margin-top:10px;text-align:center}.sgbox img{max-width:100%;height:130px;object-fit:contain}
+.sgpg{margin-top:14px;min-height:200px}.sgpg canvas{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--beige2);background:#fff;margin-bottom:10px}
+.sgbar{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));margin:6px -20px calc(-24px - env(safe-area-inset-bottom));padding:12px 20px calc(16px + env(safe-area-inset-bottom));background:var(--bg);z-index:2}
+.sgbar .btn{padding:0 18px;white-space:nowrap}.sgbar .btn.p{flex:1;justify-content:center}.btn:disabled{opacity:.55}
+@media(prefers-reduced-motion:reduce){.sgsw i,.sgsw i:after,.seg button{transition:none}}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;500;700&display=swap" rel="stylesheet">
 <style id="jk-theme" data-v="hospital">
@@ -558,7 +575,7 @@ function renderTab(words){
   let html="";
   if(docs.length>1)html+=`<div class="pill-row">`+docs.map((x,i)=>`<button class="dchip${i===sel?" on":""}" data-i="${i}">${esc(kind==="rx"||kind==="cs"?fmtDate(x.d)||x.n:x.n.replace(/\.docx?m?$/i,""))}</button>`).join("")+`</div>`;
   html+=`<div class="docmeta">${esc(d.n)}</div>`;
-  if(kind==="rx")html+=`<div class="actions"><button class="btn p" id="shareRx">Share as image</button><button class="btn t" id="editRx">${sel===0?"Edit last prescription":"Edit this prescription"}</button><button class="btn s" id="copyRx">Copy text</button></div>`;
+  if(kind==="rx")html+=`<div class="actions"><button class="btn p" id="shareRx">Share as image</button><button class="btn t" id="signRx">Sign and share</button><button class="btn t" id="editRx">${sel===0?"Edit last prescription":"Edit this prescription"}</button><button class="btn s" id="copyRx">Copy text</button></div>`;
   else html+=`<div class="actions">${kind==="cs"?`<button class="btn t" id="editCs">Edit case sheet</button>`:""}<button class="btn s" id="copyTx">Copy text</button></div>`;
   html+=`<div class="paper">${blocksHtml(d.b,words)}</div>`;
   body.innerHTML=html;
@@ -566,7 +583,7 @@ function renderTab(words){
   const copy=()=>navigator.clipboard?.writeText(blocksText(d.b)).then(()=>toast("Copied"));
   $("#copyRx")&&($("#copyRx").onclick=copy);$("#copyTx")&&($("#copyTx").onclick=copy);
   if(kind==="cs"&&$("#editCs"))$("#editCs").onclick=()=>openCsEditor(d);
-  if(kind==="rx"){$("#shareRx").onclick=()=>shareRx(d,true);$("#editRx").onclick=()=>openEditor(d)}
+  if(kind==="rx"){$("#shareRx").onclick=()=>shareRx(d,true);$("#signRx").onclick=()=>signShare(d);$("#editRx").onclick=()=>openEditor(d)}
 }
 function hl(s,words){
   let h=esc(s);if(!words||!words.length)return h;
@@ -606,11 +623,11 @@ const PAD_COLS=[72.0,98.8,234.9,312.8,362.4,411.8,460.6,501.8,560.4];
 const PAD_TX=[77.7,104.4,240.5,318.4,368.0,417.4,466.3,507.5];
 const PAD_TAMIL=[321.9,370.3,420.2,469.8];
 const PAD_SIG=/^\s*(Dr\.\s*Harish|DNB\s*\(|FACP|FRCP|PDF\s*\(|MD\s*\(Int|MRCP|FEBN|TNMCI)/i;
-async function renderRxPages(blocks){
-  const [lp]=await Promise.all([loadLetterpad(),loadPadFont()]);
+async function renderRxPages(blocks,opt={}){       // opt: sig (picture), stamp, plain (no pad, full Letter page), scale
+  const [lp0]=await Promise.all([loadLetterpad(),loadPadFont()]),lp=opt.plain?null:lp0;
   const meta=await lpTop();
   const FONT='PadFont,Bahnschrift,"Segoe UI",Roboto,"Google Sans","Noto Sans",system-ui,sans-serif';
-  const PWpx=lp?lp.width:1241,PHpx=lp?lp.height:1577,top=lp?(meta.top||106):0,K=PWpx/612;
+  const Q=opt.scale||1,PWpx=Math.round((lp?lp.width:1241)*Q),PHpx=opt.plain?Math.round(PWpx*792/612):Math.round((lp?lp.height:1577)*Q),top=lp?(meta.top||106)*Q:0,K=PWpx/612;
   const mc=document.createElement("canvas").getContext("2d");
   const fnt=(sz,w)=>`${w||400} ${sz}px ${FONT}`;
   const wid=(s,sz,w)=>{mc.font=fnt(sz,w);return mc.measureText(s).width};
@@ -700,11 +717,20 @@ async function renderRxPages(blocks){
     }
     emptyRun=0;
     if(PAD_SIG.test(s)&&lastBottom!==null||PAD_SIG.test(s)&&sigY!==null){
-      if(sigY===null){sigY=lastBottom+49.7-13.1;if(sigY+13.1+60>YMAX+25){newPage();sigY=YNEW+13.1}}
+      if(sigY===null){sigY=lastBottom+49.7-13.1;if(sigY+13.1+60>YMAX+25){newPage();sigY=YNEW+13.1;
+        if(opt.sig){          // a signed page never stands alone: patient and date are repeated on it
+          const f=k=>{for(const q of(hi>=0?blocks[hi][1]:[])){const n=q.findIndex(c=>new RegExp("^\\s*"+k+"\\s*$","i").test(c));if(n>=0)return String(q[n+1]||"").trim()}return""};
+          const ln=["Prescription of "+f("name"),(hi>=0?blocks[hi][1].flat():[]).find(c=>/^\s*JKION/i.test(c)),f("date")].filter(Boolean).join(", ");text(ln,72,YNEW+13,12,400);sigY+=66}
+      }else if(opt.sig){if(sigY+13.1+60+38<=YMAX+38)sigY+=22;else opt.tight=true}}
       const m=/^(\s*Dr\.\s*Harish\s*J)(\.?\s*,?\s*)(.*)$/i.exec(s);
       if(m){
         sigY+=13.1;const yb=sigY;const x=252.1;
         const w1=wid(m[1],14,400);
+        if(opt.sig&&!opt.placed){      // the signature sits just above the name
+          const im=opt.sig,f=Math.min((opt.tight?35:52)/im.height,150/im.width),sw=im.width*f,sh=im.height*f;opt.placed=true;
+          ops.push(c=>{c.imageSmoothingQuality="high";c.drawImage(im,x+6,yb-13-sh,sw,sh)});
+          if(opt.tight&&opt.stamp){const q=opt.stamp.split(", ");text(q[0],x+sw+16,yb-25,8.5,400);text(q.slice(1).join(", "),x+sw+16,yb-14.5,8.5,400)}
+        }
         text(m[1],x,yb,14,400);text(".,",x+w1,yb,12,400);
         const rest=m[3];let xr=x+w1+wid(".,",12,400)+3;
         const ls=wrap(rest,10,400,530-xr);
@@ -723,6 +749,7 @@ async function renderRxPages(blocks){
     ls.forEach((l,li)=>text(l,72,y+15.4*(li+1),12,400));
     lastBottom=y+15.4*ls.length;y+=ls.length*15.4+8.2;
   }
+  if(opt.placed&&opt.stamp&&!opt.tight)text(opt.stamp,252.1,sigY+14.5,8.5,400);
   /* ---- compose pages ---- */
   return pages.map(list=>{
     const c=document.createElement("canvas");c.width=PWpx;c.height=PHpx;const x=c.getContext("2d");
@@ -746,6 +773,151 @@ async function shareRx(d,share){
     for(const f of files){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);await sleep(300)}
     toast(share?"Sharing isn't available here — image saved":"Image saved");
   }catch(e){if(e.name!=="AbortError")toast("Couldn't create image: "+e.message)}
+}
+
+/* ================= my signature + share with / without the prescription pad =================
+   The signature stays on this phone only (scrambled in the phone's own storage). It is added to a prescription only after
+   a fingerprint / face check or the signature PIN. */
+const SIGNER="Dr Harish Jayakumar",SIG_TRIES=5,SIG_WAIT=15*60000;
+async function pinHash(pin,salt){
+  const k=await crypto.subtle.importKey("raw",enc.encode(pin),"PBKDF2",false,["deriveBits"]);
+  return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:250000,hash:"SHA-256"},k,256))));
+}
+const loadPic=src=>new Promise((r,x)=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>x(new Error("That picture can't be opened"));i.src=src});
+/* photo or picture of a signature -> ink only, no background, trimmed to its edges */
+async function cleanSig(file){
+  const url=URL.createObjectURL(file);let im;try{im=await loadPic(url)}finally{setTimeout(()=>URL.revokeObjectURL(url),2000)}
+  const f=Math.min(1,1100/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*f)),h=Math.max(1,Math.round(im.height*f));
+  const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d",{willReadFrequently:true});
+  x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+  const id=x.getImageData(0,0,w,h),p=id.data,B=24,gw=Math.ceil(w/B),gh=Math.ceil(h/B),g=new Float32Array(gw*gh);
+  const L=new Float32Array(w*h);for(let i=0;i<w*h;i++)L[i]=.3*p[i*4]+.59*p[i*4+1]+.11*p[i*4+2];
+  for(let y=0;y<h;y++)for(let q=0;q<w;q++){const k=(y/B|0)*gw+(q/B|0);if(L[y*w+q]>g[k])g[k]=L[y*w+q]}      // paper brightness, patch by patch (shadows in photos)
+  const m=g.map((_,k)=>{const X=k%gw,Y=k/gw|0;let v=0,n=0;for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++){const A=X+a,D=Y+b;if(A>=0&&D>=0&&A<gw&&D<gh){v+=g[D*gw+A];n++}}return v/n});
+  const rows=new Uint32Array(h),cols=new Uint32Array(w);
+  for(let y=0;y<h;y++)for(let q=0;q<w;q++){
+    const i=y*w+q,bgL=m[(y/B|0)*gw+(q/B|0)],a=Math.min(1,Math.max(0,(bgL-L[i]-bgL*.16)/(bgL*.34)));
+    for(let k=0;k<3;k++)p[i*4+k]=a?Math.max(0,Math.min(255,(p[i*4+k]-bgL*(1-a))/a)):0;
+    p[i*4+3]=Math.round(a*255);if(a>.4){rows[y]++;cols[q]++}
+  }
+  const first=a=>a.findIndex(v=>v>1),last=a=>{for(let i=a.length-1;i>=0;i--)if(a[i]>1)return i;return -1};
+  const y0=first(rows),y1=last(rows),x0=first(cols),x1=last(cols);
+  if(y0<0||x0<0||x1-x0<12||y1-y0<12)throw new Error("No signature found in that picture. Use dark ink on plain white paper.");
+  x.putImageData(id,0,0);const P=3,o=document.createElement("canvas");o.width=x1-x0+1+2*P;o.height=y1-y0+1+2*P;
+  o.getContext("2d").drawImage(c,x0,y0,x1-x0+1,y1-y0+1,P,P,x1-x0+1,y1-y0+1);
+  return o.toDataURL("image/png");
+}
+const sigRec=()=>DB.get("kv","sig");
+async function sigSave(dataUrl,pin,fp){
+  const k=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+  const iv=crypto.getRandomValues(new Uint8Array(12)),salt=crypto.getRandomValues(new Uint8Array(16));
+  await DB.put("kv","sig",{k,iv,salt,fp:fp||null,ph:await pinHash(pin,salt),bad:0,wait:0,ct:await crypto.subtle.encrypt({name:"AES-GCM",iv},k,enc.encode(dataUrl))});
+}
+async function sigImage(){const r=await sigRec();return loadPic(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:r.iv},r.k,r.ct)))}
+/* fingerprint / face / screen lock of this phone */
+const fpOK=async()=>{try{return !!window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()}catch(e){return false}};
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+async function fpCreate(){
+  const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:"JK Patient Search"},user:{id:rnd(16),name:"Prescription signature",displayName:"Prescription signature"},
+    pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"discouraged"},timeout:60000}});
+  return new Uint8Array(c.rawId);
+}
+async function fpCheck(id){
+  const c=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:"public-key",id,transports:["internal"]}],userVerification:"required",timeout:60000}});
+  return !!(new Uint8Array(c.response.authenticatorData)[32]&4);     // the phone really checked the person
+}
+async function sigPinCheck(pin){                                   // "" = right
+  const r=await sigRec(),now=Date.now();
+  if(r.wait>now)return `Too many wrong PINs. Try again in ${Math.ceil((r.wait-now)/60000)} min.`;
+  if(await pinHash(pin,r.salt)===r.ph){r.bad=0;r.wait=0;await DB.put("kv","sig",r);return ""}
+  r.bad=(r.bad||0)+1;if(r.bad>=SIG_TRIES){r.bad=0;r.wait=now+SIG_WAIT}
+  await DB.put("kv","sig",r);return r.wait>now?"Too many wrong PINs. Try again in 15 min.":`Wrong PIN. ${SIG_TRIES-r.bad} ${SIG_TRIES-r.bad===1?"try":"tries"} left.`;
+}
+async function showSigSetup(then){
+  const can=await fpOK();let pic=null,fp=null;
+  openSheet(`<h3>My signature</h3><p class="d">It stays on this phone only. Choose a picture of your signature: dark ink on plain white paper. The background is removed for you.</p>
+  <label class="field" for="sgF">Signature picture</label><input class="input" id="sgF" type="file" accept="image/*" style="padding-top:12px">
+  <div class="sgbox" id="sgPv" hidden></div>
+  <label class="field" for="sgP1">Signature PIN (4 to 8 digits, different from the front-desk PIN)</label>
+  <div class="sg2"><input class="input" id="sgP1" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN"><input class="input" id="sgP2" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Same PIN again" aria-label="Same PIN again"></div>
+  ${can?`<div class="setrow"><button class="btn t" id="sgFp" type="button">Also use fingerprint or face</button></div>`:""}
+  <div class="err" id="sgE" role="alert"></div>
+  <div class="setrow"><button class="btn p" id="sgOk">Save signature</button><button class="btn s" id="sgNo">Cancel</button></div>`);
+  const err=t=>$("#sgE").textContent=t||"";
+  $("#sgF").onchange=async()=>{const f=$("#sgF").files[0];if(!f)return;err();try{pic=await cleanSig(f);$("#sgPv").hidden=false;$("#sgPv").innerHTML=`<img alt="Your signature" src="${pic}">`}catch(e){pic=null;$("#sgPv").hidden=true;err(e.message)}};
+  if(can)$("#sgFp").onclick=async()=>{err();try{fp=await fpCreate();$("#sgFp").textContent="✓ Fingerprint or face is on";$("#sgFp").disabled=true}catch(e){err("Fingerprint wasn't set. You can still use the PIN.")}};
+  $("#sgNo").onclick=()=>then?then():bg.classList.remove("open");
+  $("#sgOk").onclick=async()=>{const a=$("#sgP1").value.trim(),b=$("#sgP2").value.trim();
+    if(!pic)return err("Choose the signature picture first.");if(!/^\d{4,8}$/.test(a))return err("The PIN needs 4 to 8 digits.");if(a!==b)return err("The two PINs are not the same.");
+    $("#sgOk").disabled=true;try{await sigSave(pic,a,fp)}catch(e){$("#sgOk").disabled=false;return err("Couldn't save: "+e.message)}
+    toast("Signature saved on this phone");then?then():bg.classList.remove("open")};
+}
+/* small PDF: one full-page picture per page */
+async function picturesToPdf(pages,W,H){
+  const parts=[],pos=[];let len=0;const add=x=>{const u=typeof x==="string"?enc.encode(x):x;parts.push(u);len+=u.length},obj=(n,x)=>{pos[n]=len;add(n+" 0 obj\n"+x)};
+  add("%PDF-1.4\n");obj(1,"<</Type/Catalog/Pages 2 0 R>>\nendobj\n");
+  obj(2,`<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_,i)=>`${3+i*3} 0 R`).join(" ")}]>>\nendobj\n`);
+  for(let i=0;i<pages.length;i++){
+    const c=pages[i],n=3+i*3,j=new Uint8Array(await (await new Promise(r=>c.toBlob(r,"image/jpeg",.9))).arrayBuffer()),s=`q ${W} 0 0 ${H.toFixed(2)} 0 0 cm /P Do Q`;
+    obj(n,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H.toFixed(2)}]/Resources<</XObject<</P ${n+2} 0 R>>>>/Contents ${n+1} 0 R>>\nendobj\n`);
+    obj(n+1,`<</Length ${s.length}>>\nstream\n${s}\nendstream\nendobj\n`);
+    obj(n+2,`<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>\nstream\n`);add(j);add("\nendstream\nendobj\n");
+  }
+  const x=len,N=3+pages.length*3;add(`xref\n0 ${N}\n0000000000 65535 f \n`+pos.slice(1).map(p=>String(p).padStart(10,"0")+" 00000 n \n").join("")+`trailer\n<</Size ${N}/Root 1 0 R/ViewerPreferences<</PrintScaling/None>>>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(parts,{type:"application/pdf"});
+}
+const signStamp=()=>{const d=new Date();return `Signed electronically by ${SIGNER}, ${d.getDate()} ${MONTHS[d.getMonth()][0].toUpperCase()+MONTHS[d.getMonth()].slice(1)} ${d.getFullYear()}, ${d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})}`};
+/* the share screen: pad on/off, signature on/off, picture or PDF. Files are ready before 'Share' is tapped. */
+async function signShare(d,o){
+  o=o||{pad:true,pdf:false,sig:null};let job=0,files=null;
+  const base=`${S.cur.n} Rx ${fmtDateLong(d.d)||"prescription"}`.replace(/[\\/:*?"<>|]/g,"");
+  openSheet(`<h3>Sign and share</h3><p class="d">${esc(S.cur.n)}, ${esc(fmtDateLong(d.d)||d.n||"")}</p>
+  <div class="seg" role="group" aria-label="Prescription pad"><button type="button" data-pad="1">With pad</button><button type="button" data-pad="0">Without pad</button></div>
+  <p class="sgn" id="shN"></p>
+  <button type="button" class="sgsw" id="shS" role="switch" aria-checked="false"><span><b>Add my signature</b><small id="shSt"></small></span><i></i></button>
+  <div id="shA" hidden><div class="sg2"><input class="input" id="shPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Signature PIN" aria-label="Signature PIN"><button class="btn t" id="shPinGo" type="button">Add</button></div><div class="setrow" id="shFpR" hidden><button class="btn s" id="shFp" type="button">Use fingerprint or face</button></div><div class="err" id="shE" role="alert"></div></div>
+  <div class="seg" id="shK" role="group" aria-label="Send as"><button type="button" data-pdf="0">Picture</button><button type="button" data-pdf="1">PDF</button></div>
+  <div class="sgpg" id="shP" aria-live="polite"></div>
+  <div class="setrow sgbar"><button class="btn p" id="shGo" disabled>Preparing…</button><button class="btn s" id="shSv" disabled>Save</button><button class="btn s" id="shX">Close</button></div>`);
+  const rec=await sigRec(),el=id=>$("#"+id);
+  const paint=()=>{
+    sheet.querySelectorAll("[data-pad]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.pad==="1")===o.pad)));
+    sheet.querySelectorAll("[data-pdf]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.pdf==="1")===o.pdf)));
+    el("shK").hidden=!o.pad;el("shS").setAttribute("aria-checked",String(!!o.sig));
+    el("shSt").textContent=o.sig?"Shows “Signed electronically” with date and time":rec?"Asks for your fingerprint or PIN":"Tap to add your signature picture once";
+    el("shN").textContent=o.pad?"Your letterhead is in the background. Ready to send to the patient.":"PDF for printing on your prescription pad. Print at actual size (100%).";
+  };
+  const make=async()=>{
+    const n=++job;files=null;el("shGo").disabled=el("shSv").disabled=true;el("shGo").textContent="Preparing…";paint();
+    try{
+      const asPdf=!o.pad||o.pdf,opt={sig:o.sig,stamp:o.sig?signStamp():"",plain:!o.pad,scale:asPdf?(o.pad?2:4.1667/(1241/612)):1};
+      const pages=await renderRxPages(d.b,opt);if(n!==job||!el("shP"))return;
+      if(o.sig&&!opt.placed){o.sig=null;toast("Your name isn't at the end of this prescription, so the signature can't be added",4500);return make()}
+      let out;
+      if(asPdf){const pdf=await picturesToPdf(pages,612,612*pages[0].height/pages[0].width);out=[new File([pdf],base+(o.pad?"":" (print on pad)")+".pdf",{type:"application/pdf"})]}
+      else{out=[];for(let i=0;i<pages.length;i++)out.push(new File([await new Promise(r=>pages[i].toBlob(r,"image/jpeg",.92))],`${base}${pages.length>1?" page "+(i+1):""}.jpg`,{type:"image/jpeg"}))}
+      if(n!==job||!el("shP"))return;
+      el("shP").replaceChildren(...pages.map((p,i)=>{const c=document.createElement("canvas");c.width=1000;c.height=Math.round(1000*p.height/p.width);const x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(p,0,0,c.width,c.height);c.setAttribute("role","img");c.setAttribute("aria-label",`Prescription page ${i+1}`);return c}));
+      files=out;el("shGo").disabled=el("shSv").disabled=false;el("shGo").textContent=asPdf?"Share PDF":"Share picture";
+      if(!_padFont&&!S.demo)toast("Prescription font not on this phone yet. Tap Sync once, then open this again",4000);
+    }catch(e){if(n===job&&el("shGo")){el("shGo").textContent="Couldn't prepare";toast("Couldn't prepare the prescription: "+e.message,4000)}}
+  };
+  const save=()=>files.forEach((f,i)=>setTimeout(()=>{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),8000)},i*300));
+  const signed=async()=>{try{o.sig=await sigImage()}catch(e){el("shE").textContent="Couldn't open the signature. Add it again in Settings.";return}if(!el("shA"))return;el("shA").hidden=true;el("shPin").value="";make()};
+  const byFp=async()=>{try{if(await fpCheck(rec.fp))return signed()}catch(e){}if(el("shE")){el("shE").textContent="Fingerprint wasn't confirmed. You can use the PIN."}};
+  const byPin=async()=>{const p=el("shPin").value.trim();if(!p)return;el("shPinGo").disabled=true;const m=await sigPinCheck(p);if(!el("shE"))return;el("shPinGo").disabled=false;el("shE").textContent=m;if(m)el("shPin").select();else signed()};
+  sheet.querySelectorAll("[data-pad]").forEach(b=>b.onclick=()=>{o.pad=b.dataset.pad==="1";make()});
+  sheet.querySelectorAll("[data-pdf]").forEach(b=>b.onclick=()=>{o.pdf=b.dataset.pdf==="1";make()});
+  el("shS").onclick=()=>{
+    if(o.sig){o.sig=null;return make()}
+    if(!rec)return showSigSetup(()=>signShare(d,o));
+    if(!el("shA").hidden){el("shA").hidden=true;return}
+    el("shE").textContent="";el("shA").hidden=false;el("shFpR").hidden=!rec.fp;if(rec.fp)byFp();else el("shPin").focus();
+  };
+  el("shPinGo").onclick=byPin;el("shPin").onkeydown=e=>{if(e.key==="Enter")byPin()};el("shFp").onclick=()=>{el("shE").textContent="";byFp()};
+  el("shGo").onclick=async()=>{if(!files)return;try{if(navigator.canShare&&navigator.canShare({files}))await navigator.share({files,title:base});else{save();toast("Sharing isn't available here. Saved on this device")}}catch(e){if(e.name!=="AbortError"){save();toast("Couldn't open the share menu. Saved on this device")}}};
+  el("shSv").onclick=()=>{if(files){save();toast("Saved")}};el("shX").onclick=()=>{job++;bg.classList.remove("open")};
+  make();
 }
 
 /* ================= Google sign-in + inbox (phone -> PC) ================= */
@@ -900,14 +1072,14 @@ function drawEditor(){
   $("#eBody").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(ED.drugs.length>1)ED.drugs.splice(+b.dataset.del,1);else ED.drugs[0]={drug:"",dose:"",m:"",n:"",e:"",ni:"",dur:""};drawEditor()});
   $("#eAdd").onclick=()=>{ED.drugs.push({drug:"",dose:"",m:"",n:"",e:"",ni:"",dur:""});drawEditor();setTimeout(()=>{const l=$("#eBody").querySelectorAll('input[data-k="drug"]');l[l.length-1].focus()},50)};
   $("#ePlan").oninput=e=>ED.plan=e.target.value;$("#eRev").oninput=e=>ED.review=e.target.value;
-  $("#eBar").innerHTML=`<button class="btn p" id="eSave">Save to PC</button><button class="btn t" id="eShare">Share as image</button><button class="btn s" id="eCancel">Cancel</button>`;
-  $("#eSave").onclick=saveEditor;$("#eShare").onclick=shareEdited;$("#eCancel").onclick=()=>history.back();
+  $("#eBar").innerHTML=`<button class="btn p" id="eSave">Save to PC</button><button class="btn t" id="eShare">Share as image</button><button class="btn t" id="eSign">Sign and share</button><button class="btn s" id="eCancel">Cancel</button>`;
+  $("#eSave").onclick=saveEditor;$("#eShare").onclick=()=>shareEdited();$("#eSign").onclick=()=>shareEdited(true);$("#eCancel").onclick=()=>history.back();
 }
 function cleanEd(){return{drugs:ED.drugs.map(d=>Object.fromEntries(Object.entries(d).map(([k,v])=>[k,String(v||"").trim()]))).filter(d=>d.drug),plan:(ED.plan||"").trim(),review:ED.review?reviewLong(ED.review):""}}
-async function shareEdited(){
+async function shareEdited(sign){
   const ed=cleanEd();if(!ed.drugs.length){$("#eErr").textContent="Add at least one drug.";return}
   const when=new Date();const blocks=applyToBlocks(ED.base,ed,when);
-  await shareRx({b:blocks,d:todayISO()},true);
+  const doc={b:blocks,d:todayISO()};if(sign)return signShare(doc);await shareRx(doc,true);
 }
 async function saveEditor(){
   const ed=cleanEd(),err=$("#eErr");
@@ -928,8 +1100,8 @@ async function saveEditor(){
     const when=new Date(),blocks=applyToBlocks(ED.base,ed,when);
     curDocs.unshift({n:`${S.cur.n} Rx ${fmtDateLong(todayISO())} (from phone).docm`,k:"rx",d:todayISO(),b:blocks});curSel.rx=0;
     closeEditor();buildTabs();
-    openSheet(`<h3>Saved</h3><p class="d">The prescription is sent to your PC (it becomes a Word file there). You can share the image now — it is made on this phone, no PC needed.</p><div class="setrow"><button class="btn p" id="sdShare">Share as image</button><button class="btn s" id="sdClose">Close</button></div>`);
-    $("#sdShare").onclick=()=>shareRx({b:blocks,d:todayISO()},true);$("#sdClose").onclick=()=>bg.classList.remove("open");
+    openSheet(`<h3>Saved</h3><p class="d">The prescription is sent to your PC (it becomes a Word file there). You can share the image now — it is made on this phone, no PC needed.</p><div class="setrow"><button class="btn p" id="sdShare">Share as image</button><button class="btn t" id="sdSign">Sign and share</button><button class="btn s" id="sdClose">Close</button></div>`);
+    $("#sdShare").onclick=()=>shareRx({b:blocks,d:todayISO()},true);$("#sdSign").onclick=()=>signShare({b:blocks,d:todayISO()});$("#sdClose").onclick=()=>bg.classList.remove("open");
   }catch(e){
     if(/sign-in|cancel|offline|Couldn't reach/i.test(e.message)){
       const ob=(await DB.get("kv","outbox"))||[];ob.push(req);await DB.put("kv","outbox",ob);
@@ -1028,17 +1200,20 @@ function askPassphrase(man){
     $("#pgo").onclick=go;$("#pp").onkeydown=e=>{if(e.key==="Enter")go()};setTimeout(()=>$("#pp").focus(),100);
   });
 }
-function showSettings(){
+async function showSettings(){
+  const sg=await sigRec().catch(()=>null);
   openSheet(`<h3>Settings</h3><p class="d">${S.demo?"Demo mode":"Data updated "+esc(S.updated||"—")}</p>
   <label class="field">Prescription image — header title (optional)</label><input class="input" id="lt" value="${esc(LH.title)}" placeholder="e.g. Dr. Harish J.">
   <label class="field">Header second line (optional)</label><input class="input" id="ls" value="${esc(LH.sub)}" placeholder="e.g. Consultant Neurologist">
   <label class="field">Or use your letterhead picture</label><input class="input" id="lf" type="file" accept="image/*" style="padding-top:12px">
   <div class="setrow"><button class="btn p" id="ssave">Save</button><button class="btn s" id="sclr">Remove letterhead picture</button></div>
+  <label class="field">My signature for prescriptions</label><div class="setrow" style="margin-top:6px"><button class="btn t" id="ssig">${sg?"Change signature or PIN":"Add my signature"}</button>${sg?`<button class="btn s" id="ssigx">Remove signature</button>`:""}</div>
   <div class="setrow"><button class="btn t" id="sre">Reconnect / new setup code</button><button class="btn s" id="swipe">Clear saved data on this phone</button></div>`);
   $("#ssave").onclick=async()=>{localStorage.setItem("lh_title",$("#lt").value.trim());localStorage.setItem("lh_sub",$("#ls").value.trim());
     const f=$("#lf").files[0];if(f){const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});await DB.put("kv","letterhead",d)}
     bg.classList.remove("open");toast("Saved")};
   $("#sclr").onclick=async()=>{await DB.del("kv","letterhead");toast("Removed")};
+  $("#ssig").onclick=()=>showSigSetup();if(sg)$("#ssigx").onclick=async()=>{await DB.del("kv","sig");toast("Signature removed from this phone");showSettings()};
   $("#sre").onclick=()=>showSetup();
   $("#swipe").onclick=async()=>{if(!confirm("Remove all patient data stored on this phone? You can download it again."))return;await DB.clear("files");await DB.clear("kv");location.reload()};
 }
@@ -1048,7 +1223,7 @@ const DEMO={bucket:{}};
 function startDemo(){
   S.demo=true;
   const mk=(id,n,a,s,h,p,pl,hp,dates)=>({i:id,n,a,s,h,p,pl,hp,f:dates[0],l:dates[dates.length-1],v:dates.length,d:dates,b:0});
-  const rxBlocks=(name,age,sex,hn,date,drugs,plan)=>[["p",""],["t",[["Name",name,"Date",date],["Age",age,"Sex",sex,"",hn,""]]],["p",""],["t",[["","Drug","Dose","காலை","மதியம்","மாலை","இரவு","Duration"],...drugs.map((d,i)=>[(i+1)+".",...d])]],["p",""],["p","Plan : "+plan],["p","Next Review Date : Friday, December 04, 2026"],["p",""],["p","Dr. Demo Doctor, MD, DM (Neuro)"]];
+  const rxBlocks=(name,age,sex,hn,date,drugs,plan)=>[["p",""],["t",[["Name",name,"Date",date],["Age",age,"Sex",sex,"",hn,""]]],["p",""],["t",[["","Drug","Dose","காலை","மதியம்","மாலை","இரவு","Duration"],...drugs.map((d,i)=>[(i+1)+".",...d])]],["p",""],["p","Plan : "+plan],["p","Next Review Date : Friday, December 04, 2026"],["p",""],["p","Dr. Harish J., MD (Int Med)., DM (Neuro)"]];
   const cs=(name,age,sex,hn,ph,pl,date,cc)=>[["p","Name : "+name],["p","Age : "+age],["p","Sex : "+sex],["p","Hospital Number : "+hn],["p","Phone Number : "+ph],["p","Place and Address : "+pl],["p","Medication Allergy : Nil known"],["p","Date of Visit : "+date],["p",""],["p","Chief complaints :"],["p",cc],["p",""],["p","Plan : Advised SEEG – bilateral implantation. Fluids 3 L per day."]];
   const P=[
     mk("d1","Sample Kumar","35","Male","JKION99001","9000000001","Madurai","JK Institute",["2025-11-06","2026-02-04","2026-05-08","2026-08-15","2026-11-26"]),
