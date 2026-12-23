@@ -592,7 +592,7 @@ function hl(s,words){
   return h;
 }
 function blocksHtml(blocks,words){
-  return blocks.map(b=>{
+  return plainBlocks(blocks).map(b=>{
     if(b[0]==="p")return b[1].trim()?`<p>${hl(b[1],words)}</p>`:`<p class="gap"></p>`;
     const rows=b[1];const isRx=rows[0]&&rows[0].some(c=>/^\s*drug\s*$/i.test(c));
     return `<table>`+rows.map((r,ri)=>`<tr class="${(ri===0&&isRx)||(ri===0&&/^drug/i.test(r[0]||""))?"h":""}">`+r.map((c,ci)=>`<td class="${/^\s*[\d\/\.\-]{1,6}\s*$/.test(c)||/^\d+d$/.test(c.trim())?"c":""}">${hl(c,words)}</td>`).join("")+`</tr>`).join("")+`</table>`;
@@ -624,6 +624,8 @@ const PAD_TX=[77.7,104.4,240.5,318.4,368.0,417.4,466.3,507.5];
 const PAD_TAMIL=[321.9,370.3,420.2,469.8];
 const PAD_SIG=/^\s*(Dr\.\s*Harish|DNB\s*\(|FACP|FRCP|PDF\s*\(|MD\s*\(Int|MRCP|FEBN|TNMCI)/i;
 async function renderRxPages(blocks,opt={}){       // opt: sig (picture), stamp, plain (no pad, full Letter page), scale
+  const word=!!opt.word&&blocks.some(b=>b[0]==="t"&&b[2]&&b[2].g);
+  if(!word)blocks=plainBlocks(blocks);
   const [lp0]=await Promise.all([loadLetterpad(),loadPadFont()]),lp=opt.plain?null:lp0;
   const meta=await lpTop();
   const FONT='PadFont,Bahnschrift,"Segoe UI",Roboto,"Google Sans","Noto Sans",system-ui,sans-serif';
@@ -637,8 +639,20 @@ async function renderRxPages(blocks,opt={}){       // opt: sig (picture), stamp,
   const newPage=()=>{ops=[];pages.push(ops)};
   newPage();
   const text=(s,x,yb,sz,w)=>{if(!String(s).trim())return;const o=ops;o.push(c=>{c.font=fnt(sz,w);c.fillStyle="#000";c.fillText(s,x,yb-sz*DESC)})};
-  let y=170;                       // top of the next item
+  let y=170;           // top of the next item
   const hi=blocks.findIndex(b=>b[0]==="t"&&/^\s*name\s*$/i.test((b[1][0]||[])[0]||""));
+  /* the signature is drawn into the empty space above the name; no line of the prescription moves */
+  const placeSig=(yb,room,x=258)=>{
+    const im=opt.sig,f=Math.min(room/im.height,150/im.width),sw=im.width*f,sh=im.height*f;opt.placed=true;
+    ops.push(c=>{c.imageSmoothingQuality="high";c.drawImage(im,x,yb-12-sh,sw,sh)});
+  };
+  if(word){mc.fontKerning="none";
+    const again=(...a)=>{pages.length=0;newPage();opt.placed=false;return rxLikeWord(...a)};
+    let e=rxLikeWord(1);
+    if(lp&&(pages.length>1||e.top>720)&&e.gaps>0){          // on the pad: close up blank lines before starting a second page
+      const q=1-(e.need-712)/e.gaps;if(q>=0.2&&q<1)e=again(q)}
+    if(e.alone){const pl=blocks.findIndex(b=>b[0]==="p"&&/^\s*plan\s*:/i.test(b[1]));if(pl>0)again(1,pl)}      // never a signature alone on a page
+    return compose()}
   /* ---- header table: Name / Date / Age / Sex / hospital no / Wt ---- */
   let tableTop=null;
   if(hi>=0){
@@ -717,20 +731,12 @@ async function renderRxPages(blocks,opt={}){       // opt: sig (picture), stamp,
     }
     emptyRun=0;
     if(PAD_SIG.test(s)&&lastBottom!==null||PAD_SIG.test(s)&&sigY!==null){
-      if(sigY===null){sigY=lastBottom+49.7-13.1;if(sigY+13.1+60>YMAX+25){newPage();sigY=YNEW+13.1;
-        if(opt.sig){          // a signed page never stands alone: patient and date are repeated on it
-          const f=k=>{for(const q of(hi>=0?blocks[hi][1]:[])){const n=q.findIndex(c=>new RegExp("^\\s*"+k+"\\s*$","i").test(c));if(n>=0)return String(q[n+1]||"").trim()}return""};
-          const ln=["Prescription of "+f("name"),(hi>=0?blocks[hi][1].flat():[]).find(c=>/^\s*JKION/i.test(c)),f("date")].filter(Boolean).join(", ");text(ln,72,YNEW+13,12,400);sigY+=66}
-      }else if(opt.sig){if(sigY+13.1+60+38<=YMAX+38)sigY+=22;else opt.tight=true}}
+      if(sigY===null){sigY=lastBottom+49.7-13.1;if(sigY+13.1+60>YMAX+25){newPage();sigY=YNEW+13.1+(opt.sig?30:0)}}
       const m=/^(\s*Dr\.\s*Harish\s*J)(\.?\s*,?\s*)(.*)$/i.exec(s);
       if(m){
         sigY+=13.1;const yb=sigY;const x=252.1;
         const w1=wid(m[1],14,400);
-        if(opt.sig&&!opt.placed){      // the signature sits just above the name
-          const im=opt.sig,f=Math.min((opt.tight?35:52)/im.height,150/im.width),sw=im.width*f,sh=im.height*f;opt.placed=true;
-          ops.push(c=>{c.imageSmoothingQuality="high";c.drawImage(im,x+6,yb-13-sh,sw,sh)});
-          if(opt.tight&&opt.stamp){const q=opt.stamp.split(", ");text(q[0],x+sw+16,yb-25,8.5,400);text(q.slice(1).join(", "),x+sw+16,yb-14.5,8.5,400)}
-        }
+        if(opt.sig&&!opt.placed)placeSig(yb,36);
         text(m[1],x,yb,14,400);text(".,",x+w1,yb,12,400);
         const rest=m[3];let xr=x+w1+wid(".,",12,400)+3;
         const ls=wrap(rest,10,400,530-xr);
@@ -749,15 +755,80 @@ async function renderRxPages(blocks,opt={}){       // opt: sig (picture), stamp,
     ls.forEach((l,li)=>text(l,72,y+15.4*(li+1),12,400));
     lastBottom=y+15.4*ls.length;y+=ls.length*15.4+8.2;
   }
-  if(opt.placed&&opt.stamp&&!opt.tight)text(opt.stamp,252.1,sigY+14.5,8.5,400);
+  if(opt.placed&&opt.stamp)text(opt.stamp,252.1,sigY+13,8.5,400);
+  return compose();
   /* ---- compose pages ---- */
-  return pages.map(list=>{
+  function compose(){return pages.map(list=>{
     const c=document.createElement("canvas");c.width=PWpx;c.height=PHpx;const x=c.getContext("2d");
     if(lp)x.drawImage(lp,0,0,PWpx,PHpx);else{x.fillStyle="#fff";x.fillRect(0,0,PWpx,PHpx)}
-    x.save();x.scale(K,K);x.translate(0,-top/K);x.globalCompositeOperation="multiply";x.textBaseline="alphabetic";
+    x.save();x.scale(K,K);x.translate(0,-top/K);x.globalCompositeOperation="multiply";x.textBaseline="alphabetic";if(word)x.fontKerning="none";
     list.forEach(f=>f(x));x.restore();return c;
-  });
+  })}
+  /* ---- the same places as Word: page margin 72 pt, 12 pt lines of 15.54 pt with 8 pt after, blank lines and table sizes as in the file ---- */
+  function rxLikeWord(sq,brk){
+    const L=1.295,AS=0.9917,BOT=722;let top=72,need=72,gaps=0,edge=72,prev=0;const near=[];     // edge / prev: right end and baseline of the last text line
+    let base=0;const page=()=>{base+=top-YNEW;newPage();top=YNEW};
+    let i=0,sigAt=-1,alone=false,first=true;
+    for(const b of blocks){
+      const k=i++;
+      if(k===brk)page();
+      if(first&&(b[0]==="t"||b[1].trim())){first=false;if(lp&&top<166)top=166.2}      // on the pad everything starts below the letterhead
+      if(b[0]==="t"){
+        const m=b[2]||{};
+        if(!m.g){                                                 // Name / Date / Age / Sex
+          b[1].forEach((r,ri)=>{const n=r.length,xs=n>=7?[77.4,122.1,154.2,192.9,0,393.1,469.9]:n===4?[77.4,122.1,393.1,432.1]:r.map((_,q)=>77.4+q*(460/Math.max(n,1)));let ln=1;
+            r.forEach((c,q)=>{if(!String(c).trim()||!xs[q])return;const nx=xs.slice(q+1).find((v,z)=>v>0&&String(r[q+1+z]||"").trim())||545;
+              const ls=wrap(c,12,400,nx-xs[q]-3);ls.forEach((l,li)=>text(l,xs[q],top+11.9+li*14.4+2.4,12,400));ln=Math.max(ln,ls.length)});
+            top+=ln*14.4});
+          top+=0.25;continue;
+        }
+        const X=[72];m.g.forEach(w=>X.push(X[X.length-1]+w/20));const N=X.length-1,tight=m.h&&m.h<350,min=(m.h||288)/20,E=X[N];
+        const rows=b[1].map((r,ri)=>{const sp=(m.s||{})[ri],at=[0];r.forEach((_,q)=>at.push(at[q]+(sp?sp[q]||1:1)));     // joined cells reach over several columns
+          const cells=r.map((c,q)=>at[q]<N?wrap(c,ri||!tight?12:11,ri&&q?400:700,X[Math.min(N,at[q+1])]-X[at[q]]-10.8):[]);
+          return{r,cells,at,h:Math.max(min,(ri||!tight?14.4:13.2)*Math.max(...(ri?cells:cells.filter((_,q)=>q<3||q>6)).map(c=>c.length)))+0.5}});
+        let ys=[];
+        const close=()=>{if(!ys.length)return;const Y=ys.slice(),z=top,V=vs;vs=[];ops.push(c=>{c.strokeStyle="#BFBFBF";c.lineWidth=0.55;c.beginPath();[...Y,z].forEach(t=>{c.moveTo(X[0],t+.25);c.lineTo(E,t+.25)});V.forEach(([x,p,q])=>{c.moveTo(x,p);c.lineTo(x,q)});c.stroke()});ys=[]};let vs=[];
+        rows.forEach((w,ri)=>{
+          if(top+w.h>BOT&&ri){close();page()}
+          const t=top;ys.push(t);[...new Set([...w.at.filter(q=>q<N),N])].forEach(q=>vs.push([X[q],t,t+w.h+.25]));
+          if(ri%2===1)ops.push(c=>{c.fillStyle="#F2F2F2";c.fillRect(X[0],t,E-X[0],w.h)});
+          w.r.forEach((c,q)=>{const Q=w.at[q];if(Q>=N)return;
+            if(!ri&&q>=3&&q<=6){const sz=tight?10:8,s=String(c||"");ops.push(cx=>{cx.font=`700 ${sz}px "Nirmala UI","Noto Sans Tamil",${FONT}`;cx.fillStyle="#000";const tw=cx.measureText(s).width;cx.fillText(s,(X[q]+X[q+1])/2-tw/2,t+(tight?11.3:9.1))});return}
+            const sz=ri||!tight?12:11;w.cells[q].forEach((l,li)=>text(l,X[Q]+5.7,t+(sz===11?11.4:12.4)+li*14.4+sz*DESC,sz,(!ri||!q)?700:400))});
+          top+=w.h;
+        });
+        close();top+=0.25;continue;
+      }
+      const s=b[1];
+      if(!s.trim()){const n=b[2]||1;const g=b[3]!=null?b[3]:sigAt<0?n*(12*L+8):n*12.95;if(k&&sigAt<0){gaps+=g;top+=g*sq}else top+=g;continue}
+      if(PAD_SIG.test(s)){
+        const nm=/^(\s*Dr\.\s*Harish\s*J)(\.?\s*,?\s*)(.*)$/i.exec(s);
+        if(nm){
+          if(top+80>BOT){page();if(opt.sig){top+=30;base-=30}prev=0;alone=true}
+          sigAt=k;const yb=top+13.9;
+          if(opt.sig&&!opt.placed){const room=prev?yb-12-prev-3:36;if(room>=26)placeSig(yb,Math.min(room,40));else{const hi=near.filter(q=>q[2]===pages.length&&q[0]>yb-50),x=Math.max(258,...hi.map(q=>q[1]+10)),up=hi.filter(q=>q[0]<prev-1).map(q=>q[0]);if(x<=430||!up.length)placeSig(yb,36,Math.min(x,470));else placeSig(yb,Math.max(20,yb-12-Math.max(...up)-3),edge+10)}}
+          const x=252.1,w1=wid(nm[1],14,400),xr=x+w1+wid("., ",12,400);
+          text(nm[1],x,yb+2.8,14,400);text(".,",x+w1,yb+2.4,12,400);
+          let ls=wrap(nm[3],10,400,540-xr);if(ls.length>1){const f=ls[0];ls=[f,...wrap(nm[3].slice(f.length).trim(),10,400,540-x)]}
+          ls.forEach((l,li)=>text(l,li?x:xr,yb+li*13+2,10,400));top=yb+4.25+(ls.length-1)*13;
+        }else{
+          const big=/^\s*TNMCI/i.test(s),sz=big?12:10,ls=wrap(s,sz,400,540-252.1);
+          ls.forEach(l=>{text(l,252.1,top+sz*AS+(big?0.1:0)+sz*DESC,sz,400);top+=sz*L});
+        }
+        continue;
+      }
+      const m=b[2]||{},sz=(m.z||24)/2,lh=sz*1.2*(m.l||259)/240,x0=72+(m.i||0)/20,f0=(m.f||0)/20;let ls=wrap(s,sz,400,540-x0-f0);
+      if(f0&&ls.length>1){const a=ls[0];ls=[a,...wrap(s.slice(a.length).trim(),sz,400,540-x0)]}
+      top+=(m.b||0)/20;
+      ls.forEach((l,li)=>{if(top+lh>BOT){page()}const yb=top+sz*AS,x1=x0+(li?0:f0);text(l,x1,yb+sz*DESC,sz,400);prev=yb;edge=x1+wid(l,sz,400);near.push([yb,edge,pages.length]);top+=lh});
+      top+=m.a!=null?m.a/20:8;
+    }
+    if(opt.placed&&opt.stamp)text(opt.stamp,252.1,top+9.5+1.7,8.5,400);
+    return{top,gaps,need:base+top,alone};
+  }
 }
+/* the block list without Word's spacing details (for the picture as it always was) */
+function plainBlocks(bl){const o=bl.map(b=>b.length>2?b.slice(0,2):b);while(o.length&&o[0][0]==="p"&&!o[0][1].trim())o.shift();return o}
 async function shareRx(d,share){
   try{
     toast("Preparing image…");
@@ -890,7 +961,7 @@ async function signShare(d,o){
   const make=async()=>{
     const n=++job;files=null;el("shGo").disabled=el("shSv").disabled=true;el("shGo").textContent="Preparing…";paint();
     try{
-      const asPdf=!o.pad||o.pdf,opt={sig:o.sig,stamp:o.sig?signStamp():"",plain:!o.pad,scale:asPdf?(o.pad?2:4.1667/(1241/612)):1};
+      const asPdf=!o.pad||o.pdf,opt={word:true,sig:o.sig,stamp:o.sig?signStamp():"",plain:!o.pad,scale:asPdf?(o.pad?2:4.1667/(1241/612)):1};
       const pages=await renderRxPages(d.b,opt);if(n!==job||!el("shP"))return;
       if(o.sig&&!opt.placed){o.sig=null;toast("Your name isn't at the end of this prescription, so the signature can't be added",4500);return make()}
       let out;
@@ -1036,7 +1107,7 @@ function parseRx(blocks){
 }
 function applyToBlocks(blocks,ed,when){
   const p=parseRx(blocks);const out=JSON.parse(JSON.stringify(blocks));
-  if(p.ti>=0){const hdr=out[p.ti][1][0];out[p.ti][1]=[hdr,...ed.drugs.map((d,i)=>[(i+1)+".",d.drug,d.dose,d.m,d.n,d.e,d.ni,d.dur])]}
+  if(p.ti>=0){const hdr=out[p.ti][1][0];if(out[p.ti][2])delete out[p.ti][2].s;out[p.ti][1]=[hdr,...ed.drugs.map((d,i)=>[(i+1)+".",d.drug,d.dose,d.m,d.n,d.e,d.ni,d.dur])]}
   if(p.pi>=0){let end=p.pi+1;while(end<out.length&&out[end][0]==="p"&&!/^\s*next review/i.test(out[end][1]))end++;
     out.splice(p.pi,end-p.pi,["p","Plan : "+ed.plan.replace(/\n/g,"\n")]);}
   const ri=out.findIndex(b=>b[0]==="p"&&/^\s*next review date\s*:/i.test(b[1]));
@@ -1223,7 +1294,7 @@ const DEMO={bucket:{}};
 function startDemo(){
   S.demo=true;
   const mk=(id,n,a,s,h,p,pl,hp,dates)=>({i:id,n,a,s,h,p,pl,hp,f:dates[0],l:dates[dates.length-1],v:dates.length,d:dates,b:0});
-  const rxBlocks=(name,age,sex,hn,date,drugs,plan)=>[["p",""],["t",[["Name",name,"Date",date],["Age",age,"Sex",sex,"",hn,""]]],["p",""],["t",[["","Drug","Dose","காலை","மதியம்","மாலை","இரவு","Duration"],...drugs.map((d,i)=>[(i+1)+".",...d])]],["p",""],["p","Plan : "+plan],["p","Next Review Date : Friday, December 04, 2026"],["p",""],["p","Dr. Harish J., MD (Int Med)., MRCP (UK)., DM (Neuro).,"],["p","DNB (Neuro)., FEBN (Norway) ., PDF (Epilepsy), FACP (USA)  FRCP (Edin)., FRCP (Glasg)., FRCP (London)., "],["p",""],["p","TNMCI Reg No. 91986"]];
+  const rxBlocks=(name,age,sex,hn,date,drugs,plan)=>[["p","",4],["t",[["Name",name,"Date",date],["Age",age,"Sex",sex,"",hn,""]]],["p","",2],["t",[["","Drug","Dose","காலை","மதியம்","மாலை","இரவு","Duration"],...drugs.map((d,i)=>[(i+1)+".",...d])],{g:[535,3060,990,990,990,976,824,1170],h:432}],["p","",2],["p","Plan : "+plan],["p","Next Review Date : Friday, December 04, 2026"],["p",""],["p","Dr. Harish J., MD (Int Med)., MRCP (UK)., DM (Neuro).,"],["p","DNB (Neuro)., FEBN (Norway) ., PDF (Epilepsy), FACP (USA)  FRCP (Edin)., FRCP (Glasg)., FRCP (London)., "],["p",""],["p","TNMCI Reg No. 91986"]];
   const cs=(name,age,sex,hn,ph,pl,date,cc)=>[["p","Name : "+name],["p","Age : "+age],["p","Sex : "+sex],["p","Hospital Number : "+hn],["p","Phone Number : "+ph],["p","Place and Address : "+pl],["p","Medication Allergy : Nil known"],["p","Date of Visit : "+date],["p",""],["p","Chief complaints :"],["p",cc],["p",""],["p","Plan : Advised SEEG – bilateral implantation. Fluids 3 L per day."]];
   const P=[
     mk("d1","Sample Kumar","35","Male","JKION99001","9000000001","Madurai","JK Institute",["2025-11-06","2026-02-04","2026-05-08","2026-08-15","2026-11-26"]),
