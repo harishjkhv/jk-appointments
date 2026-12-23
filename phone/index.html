@@ -1223,7 +1223,7 @@ const DEMO={bucket:{}};
 function startDemo(){
   S.demo=true;
   const mk=(id,n,a,s,h,p,pl,hp,dates)=>({i:id,n,a,s,h,p,pl,hp,f:dates[0],l:dates[dates.length-1],v:dates.length,d:dates,b:0});
-  const rxBlocks=(name,age,sex,hn,date,drugs,plan)=>[["p",""],["t",[["Name",name,"Date",date],["Age",age,"Sex",sex,"",hn,""]]],["p",""],["t",[["","Drug","Dose","காலை","மதியம்","மாலை","இரவு","Duration"],...drugs.map((d,i)=>[(i+1)+".",...d])]],["p",""],["p","Plan : "+plan],["p","Next Review Date : Friday, December 04, 2026"],["p",""],["p","Dr. Harish J., MD (Int Med)., DM (Neuro)"]];
+  const rxBlocks=(name,age,sex,hn,date,drugs,plan)=>[["p",""],["t",[["Name",name,"Date",date],["Age",age,"Sex",sex,"",hn,""]]],["p",""],["t",[["","Drug","Dose","காலை","மதியம்","மாலை","இரவு","Duration"],...drugs.map((d,i)=>[(i+1)+".",...d])]],["p",""],["p","Plan : "+plan],["p","Next Review Date : Friday, December 04, 2026"],["p",""],["p","Dr. Harish J., MD (Int Med)., MRCP (UK)., DM (Neuro).,"],["p","DNB (Neuro)., FEBN (Norway) ., PDF (Epilepsy), FACP (USA)  FRCP (Edin)., FRCP (Glasg)., FRCP (London)., "],["p",""],["p","TNMCI Reg No. 91986"]];
   const cs=(name,age,sex,hn,ph,pl,date,cc)=>[["p","Name : "+name],["p","Age : "+age],["p","Sex : "+sex],["p","Hospital Number : "+hn],["p","Phone Number : "+ph],["p","Place and Address : "+pl],["p","Medication Allergy : Nil known"],["p","Date of Visit : "+date],["p",""],["p","Chief complaints :"],["p",cc],["p",""],["p","Plan : Advised SEEG – bilateral implantation. Fluids 3 L per day."]];
   const P=[
     mk("d1","Sample Kumar","35","Male","JKION99001","9000000001","Madurai","JK Institute",["2025-11-06","2026-02-04","2026-05-08","2026-08-15","2026-11-26"]),
