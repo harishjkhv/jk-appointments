@@ -49,7 +49,7 @@ window.JKScene=(function(){
     set: (k, v) => { try { localStorage.setItem('jks_' + k, JSON.stringify(v)); } catch (e) {} }
   };
   const C = { LEAVE: '#E2725B', OFF: '#EFA08C', SUN: '#F4D9D3', HOL: '#F9E08B', OPD: '#E7F0E8', NO: '#EFE9DC' };
-  const st = { api: LS.get('api', ''), pin: LS.get('pin', ''), doc: LS.get('doc', 'HJ'), data: null, month: null, day: null, tab: 'today', busy: false };
+  const st = { api: LS.get('api', ''), pin: LS.get('pin', ''), doc: LS.get('doc', 'HJ'), data: null, month: null, day: null, tab: 'today', busy: false, picking: false, pick: new Set() };
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -81,6 +81,8 @@ window.JKScene=(function(){
   .jks-btn.p{background:var(--green,#2F7D5B);color:#fff}.jks-btn.w{background:#FBE3DC;color:#8A2A1C}.jks-btn.s{height:32px;font-size:13px;padding:0 11px}
   .jks-btn:disabled{opacity:.5}
   .jks-mut{color:var(--muted,#6F695C);font-size:12.5px}
+  .jks-c.pk{outline:3px solid #0A5F47;outline-offset:-1px}.jks-c.pk::after{content:'✓';position:absolute;right:3px;top:3px;width:17px;height:17px;border-radius:50%;background:#0A5F47;color:#fff;font:700 11px/17px sans-serif;text-align:center;z-index:2}
+  .jks-c.pk .q{right:21px!important}.jks-acts{display:grid;gap:8px}.jks-acts .jks-btn{width:100%;min-height:44px}.jks-card[hidden]{display:none}
   .jks-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
   .jks-wd{text-align:center;font-size:11px;font-weight:700;color:var(--muted,#6F695C)}.jks-wd.sun{color:#B5523F}
   .jks-c{position:relative;aspect-ratio:1/1.05;border-radius:10px;overflow:hidden;border:0;padding:0;font:inherit;text-align:left}
@@ -217,6 +219,20 @@ window.JKScene=(function(){
       await load(true);
     } catch (e) { toast('Not saved: ' + e.message); }
     st.busy = false;
+  }
+
+  /* several changes one after the other; if one can't be saved the rest stop and those days stay selected */
+  async function postMany(msg, jobs) {
+    if (st.busy) return; st.busy = true; const doc = st.doc; let inform = 0, call = 0, i = 0;
+    try {
+      for (; i < jobs.length; i++) {
+        toast(`Saving ${i + 1} of ${jobs.length}…`);
+        const r = await api({}, { ...jobs[i].body, consultant: doc }); if (!r.ok) throw new Error(r.error || r.status);
+        inform += (r.toInform || []).length; call += (r.callAgain || []).length;
+      }
+      st.pick = new Set(); st.picking = false; toast(msg + (inform ? ` · ${inform} to inform` : '') + (call ? ` · desk to call back ${call}` : ''));
+    } catch (e) { st.pick = new Set(jobs.slice(i).flatMap(j => j.days)); toast(`Not all saved (${e.message}). The unsaved days are still selected`); }
+    await load(true); st.busy = false;
   }
 
   /* ---------------- helpers (same rules as the PC) ---------------- */
@@ -507,7 +523,7 @@ window.JKScene=(function(){
         });
       }
       const past = ds < t;
-      cells += `<button class="jks-c ${ds === st.day ? 'sel' : ''} ${ds === t ? 'tod' : ''} ${lv.has(ds) ? 'lv' : ''}" data-d="${ds}" style="background:${bg};color:${fg};${past ? 'opacity:.45' : ''}" ${past ? 'disabled' : ''}>${halves}<b>${d}</b><small>${esc(lab)}</small>${dbt.has(ds) && !lv.has(ds) ? '<span class="q">?</span>' : ''}</button>`;
+      cells += `<button class="jks-c ${ds === st.day && !st.picking ? 'sel' : ''} ${ds === t ? 'tod' : ''} ${lv.has(ds) ? 'lv' : ''} ${st.picking && st.pick.has(ds) ? 'pk' : ''}" ${st.picking ? `aria-pressed="${st.pick.has(ds)}" ` : ''}data-d="${ds}" style="background:${bg};color:${fg};${past ? 'opacity:.45' : ''}" ${past ? 'disabled' : ''}>${halves}<b>${d}</b><small>${esc(lab)}</small>${dbt.has(ds) && !lv.has(ds) ? '<span class="q">?</span>' : ''}</button>`;
     }
     // summary by month
     const byM = {}; leaves().forEach(d => (byM[d.slice(0, 7)] = byM[d.slice(0, 7)] || []).push(d));
@@ -521,10 +537,11 @@ window.JKScene=(function(){
     setBody(`
       <div class="jks-card"><div class="jks-row" style="justify-content:space-between">
         <button class="jks-btn s" data-mv="-1">◀</button><b style="font-size:17px;color:#1F5C42">${first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</b><button class="jks-btn s" data-mv="1">▶</button></div>
+        <button class="jks-btn s ${st.picking ? 'p' : ''}" id="jksPick" style="margin-top:8px" aria-pressed="${!!st.picking}">${st.picking ? 'Done selecting' : 'Select several days'}</button>
         <div class="jks-cal" style="margin-top:8px">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((w, i) => `<div class="jks-wd ${i === 0 ? 'sun' : ''}">${w}</div>`).join('')}${cells}</div>
         <div class="jks-leg"><span style="--c:${C.LEAVE}">Leave</span><span style="--c:${C.OFF}">Session off (top = afternoon, bottom = evening)</span><span style="--c:${C.HOL}">Holiday</span><span style="--c:${C.SUN}">Sunday – no OPD</span><span style="--c:${C.OPD}">OPD</span><span style="--c:transparent"><b style="color:#C0392B">?</b> Doubtful</span></div></div>
       <div class="jks-card" id="jksDay"></div>
-      <div class="jks-card"><h3>Mark leave</h3>
+      <div class="jks-card" ${st.picking ? 'hidden' : ''}><h3>Mark leave</h3>
         <div class="jks-row"><input class="jks-in" type="date" id="jksF" min="${t}" max="${lim}" value="${st.day || t}"><span>to</span><input class="jks-in" type="date" id="jksT" min="${t}" max="${lim}" value="${st.day || t}"></div>
         <div class="jks-row" style="margin-top:8px"><button class="jks-btn p" id="jksMark">Mark leave</button><button class="jks-btn" id="jksDb">? Mark doubtful</button><button class="jks-btn s" id="jksDbX">Clear ?</button></div>
         <p class="jks-mut" style="margin:6px 0 0">Leave: booked patients go to the desk's "Patients to inform" list. Doubtful (?): patients can still book, but are told you may or may not be available and to confirm with the desk.</p></div>
@@ -533,7 +550,8 @@ window.JKScene=(function(){
         <button class="jks-btn w" id="jksAll">Cancel all</button></div>${mList}` : ''}</div>
       ${waCard()}`);
     $$('[data-mv]').forEach(b => b.onclick = () => { const d = new Date(y, m - 1 + +b.dataset.mv, 1); st.month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; drawLeave(); });
-    $$('[data-d]').forEach(b => b.onclick = () => { st.day = b.dataset.d; drawLeave(); $('#jksDay').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+    $('#jksPick').onclick = () => { st.picking = !st.picking; st.pick = new Set(); drawLeave(); };
+    $$('[data-d]').forEach(b => b.onclick = () => { if (st.picking) { const d = b.dataset.d; st.pick.has(d) ? st.pick.delete(d) : st.pick.add(d); return drawLeave(); } st.day = b.dataset.d; drawLeave(); $('#jksDay').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
     $('#jksF').onchange = () => { if ($('#jksT').value < $('#jksF').value) $('#jksT').value = $('#jksF').value; };
     $('#jksMark').onclick = () => {
       const a = $('#jksF').value, z = $('#jksT').value; if (!a || !z || z < a) return toast('Pick the first and last day');
@@ -576,7 +594,35 @@ window.JKScene=(function(){
     if (confirm(`Cancel the leave ${nice(a)}${a === z ? '' : ' – ' + nice(z)}? Online booking opens again.`))
       post('Leave cancelled', { action: 'leaveRange', consultant: st.doc, from: a, to: z, leave: false });
   }
+  /* '24, 26–28 Dec, 2 Jan' */
+  const daysText = l => { const R = ranges(l), mo = d => fromIso(d).toLocaleDateString('en-GB', { month: 'short' });
+    return R.map(([a, z], i) => { const n = R[i + 1], tail = n && n[0].slice(0, 7) === z.slice(0, 7) ? '' : ' ' + mo(z);
+      return a === z ? +a.slice(8) + tail : a.slice(0, 7) === z.slice(0, 7) ? +a.slice(8) + '–' + +z.slice(8) + tail : +a.slice(8) + ' ' + mo(a) + ' – ' + +z.slice(8) + tail; }).join(', '); };
+  function drawPicked(box) {
+    const days = [...st.pick].sort(), lv = new Set(leaves()), db = new Set(doubts()), off = days.filter(d => lv.has(d)), on = days.filter(d => !lv.has(d));
+    if (!days.length) { box.innerHTML = '<h3>Select several days</h3><p class="jks-mut">Tap each day in the calendar. You can change the month and keep selecting. Then choose here what to do.</p>'; return; }
+    const N = k => `${k} day${k === 1 ? '' : 's'}`, cx = {}, rs = {}, acts = [];
+    on.forEach(d => sessState(d).forEach(s => { if (s.state !== 'cancelled') (cx[s.name] = cx[s.name] || []).push({ d, s }); if (s.state !== 'open') (rs[s.name] = rs[s.name] || []).push({ d, s }); }));
+    const rj = (l, body) => ranges(l).map(([a, z]) => ({ days: l.filter(d => d >= a && d <= z), body: { ...body, from: a, to: z } }));
+    const sj = (l, action) => l.map(x => ({ days: [x.d], body: { action, date: x.d, from: hm(x.s.A), to: hm(x.s.Z) } }));
+    const add = (cls, label, l, ask, msg, jobs) => { const k = new Set(l).size; if (k) acts.push({ cls, label: `${label} (${N(k)})`, ask: ask && `${ask} on ${N(k)}?\n\n${daysText([...new Set(l)])}`, msg: `${msg}: ${N(k)}`, jobs }); };
+    add('w', 'Mark leave', on, `${docs()[st.doc].name}: leave`, 'Leave marked', rj(on, { action: 'leaveRange', leave: true }));
+    add('', 'Cancel leave', off, 'Cancel the leave', 'Leave cancelled', rj(off, { action: 'leaveRange', leave: false }));
+    const names = ['Morning', 'Afternoon', 'Evening'];
+    names.filter(n => cx[n]).forEach(n => add('w', `Cancel ${n.toLowerCase()} OPD`, cx[n].map(x => x.d), `Cancel the ${n.toLowerCase()} OPD`, `${n} OPD cancelled`, sj(cx[n], 'block')));
+    if (Object.keys(cx).length > 1) { const all = names.flatMap(n => cx[n] || []).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.s.A - b.s.A); add('w', 'Cancel all OPD', all.map(x => x.d), 'Cancel all OPD', 'All OPD cancelled', sj(all, 'block')); }
+    names.filter(n => rs[n]).forEach(n => add('', `Restore ${n.toLowerCase()} OPD`, rs[n].map(x => x.d), '', `${n} OPD restored`, sj(rs[n], 'unblock')));
+    const sure = on.filter(d => !db.has(d)), un = on.filter(d => db.has(d));
+    add('', '? Mark doubtful', sure, 'Mark as doubtful (?)', 'Marked doubtful', rj(sure, { action: 'doubt', on: true }));
+    add('', 'Clear ?', un, '', 'Doubtful mark removed', rj(un, { action: 'doubt', on: false }));
+    box.innerHTML = `<h3>${N(days.length)} selected</h3><p class="jks-mut" style="margin:0 0 10px">${esc(daysText(days))}</p>
+      <div class="jks-acts">${acts.map((a, i) => `<button class="jks-btn ${a.cls}" data-pa="${i}">${esc(a.label)}</button>`).join('')}<button class="jks-btn s" id="jksPkX">Clear selection</button></div>
+      <p class="jks-mut" style="margin:10px 0 0">Leave or cancelled OPD: booked patients go to the desk's "Patients to inform" list.</p>`;
+    $$('[data-pa]', box).forEach(b => b.onclick = () => { const a = acts[+b.dataset.pa]; if (!a.ask || confirm(a.ask)) postMany(a.msg, a.jobs); });
+    $('#jksPkX').onclick = () => { st.pick = new Set(); drawLeave(); };
+  }
   function drawDay() {
+    if (st.picking) return drawPicked($('#jksDay'));
     const d = st.day || today(), box = $('#jksDay'), h = hol(d);
     let html = `<h3>${nice(d)}${h ? ` <span class="jks-badge" style="background:#F9E08B;color:#6B5200">${esc(h)}</span>` : ''}</h3>`;
     if (leaves().includes(d)) {
@@ -635,7 +681,7 @@ window.JKScene=(function(){
       if (st.inDetail) { setTimeout(() => { if ($('#detail').classList.contains('open')) return; st.inDetail = false;      // back from a case sheet: stay in My schedule
         setTimeout(() => { $('#detail').style.zIndex = ''; const ed = $('#editor'); if (ed) ed.style.zIndex = ''; }, 300); }, 0); return; }
       if ($('#jks').classList.contains('open')) close(); });
-    $('#jksDoc').onchange = e => { st.doc = e.target.value; LS.set('doc', st.doc); draw(); };
+    $('#jksDoc').onchange = e => { st.doc = e.target.value; st.pick = new Set(); LS.set('doc', st.doc); draw(); };
     $$('.jks-tabs button').forEach(b => b.onclick = () => { st.tab = b.dataset.t; if (st.data) draw(); load(true); });
     setInterval(() => { if ($('#jks').classList.contains('open') && !document.hidden && !st.busy) load(true); }, 30000);
     if (/[#&]schedule/.test(location.hash)) open();
