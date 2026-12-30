@@ -449,6 +449,29 @@ body.jkDone .btn.ghost{background:#fff}
 .who{background:#E2F3EC;border:0;border-radius:20px}.who .wchip{min-height:42px;border-color:#C9DDD7;font-weight:500}
 @media(max-width:350px){#jkTop .bw{width:300px;height:153px}}
 @media(prefers-reduced-motion:reduce){.ticket,.screen,.mbox{animation:none!important}.tkIn{transition:none}}
+/* Continue button: says what comes next; on a tap the arrow travels on and the label rolls to the new step */
+#next{position:relative;overflow:hidden;min-height:60px;padding:8px 20px}
+#next .nx{display:grid;justify-items:center;line-height:1.2;min-width:0}
+#next .nx small{font-size:12px;font-weight:500;opacity:.86}
+#next .nx b{font-weight:700;font-size:17px}
+#next .ar{width:22px;height:22px;flex:none;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#next:disabled{filter:none;opacity:1;background:#DCEBE6;color:#0B2A38}
+#next .old{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;pointer-events:none}
+#next.fw .new{animation:nxIn .38s .1s cubic-bezier(.16,1,.3,1) both}#next.fw .old{animation:nxOut .24s .04s cubic-bezier(.5,0,.75,0) both}
+#next.bk .new{animation:nxInB .3s .04s cubic-bezier(.16,1,.3,1) both}#next.bk .old{animation:nxOutB .18s ease-in both}
+#next.fw .old .ar{animation:nxGo .26s cubic-bezier(.5,0,.75,0) both}
+#next .new{display:flex;align-items:center;justify-content:center;gap:10px}
+@keyframes nxIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes nxOut{to{opacity:0;transform:translateY(-22px)}}
+@keyframes nxInB{from{opacity:0;transform:translateY(-22px)}to{opacity:1;transform:none}}
+@keyframes nxOutB{to{opacity:0;transform:translateY(22px)}}
+@keyframes nxGo{to{transform:translateX(38px)}}
+@media(prefers-reduced-motion:reduce){#next .old{display:none}}
+/* leave days can be tapped: a message + 'shall we call you?' */
+.dt.lv{cursor:pointer}
+#laM .mbox{max-height:calc(100dvh - 32px);overflow:auto}
+#laM .ask{background:#EEF6F4;border-radius:22px;padding:16px;display:grid;gap:12px;margin-top:4px}
+#laM .ask .field{margin:0}#laM .ask h4{margin:0;font-size:17px;line-height:1.3}#laM .ask .phonewrap span{background:#fff}
 body.jkDone main.wrap{padding-top:22px;margin-top:0}
 body.ta .stephead h2{font-size:21px;letter-spacing:0}
 body.jkDone .stephead{margin-bottom:12px}
@@ -643,6 +666,20 @@ body.jkDone .stephead{margin-bottom:12px}
     <button class="btn ghost" type="button" id="dbMNo" data-t="dbMNo">No thanks</button>
   </div>
 </div>
+<div class="modal" id="laM" hidden role="dialog" aria-modal="true" aria-labelledby="laH">
+  <div class="mbox">
+    <h3 id="laH"></h3>
+    <p id="laPt" style="line-height:1.55"></p>
+    <button class="btn pri" type="button" id="laNext"></button>
+    <button class="btn ghost" type="button" id="laAll" data-t="laAll">See other dates</button>
+    <div class="ask" id="laAsk">
+      <h4 data-t="laQ">Shall we call you if the doctor becomes available?</h4>
+      <div class="field" id="laNF"><label class="l" for="la-name" data-t="laName">Patient name</label><input class="in" id="la-name" maxlength="60" autocomplete="name"><div class="err" data-t="eName">Enter the patient's name (letters only).</div></div>
+      <div class="field" id="laPF"><label class="l" for="la-ph" data-t="fPhone">Mobile number</label><div class="phonewrap"><span>+91</span><input class="in" id="la-ph" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national"></div><div class="err" data-t="ePhone">Enter a 10-digit mobile number.</div></div>
+      <button class="btn ghost" type="button" id="laYes" style="background:#fff" data-t="laYes">Yes, call me</button>
+    </div>
+  </div>
+</div>
 <canvas id="cv" hidden></canvas>
 
 <script>
@@ -695,6 +732,8 @@ const T = {
  en:{heroTitle:'Book your <em>OPD token</em>',heroSub:'Pick your doctor and day. You get a token number and an expected time.',
   sDoc:'Choose your doctor',sType:'Is this your first visit?',sDet:'Patient details',sDate:'Pick a day',sDateCall:'Preferred day',sRev:'Check and confirm',sDone:"You're booked",sDoneCall:'Request sent',
   back:'Back',cont:'Continue',confirm:'Confirm booking',confirmCall:'Send request',booking:'Sending…',
+  nxL:'Next',nxDate:'Pick a day',nxDateCall:'Preferred day',nxRev:'Check and confirm',nxNeedD:'Choose a date above',nxNeedS:'Choose afternoon or evening',nxNeedW:'Choose a time above',
+  laT:'{doc} is on leave',laP:'{doc} is on leave on {d}. Please select another date.',laNext:'Next available: {d}',laAll:'See other dates',laQ:'Shall we call you if the doctor becomes available?',laName:'Patient name',laYes:'Yes, call me',laNo:'Please call the clinic to be added.',laOkT:'We will call you',laOkP:'If {doc} becomes available on {d}, our front desk will call you on {p}. If you book another date, we will not call.',laHave:'You already have a booking with {doc}, so no call is needed.',laNow:'The doctor is now available on this date. Please select it.',
   newT:'New patient',newS:'First time with this doctor at JK Institute',oldT:'Returning patient',oldS:'You have a JK hospital number from an earlier visit',
   fName:"Patient's full name",fAge:'Age',fSex:'Sex',male:'Male',female:'Female',fPhone:'Mobile number',fPhone2:'Type the mobile number again',wPhone:'We call this number for any change. Please type it correctly.',hPhone:"We call this number if the doctor's time changes.",
   fHosp:'JK hospital number',hHosp:'Printed on your old prescription or case sheet.',
@@ -735,6 +774,8 @@ const T = {
  ta:{heroTitle:'உங்கள் <em>OPD டோக்கன்</em> பதிவு',heroSub:'மருத்துவர் மற்றும் நாளைத் தேர்ந்தெடுங்கள். டோக்கன் எண்ணும் எதிர்பார்க்கும் நேரமும் கிடைக்கும்.',
   sDoc:'மருத்துவரைத் தேர்ந்தெடுக்கவும்',sType:'இது உங்கள் முதல் வருகையா?',sDet:'நோயாளி விவரங்கள்',sDate:'நாளைத் தேர்ந்தெடுக்கவும்',sDateCall:'விரும்பும் நாள்',sRev:'சரிபார்த்து உறுதிசெய்யவும்',sDone:'பதிவு செய்யப்பட்டது',sDoneCall:'கோரிக்கை அனுப்பப்பட்டது',
   back:'பின்',cont:'தொடரவும்',confirm:'பதிவை உறுதிசெய்',confirmCall:'கோரிக்கையை அனுப்பு',booking:'அனுப்புகிறது…',
+  nxL:'அடுத்து',nxDate:'நாளைத் தேர்வு செய்க',nxDateCall:'விரும்பும் நாள்',nxRev:'சரிபார்த்து உறுதி செய்க',nxNeedD:'மேலே ஒரு தேதியைத் தேர்வு செய்க',nxNeedS:'மதியம் அல்லது மாலை தேர்வு செய்க',nxNeedW:'மேலே ஒரு நேரத்தைத் தேர்வு செய்க',
+  laT:'{doc} விடுப்பில் உள்ளார்',laP:'{d} அன்று {doc} விடுப்பில் உள்ளார். வேறு தேதியைத் தேர்ந்தெடுக்கவும்.',laNext:'அடுத்து கிடைக்கும் நாள்: {d}',laAll:'மற்ற தேதிகளைப் பார்க்க',laQ:'மருத்துவர் வர முடிந்தால் உங்களை அழைக்கலாமா?',laName:'நோயாளி பெயர்',laYes:'ஆம், அழைக்கவும்',laNo:'பட்டியலில் சேர மருத்துவமனையை அழைக்கவும்.',laOkT:'நாங்கள் உங்களை அழைப்போம்',laOkP:'{d} அன்று {doc} வர முடிந்தால், {p} என்ற எண்ணில் உங்களை அழைப்போம். வேறு தேதியில் பதிவு செய்தால் அழைக்க மாட்டோம்.',laHave:'{doc} அவர்களிடம் உங்களுக்கு ஏற்கனவே பதிவு உள்ளது. அழைப்பு தேவையில்லை.',laNow:'இந்த நாளில் மருத்துவர் இப்போது இருக்கிறார். இந்தத் தேதியைத் தேர்ந்தெடுக்கவும்.',
   newT:'புதிய நோயாளி',newS:'JK மருத்துவமனையில் இந்த மருத்துவரிடம் முதல் முறை',oldT:'மீண்டும் வரும் நோயாளி',oldS:'முன்பு வழங்கப்பட்ட JK மருத்துவமனை எண் உள்ளது',
   fName:'நோயாளியின் முழுப் பெயர்',fAge:'வயது',fSex:'பாலினம்',male:'ஆண்',female:'பெண்',fPhone:'கைபேசி எண்',fPhone2:'கைபேசி எண்ணை மீண்டும் உள்ளிடவும்',wPhone:'மாற்றம் இருந்தால் இந்த எண்ணுக்கு அழைப்போம். சரியாக உள்ளிடவும்.',hPhone:'மருத்துவர் நேரம் மாறினால் இந்த எண்ணுக்கு அழைப்போம்.',
   fHosp:'JK மருத்துவமனை எண்',hHosp:'உங்கள் பழைய மருந்துச் சீட்டில் உள்ளது.',
@@ -884,14 +925,31 @@ function show(i){
   $('#dock').style.display=(i===0||i===1||i>=5)?'none':'block';
   $('#h-date').textContent=isCall()?t('sDateCall'):t('sDate');
   $('#h-done').textContent=S.waiting?t('waitT'):isCall()?t('sDoneCall'):t('sDone');
-  $('#next').innerHTML='<span>'+(i===4?(isCall()?t('confirmCall'):t('confirm')):t('cont'))+'</span>';
-  updateNext();
+  const fwd=i>=(show.was||0);show.was=i;updateNext(fwd?'fw':'bk');
   window.scrollTo({top:i===0?0:document.querySelector('main').offsetTop-8,behavior:'smooth'});
 }
-function updateNext(){
+/* what the button does next: 'Next · Pick a day' ... or, while something is still to be chosen, what to choose */
+const AR='<svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>',TK='<svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function nextLabel(){
+  const two=x=>`<span class="nx"><small>${t('nxL')}</small><b>${x}</b></span>${AR}`,one=x=>`<span class="nx"><b>${x}</b></span>`;
+  if(cur===2)return two(t(isCall()?'nxDateCall':'nxDate'));
+  if(cur===3)return !$('#next').disabled?two(t('nxRev')):one(t(!S.date?'nxNeedD':S.sess===null&&!isCall()?'nxNeedS':'nxNeedW'));
+  if(cur===4)return one(t(isCall()?'confirmCall':'confirm'))+TK;
+  return one(t('cont'));
+}
+function paintNext(dir){
+  const nb=$('#next'),h=nextLabel(),was=nb.querySelector('.new');
+  if(was&&was.dataset.h===h)return;
+  const old=was&&dir&&nb.offsetParent?was.innerHTML:'';
+  nb.classList.remove('fw','bk');
+  nb.innerHTML=(old?`<span class="old" aria-hidden="true">${old}</span>`:'')+`<span class="new">${h}</span>`;nb.querySelector('.new').dataset.h=h;
+  if(old){void nb.offsetWidth;nb.classList.add(dir);const o=nb.querySelector('.old');setTimeout(()=>o.remove(),420)}
+}
+function updateNext(dir){
   const nb=$('#next');
   if(cur===3) nb.disabled=!S.date||(!isCall()&&(S.sess===null||(S.avail.find(x=>x.date===S.date)?.sessions[S.sess]?.wins?.length&&S.win==null)));
   else nb.disabled=false;
+  paintNext(typeof dir==='string'?dir:'fw');
 }
 
 /* doctors + timings set by the front desk (cached for offline) */
@@ -1140,9 +1198,10 @@ async function renderDates(keep){
     const xc=onLv?' lv':(!ok&&wdOf(a.date)===0&&a.status==='closed')?' sun':'';
     const first=(a.sessions||[]).find(x=>x.status==='open');
     const st=isCall()?t('pick'):ok?fmtMin(first.start).replace(/ ?(AM|PM)$/i,''):t(onLv?'leave':a.status);
-    return `<button class="dt${a.hol?' hol':''}${xc}" type="button" role="radio" aria-checked="${S.date===a.date}" data-date="${a.date}" ${ok?'':'disabled'}>
+    return `<button class="dt${a.hol?' hol':''}${xc}" type="button" ${onLv?`data-lvd="${a.date}" aria-haspopup="dialog"`:`role="radio" aria-checked="${S.date===a.date}" data-date="${a.date}" ${ok?'':'disabled'}`}>
       <span class="wd">${wd[wdOf(a.date)]}</span><span class="dd">${d}${ok&&(a.doubt||dbs.has(a.date))?'<sup class="dq">?</sup>':''}</span><span class="mm">${mo[m-1]}</span><span class="st">${st}</span>${a.hol?`<span class="hb">${t('hlTag')}</span>`:''}</button>`}).join('');
   $('#calleg').innerHTML=`<span style="--c:#F4D9D3">${t('legSun')}</span><span style="--c:#FFF3C4">${t('legHol')}</span><span style="--c:#E9967F">${t('legLv')}</span>`+(inM.some(a=>a.doubt||dbs.has(a.date))?`<span class="nb"><b class="dq">?</b> ${t('legDb').replace(/^\?\s*/,'')}</span>`:'');
+  $$('[data-lvd]').forEach(b=>b.onclick=()=>leaveTap(b.dataset.lvd,lvs));
   $$('[data-date]').forEach(b=>b.onclick=()=>{
     S.date=b.dataset.date;S.sess=null;S.win=null;$('#est').classList.remove('on');$('#wins').classList.remove('on');
     S.notes=[];dayNotices(S.date).then(n=>{if(S.date!==b.dataset.date||!n.length)return;S.notes=n;$('#hlH').textContent=n.length===1?n[0][0]:t('ntT');
@@ -1162,6 +1221,43 @@ async function renderDates(keep){
     updateNext();
   });
 }
+/* tapped a day on which the doctor is on leave: say so, offer the next open day, and 'shall we call you if the doctor comes?' */
+const LA={date:null},shortDate=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(L==='ta'?'ta-IN':'en-IN',{weekday:'short',day:'numeric',month:'short'})};
+function leaveTap(date,lvs){
+  const on=d=>{const a=S.avail.find(x=>x.date===d);return !!a&&a.status!=='open'&&(a.status==='leave'||lvs.has(d))},add=(d,n)=>{const[y,m,k]=d.split('-').map(Number);return iso(new Date(y,m-1,k+n))};
+  let a=date,b=date;while(on(add(a,-1)))a=add(a,-1);while(on(add(b,1)))b=add(b,1);
+  LA.date=date;LA.a=a;LA.b=b;
+  const nx=S.avail.find(x=>x.date>b&&x.status==='open')||S.avail.find(x=>x.status==='open');LA.next=nx?nx.date:null;
+  $('#la-name').value=val('f-name');$('#la-ph').value=val('f-phone');$('#laNF').classList.remove('bad');$('#laPF').classList.remove('bad');
+  LA.ask=(S.avail.find(x=>x.date===date)||{}).status!=='closed';LA.done='';leaveText();$('#laM').hidden=false;$('#laM .mbox').scrollTop=0;
+  $(LA.next?'#laNext':'#laAll').focus({preventScroll:true});
+}
+function leaveText(){
+  if(!LA.date)return;const doc=S.doc.name,sp=LA.a===LA.b?shortDate(LA.a):shortDate(LA.a)+' – '+shortDate(LA.b),f=(k,d)=>t(k).replace('{doc}',doc).replace('{d}',d).replace('{p}',val('la-ph'));
+  $('#laH').textContent=LA.done==='ok'?t('laOkT'):f('laT','');
+  $('#laPt').textContent=LA.done==='ok'?f('laOkP',shortDate(LA.date)):LA.done==='have'?f('laHave',''):f('laP',sp);
+  $('#laNext').style.display=LA.next?'':'none';if(LA.next)$('#laNext').textContent=f('laNext',shortDate(LA.next));
+  $('#laAsk').style.display=LA.done||!LA.ask?'none':'';
+}
+const laClose=()=>{$('#laM').hidden=true};
+$('#laAll').onclick=laClose;$('#laM').addEventListener('click',e=>{if(e.target.id==='laM')laClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#laM').hidden)laClose()});
+$('#laNext').onclick=()=>{laClose();const go=()=>{const b=$(`[data-date="${LA.next}"]`);if(b)b.click()};
+  if(S.month!==LA.next.slice(0,7)){S.month=LA.next.slice(0,7);S.date=null;S.sess=null;renderDates(true).then(go)}else go()};
+$('#la-ph').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'');$('#laPF').classList.remove('bad')});
+$('#la-name').addEventListener('input',()=>$('#laNF').classList.remove('bad'));
+$('#laYes').onclick=async()=>{
+  const name=cleanName(val('la-name')),phone=val('la-ph'),bn=!/^[\p{L}\p{M} .'-]{2,60}$/u.test(name),bp=!/^[6-9]\d{9}$/.test(phone),b=$('#laYes');
+  $('#laNF').classList.toggle('bad',bn);$('#laPF').classList.toggle('bad',bp);if(bn||bp){$(bn?'#la-name':'#la-ph').focus();return}
+  b.disabled=true;b.innerHTML=`<span class="spin"></span><span>${t('booking')}</span>`;
+  try{
+    const r=CONFIG.apiUrl?await api({action:'leaveAsk'},{action:'leaveAsk',consultant:S.doc.id,date:LA.date,name,phone,hp:val('f-web')}):{ok:true};
+    if(r.ok){LA.done=r.booked?'have':'ok';leaveText();$('#laM .mbox').scrollTop=0}
+    else if(r.error==='open'){laClose();toast(t('laNow'));LVC=null;delete AV[S.doc.id+S.type];S.avail=[];renderDates()}
+    else toast(t('laNo')+(CONFIG.clinicPhone?' '+CONFIG.clinicPhone:''));
+  }catch(e){toast(t('failNet'))}
+  b.disabled=false;b.textContent=t('laYes');
+};
 /* scroll so the next choice is in view (patients don't have to hunt for it) */
 function scrollToEl(sel){setTimeout(()=>{const el=$(sel);if(!el)return;const r=el.getBoundingClientRect();
   if(r.top<70||r.bottom>innerHeight-110)window.scrollTo({top:scrollY+r.top-90,behavior:'smooth'})},60)}
@@ -1329,7 +1425,7 @@ async function submitBooking(p){
   try{
     const r=await book(S.doc,p);
     if(!r.ok){
-      if(['limit','paused','blocked','busy','spam'].includes(r.error)){toast(t('err_'+r.error));nb.disabled=false;nb.innerHTML=`<span>${isCall()?t('confirmCall'):t('confirm')}</span>`;return}
+      if(['limit','paused','blocked','busy','spam'].includes(r.error)){toast(t('err_'+r.error));nb.disabled=false;paintNext();return}
       toast(t('gone'));S.date=null;S.sess=null;show(3);renderDates();return}
     if(r.asOld){p.type='old';p.hosp=r.hosp||p.hosp;p.last=r.last||p.last;setTimeout(()=>toast(t('asOld')),600)}
     S.result={...r,p};S.waiting=false;saveTicket(S.doc.id,S.result);
@@ -1363,7 +1459,7 @@ function applyLang(){
   $$('[data-t]').forEach(e=>{const k=e.dataset.t;if(k==='heroTitle')e.innerHTML=t(k);else e.textContent=t(k)});
   $$('[data-ph]').forEach(e=>e.placeholder=t(e.dataset.ph));
   $$('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===L));
-  renderDocs();updateMine();if(cur===3)renderDates();if(cur===4)renderReview();if(cur===5)(S.waiting?renderWait():renderTicket());if(cur===6)renderMine();if(!$('#dbM').hidden&&S.doc&&S.date)$('#dbMP').textContent=t('dbMP').replace('{doc}',S.doc.name).replace('{d}',niceDate(S.date));show(cur);
+  renderDocs();updateMine();if(cur===3)renderDates();if(cur===4)renderReview();if(cur===5)(S.waiting?renderWait():renderTicket());if(cur===6)renderMine();if(!$('#dbM').hidden&&S.doc&&S.date)$('#dbMP').textContent=t('dbMP').replace('{doc}',S.doc.name).replace('{d}',niceDate(S.date));if(!$('#laM').hidden)leaveText();show(cur);
 }
 $$('[data-lang]').forEach(b=>b.onclick=()=>{L=b.dataset.lang;try{localStorage.setItem('jkLang',L)}catch(e){}applyLang()});
 try{L=localStorage.getItem('jkLang')||'en'}catch(e){}

@@ -137,6 +137,19 @@ window.JKScene=(function(){
   .jks-leg{font-size:13px}.jks-wd{font-size:13px;font-weight:500}
   .jks-sess{border:0;border-radius:20px;padding:14px}.jks-chips button{border:0;height:38px;font-size:14px;font-weight:500;padding:0 13px;color:#0B2A38}
   .jks-lv{background:#FDEBE7;border-radius:18px;padding:11px 14px;font-weight:500}
+  .jks-lw{display:block;width:calc(100% - 24px);margin:10px 12px;text-align:left;border:0;border-radius:20px;padding:13px 16px;background:#FFE9C7;color:#5B3A00;font:inherit;font-size:16px;line-height:1.35;position:relative;z-index:2}.jks-lw b{display:block}.jks-lw span{font-size:14px}
+  .jks-b .jks-lw{width:100%;margin:0 0 12px}.jks-lw.jks-ok{background:#CFEBDF;color:#0A4634}
+  #jksLWM{position:fixed;inset:0;z-index:89;background:rgba(11,42,56,.55);display:grid;place-items:center;padding:16px}
+  .jks-lwc{width:min(440px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:#F4FAF8;border-radius:28px;overflow:hidden;color:#0B2A38;animation:jksUp .35s cubic-bezier(.16,1,.3,1) both}
+  .jks-lwc .hd{background:#0A5F47;color:#fff;padding:22px 22px 20px}.jks-lwc small{font-size:14px;color:#CFEBDF}.jks-lwc h3{margin:6px 0 8px;font-size:25px;line-height:1.2;color:#fff}.jks-lwc p{margin:0;font-size:15.5px;line-height:1.45}
+  .jks-lwc ul{list-style:none;margin:0;padding:14px;display:grid;gap:8px;overflow:auto}.jks-lwc li{background:#fff;border-radius:18px;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:17px}.jks-lwc .ph{font-weight:700;font-variant-numeric:tabular-nums}.jks-lwc .wh{grid-column:1/-1;font-size:14px;color:#4A6470}
+  .jks-lwc .ft{display:grid;gap:8px;padding:2px 14px 16px}.jks-lwc .ft .jks-btn{width:100%;height:50px}
+  @media(prefers-reduced-motion:reduce){.jks-lwc{animation:none}}
+  .jks-mb{position:absolute!important;right:16px;top:calc(62px + env(safe-area-inset-top));z-index:3;border:0;border-radius:999px;height:40px;padding:0 15px;background:#fff;color:#0A5F47;font:inherit;font-size:15px;font-weight:700}.jks-mb i{position:absolute;top:-5px;right:-3px;min-width:20px;height:20px;border-radius:10px;background:#B3261E;color:#fff;font:700 12px/20px sans-serif;padding:0 5px}.jks-mb i[hidden]{display:none}
+  .jks-ta{display:block;width:100%;height:auto!important;min-height:112px;padding:12px 14px!important;font-size:16.5px;line-height:1.45;resize:vertical;box-sizing:border-box}
+  .jks-th{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.jks-th span{position:relative}.jks-th img{display:block;width:76px;height:76px;object-fit:cover;border-radius:14px}.jks-th [data-rm]{position:absolute;top:-7px;right:-7px;width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:#0B2A38;color:#fff;font-size:16px;line-height:1;padding:0}
+  .jks-th .pc{border:0;border-radius:14px;min-height:44px;padding:0 14px;background:#E2EFEB;color:#0B2A38;font:inherit;font-size:14px}.jks-th .pc:has(img){padding:0;background:none}.jks-th .pc.big img{width:min(100%,560px);height:auto}.jks-th span:has(.big){width:100%}
+  .jks-mg .tx{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16.5px;line-height:1.45;margin:4px 0 8px}.jks-mg .tx a{color:#0A5F47}.jks-mg .sb{display:inline-block;margin-top:8px;border-radius:999px;padding:7px 13px;font-size:14px;font-weight:500;margin-right:8px}.jks-tabs button{font-size:15px;padding:0 4px}
   .jks-wa{border:0;border-radius:18px;font-size:14.5px;background:#E3F5DF}
   .jks-seg{background:#E2EFEB}.jks-seg button{height:36px;font-weight:500}.jks-seg button[aria-pressed=true]{background:#0A7A5C;color:#fff}
   .jks-toast{background:#0B2A38;border-radius:999px;padding:12px 20px}
@@ -170,10 +183,122 @@ window.JKScene=(function(){
     if (on) el.querySelector('[data-un]').onclick = async () => { try { const r = await api({}, { action: 'pinUnlock' }); if (!r.ok) throw 0; done(); toast('Sign-ins are allowed again'); } catch (e) { toast("Couldn't reach the booking sheet. Try again."); } };
     document.body.appendChild(el); el.querySelector('[data-ok]').focus();
   }
+  /* leave was cancelled, but the front desk has not yet called the patients who wanted that day:
+     a line on the first page and in My schedule at once; a pop-up after an hour (9 AM to 9 PM), again every 3 hours */
+  const LWA = { d: null };
+  const lwDays = x => x.dates.map(d => fromIso(d).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })).join(', ');
+  const lwAt = t => { const d = new Date(String(t).replace(' ', 'T')); return isNaN(d) ? '' : `${iso(d) === today() ? 'today' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`; };
+  const lwDoc = (r, x) => (((r.consultants || {})[x.cid]) || {}).name || x.cid;
+  const lwHead = n => `${n} patient${n > 1 ? 's' : ''} still to call`;
+  const lwSince = call => call.map(x => x.since).filter(Boolean).sort()[0] || '';
+  const lwLine = call => `<b>Front desk: ${lwHead(call.length)}</b><span>Leave was cancelled ${esc(lwAt(lwSince(call)))}. Tap to see.</span>`;
+  function leaveAlert(r) {
+    LWA.d = r; const call = ((r && r.leaveWait) || {}).call || [], app = document.getElementById('app');
+    let b = document.getElementById('jksLW');
+    if (!call.length) { if (b) b.remove(); const w = document.getElementById('jksLWM'); if (w) w.remove(); return; }
+    if (!b && app) { b = document.createElement('button'); b.id = 'jksLW'; b.className = 'jks-lw'; b.onclick = leaveCard; const h = app.querySelector('header.top'); h ? h.after(b) : app.prepend(b); }
+    if (b) b.innerHTML = lwLine(call);
+    const h = new Date().getHours(), age = Date.now() - new Date(lwSince(call).replace(' ', 'T'));
+    if (h >= 9 && h < 21 && age > 36e5 && Date.now() - LS.get('lwSnooze', 0) > 3 * 36e5) leaveCard();
+  }
+  function leaveCard() {
+    const r = LWA.d, call = ((r && r.leaveWait) || {}).call || []; if (!call.length || document.getElementById('jksLWM')) return;
+    const el = document.createElement('div'); el.id = 'jksLWM'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Patients still to call');
+    el.innerHTML = `<div class="jks-lwc"><div class="hd"><small>JK Institute of Neurology · Front desk</small><h3>${lwHead(call.length)}</h3>
+      <p>The leave was cancelled ${esc(lwAt(lwSince(call)))}. These patients wanted those days. Please call them now.</p></div>
+      <ul>${call.map(x => `<li><b>${esc(x.name)}</b><span class="ph">···· ${esc(x.phone.slice(-4))}</span><span class="wh">${esc(lwDoc(r, x))} · ${esc(lwDays(x))}${x.tries ? ` · no answer ${x.tries} time${x.tries > 1 ? 's' : ''}` : ''}</span></li>`).join('')}</ul>
+      <div class="ft"><button class="jks-btn p" data-sh>Send to WhatsApp group</button><button class="jks-btn" data-ok>Close</button></div></div>`;
+    const done = () => { LS.set('lwSnooze', Date.now()); el.remove(); };
+    el.onclick = e => { if (e.target === el) done(); }; el.querySelector('[data-ok]').onclick = done;
+    el.querySelector('[data-sh]').onclick = () => lwShare(r, call);
+    document.body.appendChild(el); el.querySelector('[data-ok]').focus();
+  }
+  function lwPicture(r, call) {                              // the same card as a picture (last 4 digits only: it goes to a group)
+    const W = 1080, P = 64, n = Math.min(call.length, 14), F = (w, z) => `${w} ${z}px "Google Sans","Segoe UI",Roboto,sans-serif`, H = 470 + n * 138 + (call.length > n ? 60 : 0) + 60, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'), fit = (t, w) => { t = String(t); if (g.measureText(t).width <= w) return t; while (t && g.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; };
+    g.fillStyle = '#F4FAF8'; g.fillRect(0, 0, W, H); g.fillStyle = '#0A5F47'; g.fillRect(0, 0, W, 400);
+    g.fillStyle = '#CFEBDF'; g.font = F(500, 34); g.fillText('JK Institute of Neurology · Front desk', P, 92);
+    g.fillStyle = '#fff'; g.font = F(700, 72); g.fillText(lwHead(call.length), P, 190);
+    g.font = F(400, 37); g.fillText(fit(`The leave was cancelled ${lwAt(lwSince(call))}.`, W - 2 * P), P, 264); g.fillText('These patients wanted those days.', P, 314); g.font = F(700, 37); g.fillText('Please call them now.', P, 364);
+    let y = 430; call.slice(0, n).forEach(x => { g.fillStyle = '#fff'; g.beginPath(); g.roundRect ? g.roundRect(P - 20, y, W - 2 * P + 40, 122, 28) : g.rect(P - 20, y, W - 2 * P + 40, 122); g.fill();
+      g.fillStyle = '#0B2A38'; g.font = F(700, 42); g.fillText(fit(x.name, 640), P + 12, y + 54); g.textAlign = 'right'; g.fillText('···· ' + x.phone.slice(-4), W - P - 12, y + 54); g.textAlign = 'left';
+      g.fillStyle = '#4A6470'; g.font = F(400, 32); g.fillText(fit(`${lwDoc(r, x)} · ${lwDays(x)}${x.tries ? ` · no answer ${x.tries}x` : ''}`, W - 2 * P - 24), P + 12, y + 100); y += 138; });
+    g.fillStyle = '#4A6470'; g.font = F(400, 32); if (call.length > n) { g.fillText(`and ${call.length - n} more on the front desk screen`, P, y + 36); y += 60; }
+    g.fillText('Full numbers are on the front desk screen.', P, y + 40); return c;
+  }
+  async function lwShare(r, call) {
+    const c = lwPicture(r, call), blob = await new Promise(ok => c.toBlob(ok, 'image/png')), f = new File([blob], 'patients-to-call.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); toast('Picture saved. Attach it in the WhatsApp group.');
+  }
+  /* My schedule > Leave: who is waiting for a day on which the doctor is on leave */
+  function lwWaiting() {
+    const w = (((st.data || {}).leaveWait || {}).waiting || []).filter(x => x.cid === st.doc); if (!w.length) return '';
+    return `<div class="jks-card"><h3>Waiting if you become available <span class="jks-mut">${w.length}</span></h3><p class="jks-mut" style="margin:0 0 6px">They wanted a leave day and asked for a call. If you cancel that leave, the front desk gets this list.</p>
+      ${w.map(x => `<div class="jks-lv" style="background:#F4FAF8"><span>${esc(x.name)}<br><span class="jks-mut">${esc(lwDays(x))}</span></span><a class="jks-btn s" style="display:inline-grid;place-items:center;text-decoration:none" href="tel:+91${esc(x.phone)}">Call</a></div>`).join('')}</div>`;
+  }
+  /* ---------------- messages to the front desk: pops up there until they respond; here: seen, reply, completed ---------------- */
+  const MSG = { pics: [], old: null, img: {} };
+  const msgOf = () => { const q = LS.get('msgQ', []), l = ((st.data || {}).msgs || (LWA.d || {}).msgs || []); return [...q.filter(x => !l.some(y => y.id === x.id)).map(x => ({ ...x, pics: x.pics.length, wait: 1 })), ...l]; };
+  const msgState = m => m.wait ? ['Sending…', '#8A5A00', '#FFE9C7'] : m.done ? [`Completed ${lwAt(m.done)}`, '#0A5F47', '#CFEBDF'] : m.reply ? [`Replied: ${m.reply}`, '#0B2A38', '#DCEBE6'] : m.seen ? [`Seen ${lwAt(m.seen)}, no answer yet`, '#8A5A00', '#FFE9C7'] : ['On their screen, not seen yet', '#8A5A00', '#FFE9C7'];
+  const msgLink = t => esc(t).replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+)/g, u => `<a href="${u.startsWith('www') ? 'https://' + u : u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+  const cut70 = t => { t = String(t || 'Picture').replace(/\s+/g, ' '); return t.length > 70 ? t.slice(0, 69) + '…' : t; };
+  function msgNews(l) {                                      // a strip on the first page + the number on the button when the desk answered / completed something
+    if (!Array.isArray(l)) return; const known = LS.get('msgKnown', null), now = {}; l.forEach(m => now[m.id] = (m.done ? 'd' : '') + (m.reply || ''));
+    LS.set('msgWait', l.some(m => !m.done) ? 1 : 0);
+    if (!known) { LS.set('msgKnown', now); return; }
+    const news = l.filter(m => (known[m.id] || '') !== now[m.id] && now[m.id]), i = document.querySelector('#jksMsg i'), app = document.getElementById('app'); let b = document.getElementById('jksMN');
+    if ($('#jks').classList.contains('open') && st.tab === 'msg') { LS.set('msgKnown', now); if (b) b.remove(); if (i) i.hidden = true; return; }
+    if (i) { i.hidden = !news.length; i.textContent = news.length; }
+    if (!news.length) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('button'); b.id = 'jksMN'; b.className = 'jks-lw jks-ok'; const h = app && app.querySelector('header.top'); h ? h.after(b) : document.body.append(b); }
+    b.onclick = () => { LS.set('msgKnown', now); b.remove(); if (i) i.hidden = true; st.tab = 'msg'; open(); };
+    const m = news[0]; b.innerHTML = `<b>${m.done ? 'Front desk completed a task' : 'Front desk replied'}${news.length > 1 ? ` (${news.length} updates)` : ''}</b><span>${esc((m.done ? '' : m.reply + ' · ') + cut70(m.text))}</span>`;
+  }
+  function drawMsgs() {
+    if ($('#jksMC')) { msgList(); return; }                  // never wipes a message that is being typed
+    setBody(`<div class="jks-card" id="jksMC"><h3>Message to the front desk</h3><p class="jks-mut" style="margin:0 0 10px">It covers their screen until they answer.</p>
+      <textarea class="jks-in jks-ta" id="jksMT" maxlength="4000" placeholder="Type the message, a phone number or a link">${esc(LS.get('msgDraft', ''))}</textarea><div class="jks-th" id="jksMP"></div>
+      <div class="jks-row" style="margin-top:10px"><label class="jks-btn" style="display:inline-grid;place-items:center">Add pictures<input type="file" id="jksMF" accept="image/*" multiple hidden></label><button class="jks-btn p" id="jksMS" style="flex:1">Send to front desk</button></div></div>
+      <div id="jksML"></div><button class="jks-btn" id="jksMO" style="width:100%">Older and saved messages</button>`);
+    $('#jksMT').oninput = e => LS.set('msgDraft', e.target.value);
+    $('#jksMF').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; for (const x of f) { if (MSG.pics.length >= 6) { toast('Up to 6 pictures in one message'); break; } try { MSG.pics.push(await msgShrink(x)); } catch (err) { toast('This picture could not be opened'); } msgThumbs(); } };
+    $('#jksMS').onclick = msgSend; $('#jksMO').onclick = async () => { $('#jksMO').disabled = true; try { const r = await api({ action: 'msgs', pin: st.pin }); if (!r.ok || !r.list) throw 0; MSG.old = r.list; msgList(); $('#jksMO').hidden = true; } catch (e) { toast("Couldn't load. Check the internet."); $('#jksMO').disabled = false; } };
+    msgThumbs(); msgList(); if (st.data) msgNews(st.data.msgs);
+  }
+  function msgThumbs() { const b = $('#jksMP'); if (!b) return; b.innerHTML = MSG.pics.map((d, i) => `<span><img src="${d}" alt="Picture ${i + 1}"><button data-rm="${i}" aria-label="Remove picture ${i + 1}">×</button></span>`).join(''); $$('[data-rm]', b).forEach(x => x.onclick = () => { MSG.pics.splice(+x.dataset.rm, 1); msgThumbs(); }); }
+  async function msgShrink(file) {                           // a phone photo becomes a readable picture of up to ~300 KB
+    const u = URL.createObjectURL(file), im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; }), c = document.createElement('canvas');
+    for (const [side, q] of [[1600, .72], [1280, .68], [1000, .6], [800, .5]]) { const k = Math.min(1, side / Math.max(im.width, im.height)); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); const d = c.toDataURL('image/jpeg', q); if (d.length < 420000) { URL.revokeObjectURL(u); return d; } }
+    throw new Error('big');
+  }
+  function msgSend() {
+    const text = $('#jksMT').value.trim(); if (!text && !MSG.pics.length) { $('#jksMT').focus(); return; }
+    const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10), at: iso(new Date()) + ' ' + new Date().toTimeString().slice(0, 5), from: st.doc, text, pics: MSG.pics };
+    try { localStorage.setItem('jks_msgQ', JSON.stringify([...LS.get('msgQ', []), m])); } catch (e) { toast('Too many pictures waiting to be sent. Send this one without pictures, or wait.'); return; }
+    MSG.pics = []; $('#jksMT').value = ''; LS.set('msgDraft', ''); msgThumbs(); msgList(); msgFlush();
+  }
+  let msgBusy = false;
+  async function msgFlush() {                                // waits on this phone until the booking sheet has it (tried again by itself)
+    if (msgBusy || !st.pin) return; msgBusy = true;
+    try { let q; while ((q = LS.get('msgQ', [])).length) { const m = q[0], r = await api({}, { action: 'msgSend', ...m });
+      if (!r.ok && !['empty', 'picture'].includes(r.error)) { toast(['pin', 'locked'].includes(r.error) ? 'Front-desk PIN needed. The message is kept.' : 'Not sent yet. It will be tried again.'); break; }   // kept on the phone
+      LS.set('msgQ', LS.get('msgQ', []).filter(x => x.id !== m.id));
+      if (r.ok) { LS.set('msgWait', 1); if (st.data) (st.data.msgs = st.data.msgs || []).unshift({ ...m, pics: m.pics.length, seen: '', reply: '', done: '' }); toast('Sent. It is on the front desk screen.'); } else toast('This picture could not be sent. Try another one.');
+      msgList(); } } catch (e) { toast('No internet. The message will be sent by itself.'); }
+    msgBusy = false;
+  }
+  function msgList() {
+    const box = $('#jksML'); if (!box) return; const cur = msgOf(), seen = new Set(cur.map(x => x.id)), l = [...cur, ...(MSG.old || []).filter(x => !seen.has(x.id))], sig = JSON.stringify(l); if (sig === MSG.sig && box.childElementCount) return; MSG.sig = sig;
+    box.innerHTML = l.map(m => { const [t, c, bg] = msgState(m); return `<div class="jks-card jks-mg"><div class="jks-mut">${esc(lwAt(m.at))}${m.keep ? ' · saved by the front desk' : ''}</div><div class="tx">${msgLink(m.text)}</div>${m.pics && !m.wait ? `<div class="jks-th">${Array.from({ length: m.pics }, (_, k) => `<span><button class="pc" data-mp="${esc(m.id)}|${k}" aria-label="Show picture ${k + 1}">Picture ${k + 1}</button></span>`).join('')}</div>` : ''}<span class="sb" style="color:${c};background:${bg}">${esc(t)}</span>${!m.wait && !m.done ? `<button class="jks-btn s" data-mg="${esc(m.id)}">Withdraw</button>` : ''}</div>`; }).join('');
+    $$('[data-mp]', box).forEach(b => b.onclick = async () => { const k = b.dataset.mp; try { if (!MSG.img[k]) { b.textContent = 'Loading…'; const [id, n] = k.split('|'), r = await api({ action: 'msgPic', pin: st.pin, id, k: n }); if (!r.ok || !/^data:image\/(jpeg|png);base64,/.test(r.data)) throw 0; MSG.img[k] = r.data; } b.innerHTML = `<img src="${MSG.img[k]}" alt="">`; b.classList.toggle('big'); } catch (e) { b.textContent = 'Tap to try again'; } });
+    $$('[data-mg]', box).forEach(b => b.onclick = async () => { if (!confirm('Take this message off the front desk screen?')) return; b.disabled = true; try { const r = await api({}, { action: 'msgAct', id: b.dataset.mg, what: 'gone', by: 'doctor' }); if (!r.ok) throw 0; if (st.data) st.data.msgs = (st.data.msgs || []).filter(x => x.id !== b.dataset.mg); MSG.old = (MSG.old || []).filter(x => x.id !== b.dataset.mg); msgList(); } catch (e) { b.disabled = false; toast("Couldn't reach the booking sheet. Try again."); } });
+  }
+  window.addEventListener('online', msgFlush); setInterval(() => { if (LS.get('msgQ', []).length) msgFlush(); }, 60000); setTimeout(() => { if (LS.get('msgQ', []).length) msgFlush(); }, 5000);
   let pinT = 0;
   async function pinWatch() {                               // also when My schedule isn't opened
-    if (!st.pin || document.hidden || Date.now() - pinT < 300000) return; pinT = Date.now();
-    try { const d = today(), r = await api({ action: 'day', pin: st.pin, date: d }); if (r.ok) { keepDay(d, r); pinAlert(r.pinAlert); } } catch (e) {}
+    if (!st.pin || document.hidden || Date.now() - pinT < (LS.get('msgWait', 0) ? 25000 : 300000)) return; pinT = Date.now();
+    try { const d = today(), r = await api({ action: 'day', pin: st.pin, date: d }); if (r.ok) { keepDay(d, r); pinAlert(r.pinAlert); leaveAlert(r); msgNews(r.msgs); } } catch (e) {}
   }
   async function api(params, body) {
     if (!st.api) {
@@ -196,10 +321,10 @@ window.JKScene=(function(){
     try {
       const r = await api({ action: 'day', pin: st.pin, date: d });
       if (!r.ok) { if (r.error === 'pin' || r.error === 'locked') { st.pin = ''; LS.set('pin', ''); return askPin(r.error === 'locked' ? `Too many wrong PINs. New sign-ins are blocked until ${r.until}.` : 'Wrong PIN.' + (r.left < 4 ? ` ${r.left} ${r.left === 1 ? 'try' : 'tries'} left.` : '')); } throw new Error(r.error); }
-      keep(r, asked); keepDay(d, r); LS.set('cache', r); pinAlert(r.pinAlert);
+      keep(r, asked); keepDay(d, r); LS.set('cache', r); pinAlert(r.pinAlert); leaveAlert(r); msgNews(r.msgs);
       if (ticket !== st.ticket) return;                    // the doctor moved to another day meanwhile
       st.data = r;
-      if (!st.openBar) draw();                             // don't close a patient's bar while it is open
+      if (st.tab === 'msg') msgList(); else if (!st.openBar) draw();                             // don't close a patient's bar while it is open
       if (!st.pre) { st.pre = 1; const y = addD(today(), -1); if (!dayCache()[y]) api({ action: 'day', pin: st.pin, date: y }).then(x => x && x.ok && keepDay(y, x)).catch(() => {}); }
     } catch (e) {
       const c = LS.get('cache', null);
@@ -320,10 +445,14 @@ window.JKScene=(function(){
     if (!ids.includes(st.doc) && ids.length) st.doc = ids[0];
     $('#jksDoc').innerHTML = ids.map(k => `<option value="${k}" ${k === st.doc ? 'selected' : ''}>${esc(ds[k].name)}</option>`).join('');
     $$('.jks-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === st.tab));
+    if (st.tab === 'msg') return drawMsgs();
     st.tab === 'today' ? drawToday() : drawLeave();
+    const lwc = ((st.data || {}).leaveWait || {}).call || [];
+    if (lwc.length) { const b = document.createElement('button'); b.className = 'jks-lw'; b.innerHTML = lwLine(lwc); b.onclick = () => { LWA.d = st.data; leaveCard(); }; $('#jksBody').prepend(b); }
+    if (st.tab !== 'today') $('#jksBody').insertAdjacentHTML('beforeend', lwWaiting());
   }
 
-  const SHARE_MSG = "*Dear Patients & Well-wishers,* 🙏\n\nThank you for your patience and trust. We value your time just as much as your health, so our *Online Appointment System is now LIVE!*\n\n⚡ *Priority Access:* Priority will be given to those who book in advance online.\n\n👇 *CLICK HERE TO BOOK YOUR APPOINTMENT:* 👇\n🔗 https://harishjkhv.github.io/jk-appointments/\n\n📲 *QR Code:* You can also scan the QR code or click the QR code in the PDF to book your appointment.\n\n📢 _Follow our WhatsApp Channel for updates:_\nhttps://whatsapp.com/channel/0029VaU9DcH7j6g3MkkRvt1X\n\n---------------------------\n\n*அன்புள்ள நலன் விரும்பிகளுக்கு,* 🙏\n\nஉங்கள் பொறுமைக்கும் நம்பிக்கைக்கும் மனமார்ந்த நன்றி. உங்கள் உடல்நலம் போலவே உங்கள் நேரத்தையும் நாங்கள் மதிக்கிறோம். எங்களது *ஆன்லைன் அப்பாயின்ட்மென்ட் சேவை இப்போது செயல்பாட்டிற்கு வந்துவிட்டது!*\n\n⚡ *முன்னுரிமை:* ஆன்லைனில் முன்பதிவு செய்பவர்களுக்கு முன்னுரிமை வழங்கப்படும்.\n\n👇 *அப்பாயின்ட்மென்ட் முன்பதிவு செய்ய இங்கே கிளிக் செய்யவும்:* 👇\n🔗 https://harishjkhv.github.io/jk-appointments/\n\n📲 *QR குறியீடு:* உங்கள் அப்பாயின்ட்மென்ட்டை முன்பதிவு செய்ய QR குறியீட்டை ஸ்கேன் செய்யலாம் அல்லது PDF-இல் உள்ள QR குறியீட்டை கிளிக் செய்யலாம்.\n\n📢 _புதிய தகவல்களுக்கு எங்கள் வாட்ஸ்அப் சேனலைப் பின்தொடரவும்:_\nhttps://whatsapp.com/channel/0029VaU9DcH7j6g3MkkRvt1X";
+  const SHARE_MSG = "*Dear Patients & Well-wishers,* 🙏\n\nThank you for your patience and trust. We value your time just as much as your health, so our *Online Appointment System is now LIVE!*\n\n⚡ *Priority Access:* Priority will be given to those who book in advance online.\n\n👇 *CLICK HERE TO BOOK YOUR APPOINTMENT:* 👇\n🔗 https://jkinstituteofneurology.com/appointments/\n\n📲 *QR Code:* You can also scan the QR code or click the QR code in the PDF to book your appointment.\n\n📢 _Follow our WhatsApp Channel for updates:_\nhttps://whatsapp.com/channel/0029VaU9DcH7j6g3MkkRvt1X\n\n---------------------------\n\n*அன்புள்ள நலன் விரும்பிகளுக்கு,* 🙏\n\nஉங்கள் பொறுமைக்கும் நம்பிக்கைக்கும் மனமார்ந்த நன்றி. உங்கள் உடல்நலம் போலவே உங்கள் நேரத்தையும் நாங்கள் மதிக்கிறோம். எங்களது *ஆன்லைன் அப்பாயின்ட்மென்ட் சேவை இப்போது செயல்பாட்டிற்கு வந்துவிட்டது!*\n\n⚡ *முன்னுரிமை:* ஆன்லைனில் முன்பதிவு செய்பவர்களுக்கு முன்னுரிமை வழங்கப்படும்.\n\n👇 *அப்பாயின்ட்மென்ட் முன்பதிவு செய்ய இங்கே கிளிக் செய்யவும்:* 👇\n🔗 https://jkinstituteofneurology.com/appointments/\n\n📲 *QR குறியீடு:* உங்கள் அப்பாயின்ட்மென்ட்டை முன்பதிவு செய்ய QR குறியீட்டை ஸ்கேன் செய்யலாம் அல்லது PDF-இல் உள்ள QR குறியீட்டை கிளிக் செய்யலாம்.\n\n📢 _புதிய தகவல்களுக்கு எங்கள் வாட்ஸ்அப் சேனலைப் பின்தொடரவும்:_\nhttps://whatsapp.com/channel/0029VaU9DcH7j6g3MkkRvt1X";
   const shareCard = () => `<div class="jks-card"><h3>Share booking link</h3>
       <div class="jks-row"><input class="jks-in" id="jksShPh" type="tel" inputmode="numeric" placeholder="Patient mobile (10 digits)">
       <button class="jks-btn p s" id="jksShGo">WhatsApp</button></div>
@@ -391,7 +520,7 @@ window.JKScene=(function(){
       try {
         const r = await api({}, { action: 'reviewLinks', people: [{ phone: b.phone, name: b.name, hosp: b.hosp || '', again: 1 }] }), l = r && r.links && r.links[0];
         if (!l) { x.textContent = (r && r.blocked && r.blocked[0] && r.blocked[0].why) || 'Not made, try again'; return; }
-        const a = document.createElement('a'), url = l.mode === 'google' ? RV_GOOGLE : 'https://harishjkhv.github.io/jk-appointments/review.html?t=' + l.token;
+        const a = document.createElement('a'), url = l.mode === 'google' ? RV_GOOGLE : 'https://jkinstituteofneurology.com/appointments/review.html?t=' + l.token;
         a.className = 'jks-btn p s'; a.style.textDecoration = 'none'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '📨 Open WhatsApp';
         a.href = `https://wa.me/91${b.phone}?text=` + encodeURIComponent(RV_MSG.split(RV_GOOGLE).join(url));
         a.onclick = () => { api({}, { action: 'rvSent', t: l.token }).then(q => { if (q && q.error === 'today') toast('Already sent today. Do not press Send.'); }).catch(() => {});
@@ -690,7 +819,7 @@ window.JKScene=(function(){
     btn.onclick = open;
     const sec = document.createElement('section'); sec.id = 'jks';
     sec.innerHTML = `<div class="jks-h"><button class="jks-x" id="jksClose" aria-label="Back">←</button><h2>My schedule</h2><select id="jksDoc"></select></div>
-      <div class="jks-tabs"><button data-t="today">Appointments</button><button data-t="leave">Leave &amp; OPD</button></div>
+      <div class="jks-tabs"><button data-t="today">Appointments</button><button data-t="leave">Leave &amp; OPD</button><button data-t="msg">Front desk</button></div>
       <div id="jksSky" class="jkS" hidden><div id="jksSes"></div></div><div class="jks-b" id="jksBody"></div>`;
     document.body.appendChild(sec);
     $('#jksSky').insertAdjacentHTML('afterbegin', JKScene.full());
@@ -702,8 +831,11 @@ window.JKScene=(function(){
     $('#jksDoc').onchange = e => { st.doc = e.target.value; st.pick = new Set(); LS.set('doc', st.doc); draw(); };
     $$('.jks-tabs button').forEach(b => b.onclick = () => { st.tab = b.dataset.t; if (st.data) draw(); load(true); });
     setInterval(() => { if ($('#jks').classList.contains('open') && !document.hidden && !st.busy) load(true); }, 30000);
+    const hi = document.getElementById('jkHi'), mb = document.createElement('button');      // first page: 'Message front desk'
+    mb.id = 'jksMsg'; mb.className = 'jks-mb'; mb.innerHTML = 'Message front desk<i hidden></i>'; mb.onclick = () => { st.tab = 'msg'; open(); };
+    if (hi) hi.after(mb);
     if (/[#&]schedule/.test(location.hash)) open();
-    setTimeout(pinWatch, 4000); document.addEventListener('visibilitychange', pinWatch);
+    setTimeout(pinWatch, 4000); setInterval(pinWatch, 30000); document.addEventListener('visibilitychange', pinWatch);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();
