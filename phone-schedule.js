@@ -191,12 +191,12 @@ window.JKScene=(function(){
   async function load(quiet) {
     if (!st.pin) return askPin();
     const d = st.tab === 'today' ? (st.viewDate || today()) : today(), saved = dayCache()[d];
-    if (!quiet) { if (saved) { st.data = saved; draw(); quiet = true; } else setBody('<p class="jks-mut" style="padding:20px">Loading…</p>'); }
-    const ticket = st.ticket = (st.ticket || 0) + 1;
+    if (!quiet) { if (saved) { st.data = keep(saved, 0); draw(); quiet = true; } else setBody('<p class="jks-mut" style="padding:20px">Loading…</p>'); }
+    const ticket = st.ticket = (st.ticket || 0) + 1, asked = Date.now();
     try {
       const r = await api({ action: 'day', pin: st.pin, date: d });
       if (!r.ok) { if (r.error === 'pin' || r.error === 'locked') { st.pin = ''; LS.set('pin', ''); return askPin(r.error === 'locked' ? `Too many wrong PINs. New sign-ins are blocked until ${r.until}.` : 'Wrong PIN.' + (r.left < 4 ? ` ${r.left} ${r.left === 1 ? 'try' : 'tries'} left.` : '')); } throw new Error(r.error); }
-      keepDay(d, r); LS.set('cache', r); pinAlert(r.pinAlert);
+      keep(r, asked); keepDay(d, r); LS.set('cache', r); pinAlert(r.pinAlert);
       if (ticket !== st.ticket) return;                    // the doctor moved to another day meanwhile
       st.data = r;
       if (!st.openBar) draw();                             // don't close a patient's bar while it is open
@@ -207,17 +207,35 @@ window.JKScene=(function(){
       else if (!st.data) setBody(`<p class="jks-mut" style="padding:20px">Couldn't reach the booking sheet (${esc(e.message)}). Check the internet.</p>`);
     }
   }
-  async function post(msg, body) {
-    if (st.busy) return; st.busy = true;
+  /* clicks are saved one after another, in order, and tried again; until the sheet has a click, an older copy of the day
+     never puts the patient's previous status back (a finished patient used to reappear) */
+  const SHOWN = { call: 'with doctor', uncall: 'arrived', seen: 'seen', unseen: 'arrived', noshow: 'no-show' }, want = {};
+  let line = Promise.resolve();
+  const keep = (r, asked) => { ((r && r.bookings) || []).forEach(b => { const w = want[b.row]; if (w && (!w.done || asked <= w.done)) b.status = w.status; }); return r; };
+  function post(msg, body) {
+    const to = SHOWN[body.action] || (body.action === 'restore' ? body.status : ''), mark = to ? { status: to, done: 0 } : null;
+    if (mark) want[body.row] = mark;
+    return line = line.then(() => post1(msg, body, mark));
+  }
+  async function post1(msg, body, mark) {
+    st.busy = true;
     try {
-      const r = await api({}, body);
+      let r;
+      for (let i = 0; ; i++) {
+        try { r = await api({}, body); break; } catch (e) { if (!mark || i >= 4) throw e; await new Promise(z => setTimeout(z, [1000, 3000, 6000, 12000][i])); }
+      }
+      if (!r.ok && body.action === 'uncall' && r.error === 'row') r = { ok: true };      // it was already uncalled
+      if (mark && r.ok) mark.done = Date.now();
       if (!r.ok) throw new Error(r.error || r.status || 'not saved');
       let extra = '';
       if (r.toInform && r.toInform.length) extra = ` · ${r.toInform.length} patient(s) to inform at the desk`;
       if (r.callAgain && r.callAgain.length) extra += ` · desk to call back ${r.callAgain.length}`;
       toast(msg + extra);
       await load(true);
-    } catch (e) { toast('Not saved: ' + e.message); }
+    } catch (e) {
+      if (mark && want[body.row] === mark) delete want[body.row];
+      toast('Not saved: ' + e.message + (mark ? '. Please tap again.' : '')); if (mark) load(true);
+    }
     st.busy = false;
   }
 
@@ -481,7 +499,7 @@ window.JKScene=(function(){
     const one = (row, st2) => { const x = list.find(y => y.row === row); if (x) x.status = st2; };
     $$('[data-call]').forEach(b => b.onclick = () => { const cur = list.find(x => x.status === 'with doctor'), row = +b.dataset.call;
       if (cur && !confirm(`${cur.name} is still with you. Finish ${cur.name} and call the next one?`)) return;
-      if (cur) { one(cur.row, 'seen'); api({}, { action: 'seen', row: cur.row }); }
+      if (cur) { one(cur.row, 'seen'); post('Finished', { action: 'seen', row: cur.row }); }
       one(row, 'with doctor'); drawToday(); post('Called in', { action: 'call', row }); });
     $$('[data-uncall]').forEach(b => b.onclick = () => { const row = +b.dataset.uncall; one(row, 'arrived'); drawToday(); post('Uncalled - back to waiting', { action: 'uncall', row }); });
     $$('[data-seen]').forEach(b => b.onclick = () => { const row = +b.dataset.seen, called = b.dataset.called === '1'; one(row, 'seen'); drawToday();
